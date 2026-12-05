@@ -127,9 +127,27 @@ public class NativeAdController {
             slotContainer = new FrameLayout(activity);
             root.addView(slotContainer);
         }
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(widthPx, heightPx);
-        params.leftMargin = Math.max(0, leftPx);
-        params.topMargin = Math.max(0, topPx);
+
+        ViewGroup root = (ViewGroup) slotContainer.getParent();
+        int rootWidth = root != null && root.getWidth() > 0
+                ? root.getWidth()
+                : activity.getResources().getDisplayMetrics().widthPixels;
+        int rootHeight = root != null && root.getHeight() > 0
+                ? root.getHeight()
+                : activity.getResources().getDisplayMetrics().heightPixels;
+        int leftMargin = Math.max(0, Math.min(leftPx, rootWidth - 1));
+        int topMargin = Math.max(0, Math.min(topPx, rootHeight - 1));
+        int safeWidth = rootWidth > leftMargin ? rootWidth - leftMargin : rootWidth;
+        int safeHeight = rootHeight > topMargin ? rootHeight - topMargin : rootHeight;
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                Math.max(1, Math.min(widthPx, safeWidth)),
+                heightPx == FrameLayout.LayoutParams.WRAP_CONTENT
+                        ? FrameLayout.LayoutParams.WRAP_CONTENT
+                        : Math.max(1, Math.min(heightPx, safeHeight))
+        );
+        params.leftMargin = leftMargin;
+        params.topMargin = topMargin;
         slotContainer.setLayoutParams(params);
     }
 

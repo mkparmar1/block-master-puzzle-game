@@ -77,6 +77,28 @@ export default function App() {
     };
   }, []);
 
+  // Native Android ad containers stay cached across orientation changes.
+  // Refresh banner placement whenever the viewport is resized.
+  useEffect(() => {
+    let resizeTimer: number | undefined;
+    const refreshBannerPlacement = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!isSplashVisible) {
+          const placement = !isGameOver ? currentScreen : '';
+          void setBannerPlacement(placement).then(setBannerHeightDp);
+        }
+      }, 150);
+    };
+    window.addEventListener('resize', refreshBannerPlacement);
+    window.addEventListener('orientationchange', refreshBannerPlacement);
+    return () => {
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', refreshBannerPlacement);
+      window.removeEventListener('orientationchange', refreshBannerPlacement);
+    };
+  }, [isSplashVisible, currentScreen, isGameOver]);
+
   // Show tutorial on first launch
   useEffect(() => {
     if (!hasSeenTutorial) {

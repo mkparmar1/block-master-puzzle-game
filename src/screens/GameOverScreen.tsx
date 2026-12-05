@@ -133,27 +133,41 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
       void pickHouseAd(false, 'game_over').then(setHouseAd);
       return;
     }
-    const timer = setTimeout(() => {
-      const el = nativeSlotRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0) {
-        void showNativeAdSlot({
-          left: Math.round(rect.left),
-          top: Math.round(rect.top),
-          width: Math.round(rect.width),
-          height: 88,
-        }).then((loaded) => {
-          setNativeLoaded(loaded);
-          if (loaded) {
-            setHouseAd(null);
-          } else {
-            void pickHouseAd(false, 'game_over').then(setHouseAd);
-          }
-        });
-      }
-    }, 350);
-    return () => clearTimeout(timer);
+
+    let resizeTimer: number | undefined;
+    const positionNativeAd = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const el = nativeSlotRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0) {
+          void showNativeAdSlot({
+            left: Math.round(rect.left),
+            top: Math.round(rect.top),
+            width: Math.round(rect.width),
+            height: 88,
+          }).then((loaded) => {
+            setNativeLoaded(loaded);
+            if (loaded) {
+              setHouseAd(null);
+            } else {
+              void pickHouseAd(false, 'game_over').then(setHouseAd);
+            }
+          });
+        }
+      }, 350);
+    };
+
+    positionNativeAd();
+    window.addEventListener('resize', positionNativeAd);
+    window.addEventListener('orientationchange', positionNativeAd);
+
+    return () => {
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', positionNativeAd);
+      window.removeEventListener('orientationchange', positionNativeAd);
+    };
   }, [adsState]);
 
   const handleRewardContinue = async () => {

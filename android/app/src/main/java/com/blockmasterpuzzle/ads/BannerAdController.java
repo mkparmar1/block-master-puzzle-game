@@ -30,6 +30,8 @@ public class BannerAdController {
     private AdView adView;
     private String currentScreen = "";
     private int lastReportedHeightDp = 0;
+    private int adSizeWidthDp = 0;
+    private int adSizeHeightDp = 0;
 
     public void setScreenPlacement(
             @NonNull Activity activity,
@@ -46,15 +48,19 @@ public class BannerAdController {
         AdConfig.ensureInitialized(activity);
         ensureContainer(activity);
 
+        float density = activity.getResources().getDisplayMetrics().density;
+        int widthDp = Math.max(320, Math.round(activity.getResources().getDisplayMetrics().widthPixels / density));
+        AdSize adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp);
+        int widthPixels = adSize.getWidthInPixels(activity);
+        int nextSizeWidthDp = Math.round(widthPixels / density);
+        int nextSizeHeightDp = adSize.getHeight();
+
         if (adView == null) {
             adView = new AdView(activity);
             adView.setAdUnitId(AdConfig.getBannerUnitId());
-
-            float density = activity.getResources().getDisplayMetrics().density;
-            int widthDp = Math.max(320, Math.round(activity.getResources().getDisplayMetrics().widthPixels / density));
-            AdSize adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp);
             adView.setAdSize(adSize);
-            int expectedHeightDp = adSize.getHeight();
+            adSizeWidthDp = nextSizeWidthDp;
+            adSizeHeightDp = nextSizeHeightDp;
 
             adView.setAdListener(new AdListener() {
                 @Override
@@ -63,7 +69,8 @@ public class BannerAdController {
                         if (container != null) {
                             container.setVisibility(View.VISIBLE);
                         }
-                        reportHeight(expectedHeightDp, listener);
+                        AdSize loadedSize = adView.getAdSize();
+                        reportHeight(loadedSize != null ? loadedSize.getHeight() : adSizeHeightDp, listener);
                     } else {
                         hide(listener);
                     }
@@ -80,6 +87,17 @@ public class BannerAdController {
             container.addView(adView);
             adView.loadAd(new AdRequest.Builder().build());
         } else {
+            AdSize currentSize = adView.getAdSize();
+            if (currentSize == null ||
+                    currentSize.getWidth() != adSize.getWidth() ||
+                    currentSize.getHeight() != adSize.getHeight() ||
+                    adSizeWidthDp != nextSizeWidthDp ||
+                    adSizeHeightDp != nextSizeHeightDp) {
+                adView.setAdSize(adSize);
+                adSizeWidthDp = nextSizeWidthDp;
+                adSizeHeightDp = nextSizeHeightDp;
+                adView.loadAd(new AdRequest.Builder().build());
+            }
             container.setVisibility(View.VISIBLE);
             adView.resume();
             AdSize size = adView.getAdSize();
