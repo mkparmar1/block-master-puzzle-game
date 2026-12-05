@@ -11,7 +11,7 @@ Use this checklist before publishing `versionCode 4` (or higher) to Google Play 
 
 ---
 
-## 2. Firebase Console (`block-master-puzzle`)
+## 2. Firebase Console (`block-master-puzzle-app`)
 1. **Android App:** Ensure `com.blockmasterpuzzle` is registered with both your **Play App Signing SHA-1/SHA-256** and **Upload Key SHA-1/SHA-256**.
 2. **Download config:** Place `google-services.json` at `android/app/google-services.json` before building the release AAB (the Gradle plugin + Crashlytics R8 mapping upload activate automatically when present).
 3. **Remote Config:** Import or create all parameters from `docs/firebase/remoteconfig.template.json`.
@@ -20,7 +20,7 @@ Use this checklist before publishing `versionCode 4` (or higher) to Google Play 
    - **Project Settings → Integrations → AdMob:** Link your AdMob app once created.
 5. **Firebase Hosting (Privacy Policy):**
    - Run `firebase login` once, then run `npm run hosting:publish` (or `.\scripts\publish-privacy-policy.ps1`).
-   - Verify `https://block-master-puzzle.web.app/privacy-policy` loads cleanly.
+   - Verify `https://block-master-puzzle-app.web.app/privacy-policy` loads cleanly.
 
 ### Remote Config Keys to Flip at Launch
 | Key | In-App Default | Launch Value | Notes |
@@ -72,7 +72,7 @@ Use this checklist before publishing `versionCode 4` (or higher) to Google Play 
 ---
 
 ## 4. Google Play Console — App Content & Data Safety
-1. **Privacy Policy URL:** `https://block-master-puzzle.web.app/privacy-policy`
+1. **Privacy Policy URL:** `https://block-master-puzzle-app.web.app/privacy-policy`
 2. **Ads:** **Yes, my app contains ads.**
 3. **Advertising ID (`com.google.android.gms.permission.AD_ID`):** **Yes** — select **Advertising or marketing** and **Analytics**.
 4. **Data Safety Form (match every bundled SDK):**

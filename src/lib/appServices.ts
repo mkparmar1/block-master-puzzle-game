@@ -539,7 +539,7 @@ export async function openRateApp(): Promise<void> {
   }
 }
 
-export const PRIVACY_POLICY_URL = 'https://block-master-puzzle.web.app/privacy-policy';
+export const PRIVACY_POLICY_URL = 'https://block-master-puzzle-app.web.app/privacy-policy';
 
 export async function openPrivacyPolicy(): Promise<void> {
   window.open(PRIVACY_POLICY_URL, '_blank', 'noopener');

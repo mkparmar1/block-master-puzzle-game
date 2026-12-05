@@ -10,7 +10,7 @@ if (-not (Get-Command firebase -ErrorAction SilentlyContinue)) {
 
 Push-Location $hostingDir
 try {
-    firebase deploy --only hosting --project block-master-puzzle
+    firebase deploy --only hosting --project block-master-puzzle-app
 } finally {
     Pop-Location
 }
