@@ -14,6 +14,7 @@ import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, H
 import { useThemeStore } from '../store/useThemeStore';
 import { canPlaceBlock } from '../game/gridLogic';
 import { StarShop } from '../components/StarShop';
+import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Trophy, Pause, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -165,7 +166,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     soundVolume,
     highScore,
     totalLinesCleared,
-    blocksPlaced
+    blocksPlaced,
+    grantFreeRefreshTray
   } = useGameStore();
 
   const { currentTheme } = useThemeStore();
@@ -202,6 +204,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [showHintButton, setShowHintButton] = useState(false);
   const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
   const [isLoadingHintAd, setIsLoadingHintAd] = useState(false);
+  const [showRewardedModal, setShowRewardedModal] = useState(false);
+  const [rewardedPromptDismissed, setRewardedPromptDismissed] = useState(false);
   const lastMoveTime = useRef(Date.now());
 
   useEffect(() => {
@@ -238,21 +242,26 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     setTimeout(() => setHintCell(null), 5000);
   }, [grid, localBlocks]);
 
+  useEffect(() => {
+    if (noMovesLeft && !isGameOver && adsState?.canShowRewarded && !rewardedPromptDismissed) {
+      setShowRewardedModal(true);
+    } else if (!noMovesLeft) {
+      setShowRewardedModal(false);
+      setRewardedPromptDismissed(false);
+    }
+  }, [noMovesLeft, isGameOver, adsState?.canShowRewarded, rewardedPromptDismissed]);
+
   const handleRewardedHint = useCallback(async () => {
     if (isLoadingHintAd) return;
     setIsLoadingHintAd(true);
     const { rewarded } = await showRewardedAd('extra_hint');
     setIsLoadingHintAd(false);
     if (rewarded) {
-      const hint = computeHint(grid, localBlocks);
-      if (hint) {
-        setHintCell(hint);
-        setTimeout(() => setHintCell(null), 6000);
-      } else {
-        refreshBlocks();
-      }
+      setShowRewardedModal(false);
+      setRewardedPromptDismissed(false);
+      grantFreeRefreshTray();
     }
-  }, [isLoadingHintAd, grid, localBlocks, refreshBlocks]);
+  }, [isLoadingHintAd, grantFreeRefreshTray]);
 
   // Particle effects state
   const [burstActive, setBurstActive] = useState(false);
@@ -659,19 +668,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             </motion.button>
           )}
 
-          {/* Optional Rewarded Hint / Extra Move when stuck and rewarded ads are enabled */}
-          {noMovesLeft && !isGameOver && adsState?.canShowRewarded && (
+          {/* Prominent animated Watch Ad floating CTA if user dismissed modal while stuck */}
+          {noMovesLeft && !isGameOver && adsState?.canShowRewarded && !showRewardedModal && (
             <motion.button
               key="rewarded-hint-btn"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               disabled={isLoadingHintAd}
-              onClick={() => void handleRewardedHint()}
-              className="aztlan-card-gold absolute top-10 z-20 flex items-center gap-2 px-4 py-1.5 rounded-full font-black text-amber-200 text-xs"
+              onClick={() => setShowRewardedModal(true)}
+              className="aztlan-watch-ad-btn absolute top-11 z-20 flex items-center gap-2 px-5 py-2.5 rounded-full font-black text-xs uppercase tracking-wide"
             >
-              <Lightbulb size={13} />
-              {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad for Extra Move'}
+              <Play size={13} fill="#06281E" />
+              {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad • Extra Move'}
             </motion.button>
           )}
 
@@ -695,14 +704,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       <div className="w-full max-w-md relative flex-shrink-0 mt-4 mb-2 z-10">
         <button
           type="button"
-          onClick={handleRefresh}
-          disabled={refreshCharges <= 0}
+          onClick={() => {
+            if (refreshCharges > 0) {
+              handleRefresh();
+            } else if (adsState?.canShowRewarded) {
+              setShowRewardedModal(true);
+            }
+          }}
+          disabled={refreshCharges <= 0 && !adsState?.canShowRewarded}
           aria-label="Refresh blocks"
           className="absolute -top-4 right-3 z-20 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] font-black text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200 disabled:opacity-45"
         >
           <RefreshCw size={12} />
           <Zap size={12} fill="#1A0B2E" />
-          <span>{refreshCharges}</span>
+          <span>{refreshCharges > 0 ? refreshCharges : adsState?.canShowRewarded ? 'AD' : 0}</span>
         </button>
 
         <div
@@ -883,6 +898,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         )}
       </AnimatePresence>
 
+      <RewardedAdModal
+        isOpen={showRewardedModal && !isGameOver}
+        title={noMovesLeft ? 'OUT OF MOVES!' : 'NEED FRESH BLOCKS?'}
+        subtitle="Watch a short rewarded ad to unlock a fresh playable tray of blocks and keep your run going!"
+        rewardLabel="WATCH AD FOR EXTRA MOVE"
+        busy={isLoadingHintAd}
+        onWatchAd={() => void handleRewardedHint()}
+        onDismiss={() => {
+          setShowRewardedModal(false);
+          if (noMovesLeft) setRewardedPromptDismissed(true);
+        }}
+      />
       <StarShop isOpen={showShop} onClose={() => setShowShop(false)} />
       <HammerSmash active={hammerSmashData.active} x={hammerSmashData.x} y={hammerSmashData.y} />
       </div>

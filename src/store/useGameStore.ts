@@ -97,6 +97,7 @@ interface GameState {
   removeCell: (row: number, col: number) => void;
   hasUsedAdContinue: boolean;
   continueGameAfterAd: () => void;
+  grantFreeRefreshTray: () => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -490,6 +491,34 @@ export const useGameStore = create<GameState>()(
           undoCharges: Math.max(1, state.undoCharges),
           timeLeft: state.isDailyChallenge ? Math.min(120, (state.timeLeft ?? 0) + 30) : state.timeLeft,
           hasUsedAdContinue: true,
+        });
+      },
+
+      grantFreeRefreshTray: () => {
+        const state = get();
+        if (state.isGameOver) return;
+        let workingGrid = state.grid;
+        let newBlocks = getRandomBlocks(3, state.difficulty);
+        for (let attempt = 0; attempt < 8; attempt++) {
+          if (!isGameOver(workingGrid, newBlocks)) break;
+          newBlocks = getRandomBlocks(3, state.difficulty);
+        }
+        // If the board has zero space left at all, clear a small center pocket so the rewarded ad always unblocks play
+        if (isGameOver(workingGrid, newBlocks)) {
+          const size = workingGrid.length;
+          const mid = Math.floor(size / 2);
+          workingGrid = workingGrid.map((row, r) =>
+            row.map((cell, c) =>
+              Math.abs(r - mid) <= 1 && Math.abs(c - mid) <= 1 ? null : cell
+            )
+          );
+        }
+        set({
+          grid: workingGrid,
+          availableBlocks: newBlocks,
+          noMovesLeft: false,
+          isGameOver: false,
+          usedRefresh: true,
         });
       },
     }),

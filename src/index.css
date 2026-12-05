@@ -108,6 +108,33 @@
     color: #06281E;
     box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35), inset 0 2px 3px rgba(255,255,255,0.55);
   }
+  .aztlan-watch-ad-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #34D399 0%, #10B981 42%, #F59E0B 100%);
+    border: 2px solid #FEF08A;
+    color: #081C15;
+    box-shadow:
+      0 0 26px rgba(52, 211, 153, 0.55),
+      0 0 46px rgba(245, 196, 67, 0.35),
+      inset 0 2px 4px rgba(255, 255, 255, 0.7);
+    animation: watch-ad-pulse 1.9s ease-in-out infinite;
+  }
+  .aztlan-watch-ad-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.55) 45%,
+      rgba(255, 255, 255, 0.1) 55%,
+      transparent 75%
+    );
+    transform: translateX(-120%);
+    animation: watch-ad-shine 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
 
   .dark body {
     @apply bg-slate-950;
@@ -709,6 +736,14 @@
 @keyframes dragger-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes cell-place-bounce { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 65% { transform: scale(0.93); } 100% { transform: scale(1); } }
 @keyframes glow-sweep { 0% { opacity: 0; transform: translateX(-100%); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(200%); } }
+@keyframes watch-ad-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(52, 211, 153, 0.5), 0 0 40px rgba(245, 196, 67, 0.3); }
+  50% { transform: scale(1.03); box-shadow: 0 0 34px rgba(52, 211, 153, 0.8), 0 0 60px rgba(245, 196, 67, 0.55); }
+}
+@keyframes watch-ad-shine {
+  0% { transform: translateX(-130%); }
+  55%, 100% { transform: translateX(130%); }
+}
 
 /* ── Space Starfield — GPU-only CSS animations (zero JS impact) ── */
 @keyframes star-fall {

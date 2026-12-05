@@ -312,62 +312,60 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
             )}
           </motion.div>
 
-          {/* Buttons */}
-          <div className="flex flex-col gap-2">
+          {/* Buttons: Big Animated Watch Ad CTA first, smaller compact secondary controls below */}
+          <div className="flex flex-col gap-2.5">
             {adsState?.canShowRewarded && !hasUsedAdContinue && (
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.96 }}
                 disabled={rewardBusy !== null}
                 onClick={() => void handleRewardContinue()}
-                className="aztlan-btn-gold flex items-center justify-center gap-2 w-full py-3 rounded-full font-black text-xs uppercase tracking-wider"
+                className="aztlan-watch-ad-btn flex items-center justify-center gap-3 w-full py-4 px-5 rounded-full font-black text-base uppercase tracking-wide disabled:opacity-60"
               >
-                <Play size={14} fill="currentColor" />
-                {rewardBusy === 'continue' ? 'LOADING AD...' : 'CONTINUE (WATCH AD)'}
+                <span className="w-8 h-8 rounded-full bg-[#06281E]/20 border border-[#06281E]/30 flex items-center justify-center flex-shrink-0">
+                  <Play size={16} fill="#06281E" className="ml-0.5" />
+                </span>
+                <span>{rewardBusy === 'continue' ? 'LOADING AD...' : 'WATCH AD • CONTINUE GAME'}</span>
               </motion.button>
             )}
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={onRestart}
-              className="aztlan-btn-red flex items-center justify-center gap-2.5 w-full py-3.5 text-white rounded-full font-black text-base tracking-wide uppercase"
-            >
-              <RotateCcw size={18} />
-              PLAY AGAIN
-            </motion.button>
-
-            <div className="grid grid-cols-2 gap-2">
+            {adsState?.canShowRewarded && !adsState.adFreeActive && (
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={onHome}
-                className="aztlan-card flex items-center justify-center gap-2 py-3 text-slate-200 rounded-full font-bold border border-white/10 text-xs uppercase tracking-wider"
+                whileTap={{ scale: 0.97 }}
+                disabled={rewardBusy !== null}
+                onClick={() => void handleRewardAdFree()}
+                className="aztlan-btn-gold flex items-center justify-center gap-2 w-full py-3 rounded-full font-black text-xs uppercase tracking-wider disabled:opacity-60"
               >
-                <Home size={15} />
+                <ShieldOff size={14} />
+                {rewardBusy === 'adfree' ? 'LOADING AD...' : 'WATCH AD • 24H AD-FREE PASS'}
+              </motion.button>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={onRestart}
+                className="aztlan-card flex items-center justify-center gap-1.5 py-2.5 text-white rounded-full font-bold text-[11px] uppercase tracking-wider border border-white/15"
+              >
+                <RotateCcw size={13} />
+                RETRY
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={onHome}
+                className="aztlan-card flex items-center justify-center gap-1.5 py-2.5 text-slate-300 rounded-full font-bold border border-white/10 text-[11px] uppercase tracking-wider"
+              >
+                <Home size={13} />
                 HOME
               </motion.button>
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={handleShare}
-                className="aztlan-card flex items-center justify-center gap-2 py-3 text-slate-200 rounded-full font-bold border border-white/10 text-xs uppercase tracking-wider"
+                className="aztlan-card flex items-center justify-center gap-1.5 py-2.5 text-slate-300 rounded-full font-bold border border-white/10 text-[11px] uppercase tracking-wider"
               >
-                <Share2 size={15} />
+                <Share2 size={13} />
                 SHARE
               </motion.button>
             </div>
-
-            {adsState?.canShowRewarded && !adsState.adFreeActive && (
-              <button
-                disabled={rewardBusy !== null}
-                onClick={() => void handleRewardAdFree()}
-                className="mt-1 flex items-center justify-center gap-1.5 w-full py-2 text-[11px] font-bold text-slate-400 hover:text-slate-200 transition-colors"
-              >
-                <ShieldOff size={13} />
-                {rewardBusy === 'adfree' ? 'Loading ad...' : 'No ads for 24h (Watch Ad)'}
-              </button>
-            )}
           </div>
         </div>
       </motion.div>

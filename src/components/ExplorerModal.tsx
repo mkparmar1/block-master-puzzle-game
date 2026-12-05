@@ -5,10 +5,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Compass, Disc, Star, User, X, CheckCircle2, Zap, Hammer } from 'lucide-react';
+import { Calendar, Compass, Disc, Star, User, X, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 
 export type ExplorerTab = 'collections' | 'calendar' | 'spin';
 
@@ -57,6 +58,17 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
   const [spinMessage, setSpinMessage] = useState<string | null>(null);
   const [claimMessage, setClaimMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
+  const [rewardAdBusy, setRewardAdBusy] = useState(false);
+
+  useEffect(() => {
+    void getAdsState().then(setAdsState);
+    let unsub: (() => void) | undefined;
+    void onAdsStateUpdated(setAdsState).then((fn) => {
+      unsub = fn;
+    });
+    return () => unsub?.();
+  }, []);
 
   const {
     stars,
@@ -243,6 +255,29 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     <span className="text-xs font-black text-amber-300">{stars}</span>
                   </div>
                 </div>
+
+                {adsState?.canShowRewarded && (
+                  <button
+                    type="button"
+                    disabled={rewardAdBusy}
+                    onClick={() => {
+                      if (rewardAdBusy) return;
+                      setRewardAdBusy(true);
+                      void showRewardedAd('extra_hint').then(({ rewarded }) => {
+                        setRewardAdBusy(false);
+                        if (rewarded) {
+                          usePlayerStore.getState().addStars(25);
+                          addRefreshCharges(1);
+                          confetti({ particleCount: 50, spread: 70, origin: { y: 0.45 }, disableForReducedMotion: true });
+                        }
+                      });
+                    }}
+                    className="aztlan-watch-ad-btn w-full py-3.5 px-4 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2.5 disabled:opacity-60"
+                  >
+                    <Play size={15} fill="#06281E" />
+                    <span>{rewardAdBusy ? 'LOADING AD...' : 'WATCH AD • FREE +25 ★ & +1 REFRESH'}</span>
+                  </button>
+                )}
 
                 {/* COSMIC THEMES */}
                 <div className="space-y-2.5">
