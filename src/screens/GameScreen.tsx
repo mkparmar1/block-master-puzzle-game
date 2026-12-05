@@ -19,7 +19,15 @@ import { HammerSmash } from '../components/ParticleEffect';
 import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
-import { logProductEvent } from '../lib/appServices';
+import {
+  AdsStateSnapshot,
+  getAdsState,
+  logProductEvent,
+  notifyLevelCompleted,
+  onAdsStateUpdated,
+  requestNotificationPermissionAfterAction,
+  showRewardedAd,
+} from '../lib/appServices';
 
 // Local utility for tailwind class merging
 function cn(...classes: any[]) {
@@ -190,7 +198,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [hintCell, setHintCell] = useState<{ row: number; col: number } | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showHintButton, setShowHintButton] = useState(false);
+  const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
+  const [isLoadingHintAd, setIsLoadingHintAd] = useState(false);
   const lastMoveTime = useRef(Date.now());
+
+  useEffect(() => {
+    void getAdsState().then(setAdsState);
+    let unsub: (() => void) | undefined;
+    void onAdsStateUpdated(setAdsState).then((fn) => {
+      unsub = fn;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, []);
 
   const resetIdleTimer = useCallback(() => {
     lastMoveTime.current = Date.now();
@@ -214,6 +235,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     // Auto-hide hint after 5s
     setTimeout(() => setHintCell(null), 5000);
   }, [grid, localBlocks]);
+
+  const handleRewardedHint = useCallback(async () => {
+    if (isLoadingHintAd) return;
+    setIsLoadingHintAd(true);
+    const { rewarded } = await showRewardedAd('extra_hint');
+    setIsLoadingHintAd(false);
+    if (rewarded) {
+      const hint = computeHint(grid, localBlocks);
+      if (hint) {
+        setHintCell(hint);
+        setTimeout(() => setHintCell(null), 6000);
+      } else {
+        refreshBlocks();
+      }
+    }
+  }, [isLoadingHintAd, grid, localBlocks, refreshBlocks]);
 
   // Particle effects state
   const [burstActive, setBurstActive] = useState(false);
@@ -240,12 +277,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         level: journeyLevel.id,
         mode: 'journey',
       });
-      if (score > 0 && score >= highScore) {
+      const isHigh = score > 0 && score >= highScore;
+      if (isHigh) {
         void logProductEvent('high_score', {
           score,
           mode: 'journey',
         });
       }
+      // Ask for Play In-App Review only after a completed level that is also a new high score
+      void notifyLevelCompleted(isHigh);
+      // Ask for notification permission after first main action (never on first launch)
+      void requestNotificationPermissionAfterAction();
     } else if (!isStageCleared) {
       loggedStageClearRef.current = false;
     }
@@ -566,6 +608,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               style={{ background: 'var(--gradient-button)' }}>
               <Lightbulb size={14} fill="currentColor" />
               Show Hint
+            </motion.button>
+          )}
+
+          {/* Optional Rewarded Hint / Extra Move when stuck and rewarded ads are enabled */}
+          {noMovesLeft && !isGameOver && adsState?.canShowRewarded && (
+            <motion.button
+              key="rewarded-hint-btn"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              disabled={isLoadingHintAd}
+              onClick={() => void handleRewardedHint()}
+              className="absolute top-12 z-20 flex items-center gap-2 px-4 py-1.5 rounded-full font-bold text-amber-200 bg-slate-900/90 border border-amber-400/50 shadow-lg text-xs"
+            >
+              <Lightbulb size={13} />
+              {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad for Extra Move'}
             </motion.button>
           )}
 

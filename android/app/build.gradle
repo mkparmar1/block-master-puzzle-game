@@ -13,6 +13,32 @@ def releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System
 def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
     .every { it != null && !it.trim().isEmpty() }
 
+def localPropertiesFile = rootProject.file("local.properties")
+def localProperties = new Properties()
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def propOrEnv = { String key, String fallback ->
+    def v = localProperties.getProperty(key) ?: System.getenv(key)
+    return (v != null && !v.trim().isEmpty()) ? v.trim() : fallback
+}
+
+// Official Google Mobile Ads test IDs (always used in debug builds)
+def TEST_ADMOB_APP_ID = "ca-app-pub-3940256099942544~3347511713"
+def TEST_ADMOB_BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
+def TEST_ADMOB_NATIVE_ID = "ca-app-pub-3940256099942544/2247696110"
+def TEST_ADMOB_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+def TEST_ADMOB_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+def TEST_ADMOB_APP_OPEN_ID = "ca-app-pub-3940256099942544/3419835294"
+
+def releaseAdmobAppId = propOrEnv("ADMOB_APP_ID", TEST_ADMOB_APP_ID)
+def releaseAdmobBannerId = propOrEnv("ADMOB_BANNER_UNIT_ID", "")
+def releaseAdmobNativeId = propOrEnv("ADMOB_NATIVE_UNIT_ID", "")
+def releaseAdmobInterstitialId = propOrEnv("ADMOB_INTERSTITIAL_UNIT_ID", "")
+def releaseAdmobRewardedId = propOrEnv("ADMOB_REWARDED_UNIT_ID", "")
+def releaseAdmobAppOpenId = propOrEnv("ADMOB_APP_OPEN_UNIT_ID", "")
+def admobTestDevices = propOrEnv("ADMOB_TEST_DEVICE_IDS", "")
+
 android {
     namespace = "com.blockmasterpuzzle"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -31,6 +57,7 @@ android {
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+        buildConfigField "String", "ADMOB_TEST_DEVICE_IDS", "\"${admobTestDevices}\""
     }
     signingConfigs {
         release {
@@ -48,9 +75,21 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            manifestPlaceholders = [admobAppId: releaseAdmobAppId]
+            buildConfigField "String", "ADMOB_BANNER_UNIT_ID", "\"${releaseAdmobBannerId}\""
+            buildConfigField "String", "ADMOB_NATIVE_UNIT_ID", "\"${releaseAdmobNativeId}\""
+            buildConfigField "String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"${releaseAdmobInterstitialId}\""
+            buildConfigField "String", "ADMOB_REWARDED_UNIT_ID", "\"${releaseAdmobRewardedId}\""
+            buildConfigField "String", "ADMOB_APP_OPEN_UNIT_ID", "\"${releaseAdmobAppOpenId}\""
         }
         debug {
             minifyEnabled false
+            manifestPlaceholders = [admobAppId: TEST_ADMOB_APP_ID]
+            buildConfigField "String", "ADMOB_BANNER_UNIT_ID", "\"${TEST_ADMOB_BANNER_ID}\""
+            buildConfigField "String", "ADMOB_NATIVE_UNIT_ID", "\"${TEST_ADMOB_NATIVE_ID}\""
+            buildConfigField "String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"${TEST_ADMOB_INTERSTITIAL_ID}\""
+            buildConfigField "String", "ADMOB_REWARDED_UNIT_ID", "\"${TEST_ADMOB_REWARDED_ID}\""
+            buildConfigField "String", "ADMOB_APP_OPEN_UNIT_ID", "\"${TEST_ADMOB_APP_OPEN_ID}\""
         }
     }
 }
@@ -105,6 +144,18 @@ dependencies {
 
     // Google User Messaging Platform (UMP) for GDPR/privacy consent
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+
+    // Google Mobile Ads SDK (AdMob)
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+
+    // Google Play In-App Review API (includes FakeReviewManager for debug testing)
+    implementation 'com.google.android.play:review:2.0.2'
+
+    // WorkManager for daily reminder scheduling
+    implementation 'androidx.work:work-runtime:2.12.0'
+
+    // Google Play In-App Updates API (flexible update)
+    implementation 'com.google.android.play:app-update:2.1.0'
 
     testImplementation 'org.json:json:20240303'
 }

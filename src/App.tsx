@@ -20,13 +20,27 @@ import { useThemeStore } from './store/useThemeStore';
 import { usePlayerStore } from './store/usePlayerStore';
 import { AnimatePresence, motion } from 'motion/react';
 import { App as CapApp } from '@capacitor/app';
-import { logScreenView } from './lib/appServices';
+import {
+  UpdateStateSnapshot,
+  completeFlexibleUpdate,
+  consumePendingDeeplink,
+  getUpdateState,
+  logScreenView,
+  onBannerHeightChanged,
+  onDeepLinkReceived,
+  onUpdateStateUpdated,
+  setBannerPlacement,
+  startFlexibleUpdate,
+} from './lib/appServices';
 
 type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [isSplashVisible, setIsSplashVisible] = useState(true);
+  const [bannerHeightDp, setBannerHeightDp] = useState(0);
+  const [updateState, setUpdateState] = useState<UpdateStateSnapshot | null>(null);
+  const [dismissedRecommendedUpdate, setDismissedRecommendedUpdate] = useState(false);
   const { isGameOver, resetGame } = useGameStore();
   const { applyCurrentTheme } = useThemeStore();
   const { hasSeenTutorial, markTutorialSeen } = usePlayerStore();
@@ -44,12 +58,24 @@ export default function App() {
     applyCurrentTheme();
   }, [applyCurrentTheme]);
 
-  // Log screen views when active screen changes
+  // Log screen views and update banner placement (Home & Level Selection only)
   useEffect(() => {
     if (!isSplashVisible) {
       void logScreenView(currentScreen);
     }
-  }, [isSplashVisible, currentScreen]);
+    const placement = !isSplashVisible && !isGameOver ? currentScreen : '';
+    void setBannerPlacement(placement).then(setBannerHeightDp);
+  }, [isSplashVisible, currentScreen, isGameOver]);
+
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    void onBannerHeightChanged(setBannerHeightDp).then((fn) => {
+      unsub = fn;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, []);
 
   // Show tutorial on first launch
   useEffect(() => {
@@ -57,6 +83,39 @@ export default function App() {
       setCurrentScreen('tutorial');
     }
   }, [hasSeenTutorial]);
+
+  // Handle notification deep links (e.g. "daily")
+  useEffect(() => {
+    const navigateFromDeeplink = (link: string) => {
+      const validScreens: Screen[] = [
+        'home',
+        'level-selection',
+        'settings',
+        'leaderboard',
+        'daily',
+        'quests',
+        'journey',
+      ];
+      if (validScreens.includes(link as Screen)) {
+        resetGame();
+        setCurrentScreen(link as Screen);
+      }
+    };
+
+    if (!isSplashVisible) {
+      void consumePendingDeeplink().then((link) => {
+        if (link) navigateFromDeeplink(link);
+      });
+    }
+
+    let unsub: (() => void) | undefined;
+    void onDeepLinkReceived(navigateFromDeeplink).then((fn) => {
+      unsub = fn;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, [isSplashVisible, resetGame]);
 
   // Prevent double-finger scroll on mobile
   useEffect(() => {
@@ -67,6 +126,17 @@ export default function App() {
     return () => document.removeEventListener('touchstart', preventDefault);
   }, []);
 
+  useEffect(() => {
+    void getUpdateState().then(setUpdateState);
+    let unsub: (() => void) | undefined;
+    void onUpdateStateUpdated(setUpdateState).then((fn) => {
+      unsub = fn;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, []);
+
   // Hardware Back Button Handler (Android)
   useEffect(() => {
     let sub: any;
@@ -75,6 +145,9 @@ export default function App() {
       try {
         if (!CapApp) return;
         sub = await CapApp.addListener('backButton', () => {
+          if (updateState?.mode === 'required') {
+            return;
+          }
           if (isGameOver) {
             resetGame();
             setCurrentScreen('home');
@@ -98,7 +171,7 @@ export default function App() {
         sub.then((h: any) => h.remove());
       }
     };
-  }, [currentScreen, isGameOver, resetGame]);
+  }, [currentScreen, isGameOver, resetGame, updateState?.mode]);
 
   const handleTutorialComplete = () => {
     markTutorialSeen();
@@ -140,12 +213,13 @@ export default function App() {
               onDaily={handleDaily}
               onQuests={handleQuests}
               onJourney={handleJourney}
+              bannerPaddingPx={bannerHeightDp}
             />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'level-selection' && (
           <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
-            <LevelSelectionScreen onBack={handleHome} onStart={handleStartGame} />
+            <LevelSelectionScreen onBack={handleHome} onStart={handleStartGame} bannerPaddingPx={bannerHeightDp} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'game' && (
@@ -189,6 +263,64 @@ export default function App() {
         )}
       </AnimatePresence>
 
+
+      {/* Dismissible Recommended Update Prompt */}
+      {!isSplashVisible &&
+        updateState?.mode === 'recommended' &&
+        !dismissedRecommendedUpdate && (
+          <div className="fixed inset-x-4 bottom-6 z-[9990] mx-auto max-w-md rounded-2xl bg-slate-900/95 border border-blue-500/40 p-4 shadow-2xl backdrop-blur-xl">
+            <p className="text-sm font-black text-white">Update Available</p>
+            <p className="text-xs text-slate-300 mt-1">
+              {updateState.downloaded
+                ? 'An update is downloaded and ready to install.'
+                : 'A newer version of Block Master Puzzle is available on Google Play.'}
+            </p>
+            <div className="flex gap-2 mt-3 justify-end">
+              <button
+                type="button"
+                onClick={() => setDismissedRecommendedUpdate(true)}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
+              >
+                Later
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateState.downloaded
+                    ? void completeFlexibleUpdate()
+                    : void startFlexibleUpdate()
+                }
+                className="px-4 py-1.5 rounded-xl bg-blue-500 text-white text-xs font-black"
+              >
+                {updateState.downloaded ? 'Restart to Update' : 'Update'}
+              </button>
+            </div>
+          </div>
+        )}
+
+      {/* Blocking Force Update Screen */}
+      {!isSplashVisible && updateState?.mode === 'required' && (
+        <div className="fixed inset-0 z-[9998] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6">
+          <div className="w-full max-w-sm rounded-[2rem] bg-slate-900 border border-slate-700 p-7 text-center shadow-2xl">
+            <div className="text-5xl mb-4">🚀</div>
+            <h2 className="text-2xl font-black text-white tracking-tight mb-2">Update Required</h2>
+            <p className="text-sm text-slate-300 mb-6">
+              Please update Block Master Puzzle to the latest version to continue playing.
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                updateState.downloaded
+                  ? void completeFlexibleUpdate()
+                  : void startFlexibleUpdate()
+              }
+              className="w-full py-3.5 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-black text-sm tracking-wide shadow-lg"
+            >
+              {updateState.downloaded ? 'RESTART TO INSTALL UPDATE' : 'UPDATE NOW'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Splash Screen — rendered on top of everything, screens are hidden until this exits */}
       <AnimatePresence>

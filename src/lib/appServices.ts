@@ -28,6 +28,84 @@ export const DEFAULT_CONSENT_STATUS: ConsentStatusSnapshot = {
   analyticsStorageGranted: false,
 };
 
+export type RewardType = 'continue_game' | 'extra_hint' | 'no_ads_24h';
+
+export interface AdsStateSnapshot {
+  canRequestAds: boolean;
+  forceTestAds: boolean;
+  adFreeActive: boolean;
+  adFreeUntilMs: number;
+  canShowBannerHome: boolean;
+  canShowNative: boolean;
+  canShowInterstitial: boolean;
+  canShowRewarded: boolean;
+  canShowAppOpen: boolean;
+  bannerHeightDp: number;
+}
+
+export const DEFAULT_ADS_STATE: AdsStateSnapshot = {
+  canRequestAds: false,
+  forceTestAds: false,
+  adFreeActive: false,
+  adFreeUntilMs: 0,
+  canShowBannerHome: false,
+  canShowNative: false,
+  canShowInterstitial: false,
+  canShowRewarded: false,
+  canShowAppOpen: false,
+  bannerHeightDp: 0,
+};
+
+export interface NotificationSettingsSnapshot {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+  permissionGranted: boolean;
+  remoteEnabled: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettingsSnapshot = {
+  enabled: false,
+  hour: 19,
+  minute: 0,
+  permissionGranted: true,
+  remoteEnabled: false,
+};
+
+export interface HouseAdItem {
+  package: string;
+  title: string;
+  text: string;
+  icon_url: string;
+  cta: string;
+  weight: number;
+}
+
+export interface HouseAdsStateSnapshot {
+  houseAdsEnabled: boolean;
+  fallbackOnly: boolean;
+  forceHouseAds: boolean;
+  apps: HouseAdItem[];
+}
+
+export type UpdateMode = 'none' | 'recommended' | 'required';
+
+export interface UpdateStateSnapshot {
+  mode: UpdateMode;
+  currentVersionCode: number;
+  minVersionCode: number;
+  recommendedVersionCode: number;
+  downloaded: boolean;
+}
+
+export const DEFAULT_UPDATE_STATE: UpdateStateSnapshot = {
+  mode: 'none',
+  currentVersionCode: 3,
+  minVersionCode: 0,
+  recommendedVersionCode: 0,
+  downloaded: false,
+};
+
 export interface AppInfo {
   versionName: string;
   versionCode: number;
@@ -127,6 +205,36 @@ interface AppServicesPlugin {
   getConsentStatus(): Promise<ConsentStatusSnapshot>;
   requestConsentInfo(): Promise<ConsentStatusSnapshot>;
   showPrivacyOptionsForm(): Promise<ConsentStatusSnapshot>;
+  getAdsState(): Promise<AdsStateSnapshot>;
+  setForceTestAds(options: { enabled: boolean }): Promise<AdsStateSnapshot>;
+  setBannerPlacement(options: { screen: string }): Promise<{ heightDp: number }>;
+  showGameOverInterstitial(): Promise<{ shown: boolean }>;
+  showRewardedAd(options: { rewardType: RewardType }): Promise<{ rewarded: boolean; adFreeUntilMs: number }>;
+  showNativeAdSlot(options: { left: number; top: number; width: number; height: number }): Promise<{ loaded: boolean }>;
+  hideNativeAdSlot(): Promise<void>;
+  onLevelCompleted(options: { isNewHighScore: boolean }): Promise<{ reviewShown: boolean }>;
+  forceDebugReview(): Promise<{ reviewShown: boolean }>;
+  openRateApp(): Promise<void>;
+  sendFeedback(): Promise<void>;
+  getNotificationSettings(): Promise<NotificationSettingsSnapshot>;
+  setDailyReminderSettings(options: {
+    enabled: boolean;
+    hour: number;
+    minute: number;
+  }): Promise<NotificationSettingsSnapshot>;
+  requestNotificationPermissionAfterAction(): Promise<{ granted: boolean }>;
+  markDailyChallengeCompleted(): Promise<void>;
+  consumePendingDeeplink(): Promise<{ deeplink: string | null }>;
+  forceDebugNotification(): Promise<{ sent: boolean }>;
+  getHouseAdsState(): Promise<HouseAdsStateSnapshot>;
+  pickHouseAd(options: { admobLoaded: boolean; placement: string }): Promise<{ ad: HouseAdItem | null }>;
+  recordHouseAdShown(options: { targetPackage: string; placement: string }): Promise<void>;
+  openHouseAd(options: { targetPackage: string; placement: string }): Promise<void>;
+  setForceHouseAds(options: { enabled: boolean }): Promise<HouseAdsStateSnapshot>;
+  getUpdateState(): Promise<UpdateStateSnapshot>;
+  startFlexibleUpdate(): Promise<void>;
+  completeFlexibleUpdate(): Promise<void>;
+  setDebugUpdateMode(options: { mode: string }): Promise<UpdateStateSnapshot>;
   logScreenView(options: { screenName: string }): Promise<void>;
   logEvent(options: { name: ProductEventName; params?: Record<string, string | number> }): Promise<void>;
   forceTestCrash(): Promise<void>;
@@ -137,6 +245,22 @@ interface AppServicesPlugin {
   addListener(
     eventName: 'consentStatusUpdated',
     listenerFunc: (status: ConsentStatusSnapshot) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'adsStateUpdated',
+    listenerFunc: (state: AdsStateSnapshot) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'bannerHeightChanged',
+    listenerFunc: (data: { heightDp: number }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'deepLinkReceived',
+    listenerFunc: (data: { deeplink: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'updateStateUpdated',
+    listenerFunc: (state: UpdateStateSnapshot) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -267,5 +391,373 @@ export async function logProductEvent(
     await NativeAppServices.logEvent({ name, params });
   } catch {
     // No-op fallback
+  }
+}
+
+export async function getAdsState(): Promise<AdsStateSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_ADS_STATE };
+  }
+  try {
+    return await NativeAppServices.getAdsState();
+  } catch {
+    return { ...DEFAULT_ADS_STATE };
+  }
+}
+
+export async function setForceTestAds(enabled: boolean): Promise<AdsStateSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_ADS_STATE };
+  }
+  try {
+    return await NativeAppServices.setForceTestAds({ enabled });
+  } catch {
+    return { ...DEFAULT_ADS_STATE };
+  }
+}
+
+export async function setBannerPlacement(screen: string): Promise<number> {
+  if (!isNativeAndroid()) return 0;
+  try {
+    const res = await NativeAppServices.setBannerPlacement({ screen });
+    return res.heightDp ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function showGameOverInterstitial(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.showGameOverInterstitial();
+    return Boolean(res.shown);
+  } catch {
+    return false;
+  }
+}
+
+export async function showRewardedAd(
+  rewardType: RewardType,
+): Promise<{ rewarded: boolean; adFreeUntilMs: number }> {
+  if (!isNativeAndroid()) {
+    return { rewarded: false, adFreeUntilMs: 0 };
+  }
+  try {
+    return await NativeAppServices.showRewardedAd({ rewardType });
+  } catch {
+    return { rewarded: false, adFreeUntilMs: 0 };
+  }
+}
+
+export async function showNativeAdSlot(rect: {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.showNativeAdSlot(rect);
+    return Boolean(res.loaded);
+  } catch {
+    return false;
+  }
+}
+
+export async function hideNativeAdSlot(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await NativeAppServices.hideNativeAdSlot();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function onAdsStateUpdated(
+  cb: (state: AdsStateSnapshot) => void,
+): Promise<() => void> {
+  if (!isNativeAndroid()) {
+    return () => {};
+  }
+  try {
+    const handle = await NativeAppServices.addListener('adsStateUpdated', cb);
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+export async function onBannerHeightChanged(
+  cb: (heightDp: number) => void,
+): Promise<() => void> {
+  if (!isNativeAndroid()) {
+    return () => {};
+  }
+  try {
+    const handle = await NativeAppServices.addListener('bannerHeightChanged', (d) =>
+      cb(d.heightDp ?? 0),
+    );
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+export async function notifyLevelCompleted(isNewHighScore: boolean): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.onLevelCompleted({ isNewHighScore });
+    return Boolean(res.reviewShown);
+  } catch {
+    return false;
+  }
+}
+
+export async function forceDebugReview(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.forceDebugReview();
+    return Boolean(res.reviewShown);
+  } catch {
+    return false;
+  }
+}
+
+export async function openRateApp(): Promise<void> {
+  if (!isNativeAndroid()) {
+    window.open('https://play.google.com/store/apps/details?id=com.blockmasterpuzzle', '_blank', 'noopener');
+    return;
+  }
+  try {
+    await NativeAppServices.openRateApp();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function sendFeedback(): Promise<void> {
+  if (!isNativeAndroid()) {
+    window.location.href = 'mailto:mkparmar.131@gmail.com?subject=Block%20Master%20Puzzle%20Feedback';
+    return;
+  }
+  try {
+    await NativeAppServices.sendFeedback();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettingsSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_NOTIFICATION_SETTINGS };
+  }
+  try {
+    return await NativeAppServices.getNotificationSettings();
+  } catch {
+    return { ...DEFAULT_NOTIFICATION_SETTINGS };
+  }
+}
+
+export async function setDailyReminderSettings(
+  enabled: boolean,
+  hour: number,
+  minute: number,
+): Promise<NotificationSettingsSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_NOTIFICATION_SETTINGS, enabled, hour, minute };
+  }
+  try {
+    return await NativeAppServices.setDailyReminderSettings({ enabled, hour, minute });
+  } catch {
+    return { ...DEFAULT_NOTIFICATION_SETTINGS };
+  }
+}
+
+export async function requestNotificationPermissionAfterAction(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.requestNotificationPermissionAfterAction();
+    return Boolean(res.granted);
+  } catch {
+    return false;
+  }
+}
+
+export async function markDailyChallengeCompleted(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await NativeAppServices.markDailyChallengeCompleted();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function consumePendingDeeplink(): Promise<string | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    const res = await NativeAppServices.consumePendingDeeplink();
+    return res.deeplink ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function onDeepLinkReceived(
+  cb: (deeplink: string) => void,
+): Promise<() => void> {
+  if (!isNativeAndroid()) {
+    return () => {};
+  }
+  try {
+    const handle = await NativeAppServices.addListener('deepLinkReceived', (d) => {
+      if (d?.deeplink) cb(d.deeplink);
+    });
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+export async function forceDebugNotification(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.forceDebugNotification();
+    return Boolean(res.sent);
+  } catch {
+    return false;
+  }
+}
+
+export async function getHouseAdsState(): Promise<HouseAdsStateSnapshot> {
+  const defaultApps: HouseAdItem[] = JSON.parse(DEFAULT_REMOTE_SWITCHES.house_ads_apps);
+  if (!isNativeAndroid()) {
+    return {
+      houseAdsEnabled: false,
+      fallbackOnly: true,
+      forceHouseAds: false,
+      apps: defaultApps.filter((a) => a.package && a.package !== 'com.blockmasterpuzzle'),
+    };
+  }
+  try {
+    return await NativeAppServices.getHouseAdsState();
+  } catch {
+    return {
+      houseAdsEnabled: false,
+      fallbackOnly: true,
+      forceHouseAds: false,
+      apps: defaultApps,
+    };
+  }
+}
+
+export async function pickHouseAd(
+  admobLoaded: boolean,
+  placement: string,
+): Promise<HouseAdItem | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    const res = await NativeAppServices.pickHouseAd({ admobLoaded, placement });
+    return res.ad ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function recordHouseAdShown(targetPackage: string, placement: string): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await NativeAppServices.recordHouseAdShown({ targetPackage, placement });
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function openHouseAd(targetPackage: string, placement: string): Promise<void> {
+  if (!isNativeAndroid()) {
+    const ref = encodeURIComponent('utm_source=com.blockmasterpuzzle&utm_medium=house_ad');
+    const url = `https://play.google.com/store/apps/details?id=${encodeURIComponent(targetPackage)}&referrer=${ref}`;
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  try {
+    await NativeAppServices.openHouseAd({ targetPackage, placement });
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function setForceHouseAds(enabled: boolean): Promise<HouseAdsStateSnapshot> {
+  if (!isNativeAndroid()) {
+    return await getHouseAdsState();
+  }
+  try {
+    return await NativeAppServices.setForceHouseAds({ enabled });
+  } catch {
+    return await getHouseAdsState();
+  }
+}
+
+export async function getUpdateState(): Promise<UpdateStateSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_UPDATE_STATE };
+  }
+  try {
+    return await NativeAppServices.getUpdateState();
+  } catch {
+    return { ...DEFAULT_UPDATE_STATE };
+  }
+}
+
+export async function startFlexibleUpdate(): Promise<void> {
+  if (!isNativeAndroid()) {
+    window.open('https://play.google.com/store/apps/details?id=com.blockmasterpuzzle', '_blank', 'noopener');
+    return;
+  }
+  try {
+    await NativeAppServices.startFlexibleUpdate();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function completeFlexibleUpdate(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await NativeAppServices.completeFlexibleUpdate();
+  } catch {
+    // No-op fallback
+  }
+}
+
+export async function setDebugUpdateMode(mode: '' | 'recommended' | 'required'): Promise<UpdateStateSnapshot> {
+  if (!isNativeAndroid()) {
+    return { ...DEFAULT_UPDATE_STATE, mode: mode || 'none' };
+  }
+  try {
+    return await NativeAppServices.setDebugUpdateMode({ mode });
+  } catch {
+    return { ...DEFAULT_UPDATE_STATE };
+  }
+}
+
+export async function onUpdateStateUpdated(
+  cb: (state: UpdateStateSnapshot) => void,
+): Promise<() => void> {
+  if (!isNativeAndroid()) {
+    return () => {};
+  }
+  try {
+    const handle = await NativeAppServices.addListener('updateStateUpdated', cb);
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
   }
 }

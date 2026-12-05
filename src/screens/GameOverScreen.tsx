@@ -3,15 +3,28 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, Home, Trophy, Share2, Star, Zap, Target, LayoutGrid } from 'lucide-react';
+import { RotateCcw, Home, Trophy, Share2, Star, Zap, Target, LayoutGrid, Play, ShieldOff } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import confetti from 'canvas-confetti';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePlayerStore, getRankForXP, getNextRank, xpForScore } from '../store/usePlayerStore';
 import { shareScore } from '../lib/shareCard';
-import { logProductEvent } from '../lib/appServices';
+import {
+  AdsStateSnapshot,
+  HouseAdItem,
+  getAdsState,
+  hideNativeAdSlot,
+  logProductEvent,
+  markDailyChallengeCompleted,
+  onAdsStateUpdated,
+  pickHouseAd,
+  showGameOverInterstitial,
+  showNativeAdSlot,
+  showRewardedAd,
+} from '../lib/appServices';
+import { HouseAdCard } from '../components/HouseAdCard';
 
 interface GameOverScreenProps {
   onRestart: () => void;
@@ -53,15 +66,22 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
     isDailyChallenge,
     journeyLevel,
     completeDailyChallenge,
+    hasUsedAdContinue,
+    continueGameAfterAd,
   } = useGameStore();
   const { currentTheme } = useThemeStore();
   const { xp, addXP, addStats } = usePlayerStore();
+  const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
+  const [nativeLoaded, setNativeLoaded] = useState(false);
+  const [houseAd, setHouseAd] = useState<HouseAdItem | null>(null);
+  const [rewardBusy, setRewardBusy] = useState<string | null>(null);
+  const nativeSlotRef = useRef<HTMLDivElement>(null);
   const isNewBest = score >= highScore && score > 0;
   const stars = getStarRating(score, difficulty);
   const rank = getRankForXP(xp);
   const nextRank = getNextRank(xp);
 
-  // Award XP and log product analytics for game completion
+  // Award XP, log product analytics, and show post-Game-Over interstitial (after screen has shown)
   useEffect(() => {
     const earned = xpForScore(score, maxCombo, difficulty);
     addXP(earned);
@@ -70,6 +90,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
     const mode = isDailyChallenge ? 'daily' : journeyLevel ? 'journey' : 'classic';
     if (isDailyChallenge) {
       completeDailyChallenge();
+      void markDailyChallengeCompleted();
       void logProductEvent('level_completed', { level: 1, mode: 'daily' });
     } else if (mode === 'classic' && isNewBest) {
       void logProductEvent('level_completed', {
@@ -81,8 +102,77 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
     if (isNewBest) {
       void logProductEvent('high_score', { score, mode });
     }
+
+    void getAdsState().then(setAdsState);
+    let unsub: (() => void) | undefined;
+    void onAdsStateUpdated(setAdsState).then((fn) => {
+      unsub = fn;
+    });
+
+    // Interstitial shows strictly after Game Over screen has appeared
+    const interstitialTimer = setTimeout(() => {
+      void showGameOverInterstitial();
+    }, 750);
+
+    return () => {
+      clearTimeout(interstitialTimer);
+      unsub?.();
+      void hideNativeAdSlot();
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Anchor Native Ad card below the score when eligible, falling back to House Ad when needed
+  useEffect(() => {
+    if (!adsState) {
+      return;
+    }
+    if (!adsState.canShowNative) {
+      setNativeLoaded(false);
+      void hideNativeAdSlot();
+      void pickHouseAd(false, 'game_over').then(setHouseAd);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const el = nativeSlotRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) {
+        void showNativeAdSlot({
+          left: Math.round(rect.left),
+          top: Math.round(rect.top),
+          width: Math.round(rect.width),
+          height: 88,
+        }).then((loaded) => {
+          setNativeLoaded(loaded);
+          if (loaded) {
+            setHouseAd(null);
+          } else {
+            void pickHouseAd(false, 'game_over').then(setHouseAd);
+          }
+        });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [adsState]);
+
+  const handleRewardContinue = async () => {
+    if (rewardBusy || hasUsedAdContinue) return;
+    setRewardBusy('continue');
+    const { rewarded } = await showRewardedAd('continue_game');
+    setRewardBusy(null);
+    if (rewarded) {
+      void hideNativeAdSlot();
+      continueGameAfterAd();
+    }
+  };
+
+  const handleRewardAdFree = async () => {
+    if (rewardBusy) return;
+    setRewardBusy('adfree');
+    await showRewardedAd('no_ads_24h');
+    setRewardBusy(null);
+  };
 
   const handleShare = async () => {
     await shareScore({
@@ -187,12 +277,26 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
             <StatCard icon={<Zap size={16} />} label="Max Combo" value={`${maxCombo}x`} accent={maxCombo >= 3} />
           </div>
 
+          {/* Native Ad or House Ad fallback slot — below score & stats, separated from Play Again */}
+          {adsState?.canShowNative && (
+            <div
+              ref={nativeSlotRef}
+              className="w-full mb-5 rounded-2xl overflow-hidden"
+              style={{ minHeight: nativeLoaded ? 88 : 1 }}
+            />
+          )}
+          {!nativeLoaded && houseAd && (
+            <div className="w-full mb-5">
+              <HouseAdCard item={houseAd} placement="game_over" />
+            </div>
+          )}
+
           {/* XP / Rank bar */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="p-3 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 mb-4"
+            className="p-3 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 mb-5"
           >
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2">
@@ -219,6 +323,19 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
 
           {/* Buttons */}
           <div className="flex flex-col gap-2">
+            {adsState?.canShowRewarded && !hasUsedAdContinue && (
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                disabled={rewardBusy !== null}
+                onClick={() => void handleRewardContinue()}
+                className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-black text-sm text-amber-200 bg-amber-500/20 border border-amber-400/40"
+              >
+                <Play size={16} fill="currentColor" />
+                {rewardBusy === 'continue' ? 'LOADING AD...' : 'CONTINUE (WATCH AD)'}
+              </motion.button>
+            )}
+
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -250,6 +367,17 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
                 SHARE
               </motion.button>
             </div>
+
+            {adsState?.canShowRewarded && !adsState.adFreeActive && (
+              <button
+                disabled={rewardBusy !== null}
+                onClick={() => void handleRewardAdFree()}
+                className="mt-1 flex items-center justify-center gap-1.5 w-full py-2 text-[11px] font-bold text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                <ShieldOff size={13} />
+                {rewardBusy === 'adfree' ? 'Loading ad...' : 'No ads for 24h (Watch Ad)'}
+              </button>
+            )}
           </div>
         </div>
       </motion.div>

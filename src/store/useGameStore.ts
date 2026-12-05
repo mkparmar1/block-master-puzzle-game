@@ -95,6 +95,8 @@ interface GameState {
   decrementTime: () => void;
   addTime: (seconds: number) => void;
   removeCell: (row: number, col: number) => void;
+  hasUsedAdContinue: boolean;
+  continueGameAfterAd: () => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -133,6 +135,7 @@ export const useGameStore = create<GameState>()(
       isDailyChallenge: false,
       timeLeft: null,
       journeyLevel: null,
+      hasUsedAdContinue: false,
 
       startGame: (size, difficulty, isDaily = false) => {
         set({
@@ -161,6 +164,7 @@ export const useGameStore = create<GameState>()(
           dailyChallengeId: isDaily ? getTodayChallengeId() : null,
           timeLeft: isDaily ? 120 : null,
           journeyLevel: null,
+          hasUsedAdContinue: false,
         });
       },
 
@@ -369,6 +373,7 @@ export const useGameStore = create<GameState>()(
           totalLinesCleared: 0,
           boardClears: 0,
           newAchievements: [],
+          hasUsedAdContinue: false,
         });
       },
 
@@ -459,6 +464,33 @@ export const useGameStore = create<GameState>()(
           setTimeout(() => set({ encouragementMessage: 'SMASH!' }), 100);
           setTimeout(() => set({ encouragementMessage: null }), 1600);
         }
+      },
+
+      continueGameAfterAd: () => {
+        const state = get();
+        if (state.hasUsedAdContinue) return;
+        const size = state.grid.length;
+        const centerStart = Math.max(0, Math.floor(size / 2) - 1);
+        const centerEnd = Math.min(size - 1, centerStart + 2);
+        const clearedGrid = state.grid.map((row, r) =>
+          row.map((cell, c) =>
+            r >= centerStart && r <= centerEnd && c >= centerStart && c <= centerEnd ? null : cell
+          )
+        );
+        const newBlocks = isGameOver(clearedGrid, state.availableBlocks)
+          ? getRandomBlocks(3, state.difficulty)
+          : state.availableBlocks;
+
+        set({
+          grid: clearedGrid,
+          availableBlocks: newBlocks,
+          isGameOver: false,
+          noMovesLeft: false,
+          refreshCharges: Math.max(1, state.refreshCharges),
+          undoCharges: Math.max(1, state.undoCharges),
+          timeLeft: state.isDailyChallenge ? Math.min(120, (state.timeLeft ?? 0) + 30) : state.timeLeft,
+          hasUsedAdContinue: true,
+        });
       },
     }),
     {

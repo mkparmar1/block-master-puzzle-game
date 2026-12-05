@@ -63,9 +63,10 @@ const GridIcon: React.FC<{ size: number; active: boolean }> = ({ size, active })
 interface LevelSelectionScreenProps {
   onBack: () => void;
   onStart: () => void;
+  bannerPaddingPx?: number;
 }
 
-export const LevelSelectionScreen: React.FC<LevelSelectionScreenProps> = ({ onBack, onStart }) => {
+export const LevelSelectionScreen: React.FC<LevelSelectionScreenProps> = ({ onBack, onStart, bannerPaddingPx = 0 }) => {
   const startGame = useGameStore((s) => s.startGame);
   const [selectedSize, setSelectedSize] = useState(8);
   const [selectedDiff, setSelectedDiff] = useState<Difficulty>('medium');
@@ -106,7 +107,11 @@ export const LevelSelectionScreen: React.FC<LevelSelectionScreenProps> = ({ onBa
   return (
     <div
       className="ms-root flex flex-col items-center justify-start h-full px-4 pb-8 relative overflow-y-auto overflow-x-hidden"
-      style={{ background: 'linear-gradient(160deg, #0F172A 0%, #0d1f5c 50%, #1E3A8A 100%)', isolation: 'isolate' }}
+      style={{
+        background: 'linear-gradient(160deg, #0F172A 0%, #0d1f5c 50%, #1E3A8A 100%)',
+        isolation: 'isolate',
+        paddingBottom: bannerPaddingPx > 0 ? `${32 + bannerPaddingPx}px` : undefined,
+      }}
     >
       {/* Background layers */}
       <div className="ms-orb ms-orb-1 absolute pointer-events-none" />

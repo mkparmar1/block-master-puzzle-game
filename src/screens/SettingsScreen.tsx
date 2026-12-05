@@ -5,17 +5,34 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Bell, Clock, Grid, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
+  AdsStateSnapshot,
   AppInfo,
   ConsentStatusSnapshot,
+  HouseAdsStateSnapshot,
+  NotificationSettingsSnapshot,
+  forceDebugNotification,
+  forceDebugReview,
   forceTestCrash,
+  getAdsState,
   getAppInfo,
   getConsentStatus,
+  getHouseAdsState,
+  getNotificationSettings,
+  onAdsStateUpdated,
   onConsentStatusUpdated,
+  onRemoteSwitchesUpdated,
+  openRateApp,
+  sendFeedback,
+  setDailyReminderSettings,
+  setDebugUpdateMode,
+  setForceHouseAds,
+  setForceTestAds,
   showPrivacyOptionsForm,
 } from '../lib/appServices';
+import { HouseAdCard } from '../components/HouseAdCard';
 import { useGameStore } from '../store/useGameStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
@@ -83,16 +100,35 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [consentStatus, setConsentStatus] = useState<ConsentStatusSnapshot | null>(null);
+  const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
+  const [notifSettings, setNotifSettings] = useState<NotificationSettingsSnapshot | null>(null);
+  const [houseAdsState, setHouseAdsState] = useState<HouseAdsStateSnapshot | null>(null);
+  const [showMoreApps, setShowMoreApps] = useState(false);
 
   useEffect(() => {
     void getAppInfo().then(setAppInfo);
     void getConsentStatus().then(setConsentStatus);
-    let removeListener: (() => void) | undefined;
+    void getAdsState().then(setAdsState);
+    void getNotificationSettings().then(setNotifSettings);
+    void getHouseAdsState().then(setHouseAdsState);
+    let removeConsentListener: (() => void) | undefined;
+    let removeAdsListener: (() => void) | undefined;
+    let removeSwitchesListener: (() => void) | undefined;
     void onConsentStatusUpdated(setConsentStatus).then((unsub) => {
-      removeListener = unsub;
+      removeConsentListener = unsub;
+    });
+    void onAdsStateUpdated(setAdsState).then((unsub) => {
+      removeAdsListener = unsub;
+    });
+    void onRemoteSwitchesUpdated(() => {
+      void getHouseAdsState().then(setHouseAdsState);
+    }).then((unsub) => {
+      removeSwitchesListener = unsub;
     });
     return () => {
-      removeListener?.();
+      removeConsentListener?.();
+      removeAdsListener?.();
+      removeSwitchesListener?.();
     };
   }, []);
 
@@ -344,6 +380,117 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </div>
         )}
 
+        {/* Notifications Section */}
+        <div className="mb-8">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
+            <Bell size={12} /> Notifications
+          </p>
+          <div className="flex flex-col gap-3">
+            <ToggleRow
+              icon={<Bell size={18} />}
+              label="Daily reminders"
+              sublabel="Remind me when today's daily puzzle is ready"
+              checked={Boolean(notifSettings?.enabled)}
+              onChange={() => {
+                const nextEnabled = !notifSettings?.enabled;
+                const hour = notifSettings?.hour ?? 19;
+                const minute = notifSettings?.minute ?? 0;
+                void setDailyReminderSettings(nextEnabled, hour, minute).then(setNotifSettings);
+              }}
+              color="text-blue-400"
+            />
+            {notifSettings?.enabled && (
+              <div className="flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-blue-400">
+                    <Clock size={18} />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm tracking-wide">Reminder time</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Local time for daily challenge alert</p>
+                  </div>
+                </div>
+                <input
+                  type="time"
+                  value={`${String(notifSettings.hour).padStart(2, '0')}:${String(notifSettings.minute).padStart(2, '0')}`}
+                  onChange={(e) => {
+                    const [hStr, mStr] = e.target.value.split(':');
+                    const h = parseInt(hStr, 10);
+                    const m = parseInt(mStr, 10);
+                    if (!Number.isNaN(h) && !Number.isNaN(m)) {
+                      void setDailyReminderSettings(true, h, m).then(setNotifSettings);
+                    }
+                  }}
+                  className="bg-slate-900/80 text-white text-sm font-bold px-3 py-1.5 rounded-xl border border-slate-700 outline-none"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Support & Feedback Section */}
+        <div className="mb-8">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
+            <Star size={12} /> Support
+          </p>
+          <div className="flex flex-col gap-3">
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => void openRateApp()}
+              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+            >
+              <div className="flex items-center gap-4 text-left">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-amber-400">
+                  <Star size={18} />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm tracking-wide">Rate app</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Rate Block Master Puzzle on Google Play</p>
+                </div>
+              </div>
+              <ExternalLink size={16} className="text-slate-400" />
+            </motion.button>
+
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => void sendFeedback()}
+              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+            >
+              <div className="flex items-center gap-4 text-left">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-cyan-400">
+                  <Mail size={18} />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm tracking-wide">Send feedback</p>
+                  <p className="text-xs text-slate-400 mt-0.5">mkparmar.131@gmail.com</p>
+                </div>
+              </div>
+              <ExternalLink size={16} className="text-slate-400" />
+            </motion.button>
+
+            {houseAdsState && houseAdsState.apps.length > 0 && (
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setShowMoreApps(true)}
+                className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+              >
+                <div className="flex items-center gap-4 text-left">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-indigo-400">
+                    <Grid size={18} />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm tracking-wide">More apps</p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      {houseAdsState.apps.map((a) => a.title).join(', ')}
+                    </p>
+                  </div>
+                </div>
+                <ExternalLink size={16} className="text-slate-400" />
+              </motion.button>
+            )}
+          </div>
+        </div>
+
         {/* Data Section */}
         <div className="mb-8">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
@@ -363,12 +510,58 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </motion.button>
         </div>
 
-        {/* Debug-only Crashlytics test crash trigger (never visible in release builds) */}
+        {/* Debug-only tools (never visible in release builds) */}
         {appInfo?.isDebug && Capacitor.isNativePlatform() && (
-          <div className="mb-8">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 mb-3 flex items-center gap-2 drop-shadow-md">
+          <div className="mb-8 flex flex-col gap-3">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 flex items-center gap-2 drop-shadow-md">
               <Bug size={12} /> Debug Tools
             </p>
+            <ToggleRow
+              icon={<Zap size={18} />}
+              label="Force Test Ads"
+              sublabel="Override Remote Config & caps with Google test ads"
+              checked={Boolean(adsState?.forceTestAds)}
+              onChange={() => void setForceTestAds(!adsState?.forceTestAds).then(setAdsState)}
+              color="text-amber-400"
+            />
+            <ToggleRow
+              icon={<Grid size={18} />}
+              label="Force House Ads"
+              sublabel="Show house ad card on Game Over in debug builds"
+              checked={Boolean(houseAdsState?.forceHouseAds)}
+              onChange={() =>
+                void setForceHouseAds(!houseAdsState?.forceHouseAds).then(setHouseAdsState)
+              }
+              color="text-indigo-400"
+            />
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => void forceDebugNotification()}
+              className="w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+            >
+              TEST DAILY NOTIFICATION (DEBUG ONLY)
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => void forceDebugReview()}
+              className="w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md bg-blue-500/15 border-blue-500/40 text-blue-300"
+            >
+              TEST IN-APP REVIEW (FAKE REVIEW MANAGER)
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => void setDebugUpdateMode('recommended')}
+              className="w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
+            >
+              PREVIEW RECOMMENDED UPDATE PROMPT
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => void setDebugUpdateMode('required')}
+              className="w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md bg-rose-500/15 border-rose-500/40 text-rose-300"
+            >
+              PREVIEW FORCE UPDATE SCREEN
+            </motion.button>
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => void forceTestCrash()}
@@ -388,6 +581,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         </div>
 
       </motion.div>
+
+      <AnimatePresence>
+        {showMoreApps && houseAdsState && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/75 backdrop-blur-md"
+            onClick={() => setShowMoreApps(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/70 p-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-black text-white tracking-tight">More Apps</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreApps(false)}
+                  className="p-2 rounded-xl bg-slate-800 text-slate-300"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="flex flex-col gap-3">
+                {houseAdsState.apps.map((app) => (
+                  <HouseAdCard key={app.package} item={app} placement="settings_more_apps" />
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

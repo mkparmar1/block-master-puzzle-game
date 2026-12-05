@@ -1,10 +1,15 @@
 package com.blockmasterpuzzle;
 
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.blockmasterpuzzle.analytics.AnalyticsLogger;
 import com.blockmasterpuzzle.consent.ConsentManager;
+import com.blockmasterpuzzle.notifications.DailyReminderWorker;
+import com.blockmasterpuzzle.notifications.NotificationChannels;
+import com.blockmasterpuzzle.notifications.NotificationPrefs;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -14,6 +19,36 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         hideSystemUI();
         ConsentManager.getInstance(this).requestConsentInfo(this, null);
+        handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String deeplink = intent.getStringExtra(DailyReminderWorker.EXTRA_DEEPLINK);
+        if (deeplink == null || deeplink.trim().isEmpty()) {
+            deeplink = intent.getStringExtra("deeplink");
+        }
+        if (deeplink != null && !deeplink.trim().isEmpty()) {
+            String trimmed = deeplink.trim();
+            String channel = intent.getStringExtra(DailyReminderWorker.EXTRA_NOTIF_CHANNEL);
+            if (channel == null || channel.trim().isEmpty()) {
+                channel = NotificationChannels.CHANNEL_NEW_CONTENT;
+            }
+            NotificationPrefs prefs = NotificationPrefs.getInstance(this);
+            prefs.recordNotificationOpened();
+            prefs.setPendingDeeplink(trimmed);
+            AnalyticsLogger.getInstance(this).logNotificationOpen(channel, trimmed);
+            AppServicesPlugin.notifyDeepLinkIfActive(trimmed);
+        }
     }
 
     @Override

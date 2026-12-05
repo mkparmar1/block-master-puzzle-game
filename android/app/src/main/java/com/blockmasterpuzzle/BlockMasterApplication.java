@@ -3,8 +3,13 @@ package com.blockmasterpuzzle;
 import android.app.Application;
 import android.util.Log;
 
+import com.blockmasterpuzzle.ads.AppOpenAdController;
 import com.blockmasterpuzzle.analytics.AnalyticsLogger;
 import com.blockmasterpuzzle.config.RemoteSwitches;
+import com.blockmasterpuzzle.notifications.NotificationChannels;
+import com.blockmasterpuzzle.notifications.NotificationPrefs;
+import com.blockmasterpuzzle.notifications.NotificationScheduler;
+import com.blockmasterpuzzle.review.ReviewPromptManager;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
@@ -22,6 +27,13 @@ public class BlockMasterApplication extends Application {
         initFirebase();
         RemoteSwitches.getInstance(this).initAndFetch();
         AnalyticsLogger.getInstance(this);
+        ReviewPromptManager.getInstance(this).recordLaunch();
+        NotificationChannels.ensureCreated(this);
+        NotificationPrefs.getInstance(this).markOpenedToday();
+        NotificationScheduler.subscribeFcmTopics(this);
+        RemoteSwitches.getInstance(this).addListener(() -> NotificationScheduler.syncSchedule(this));
+        NotificationScheduler.syncSchedule(this);
+        new AppOpenAdController(this);
     }
 
     private void initFirebase() {
