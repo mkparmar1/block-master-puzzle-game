@@ -47,9 +47,9 @@ function getStarRating(score: number, difficulty: string): number {
 const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string | number; accent?: boolean }> = ({
   icon, label, value, accent
 }) => (
-  <div className="flex flex-col items-center gap-1 p-3 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10">
-    <div className={`${accent ? 'text-amber-500' : 'text-slate-400'}`}>{icon}</div>
-    <span className={`text-xl font-black ${accent ? 'text-amber-500' : 'text-slate-900 dark:text-white'}`}>{value}</span>
+  <div className="aztlan-card flex flex-col items-center gap-1 p-3 rounded-2xl border border-amber-400/20">
+    <div className={`${accent ? 'text-amber-400' : 'text-amber-300/75'}`}>{icon}</div>
+    <span className={`text-xl font-black ${accent ? 'text-amber-300' : 'text-white'}`}>{value}</span>
     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest text-center">{label}</span>
   </div>
 );
@@ -203,33 +203,25 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
   }, [isNewBest, currentTheme]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto">
       <motion.div
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-        className="w-full max-w-[90vw] sm:max-w-sm bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] overflow-hidden border border-white dark:border-slate-800"
+        className="aztlan-card-gold w-full max-w-[92vw] sm:max-w-sm rounded-[2.2rem] overflow-hidden"
       >
-        {/* Top gradient bar */}
-        <div className="h-1" style={{ background: 'var(--gradient-button)' }} />
-
         <div className="p-6 text-center">
           {/* Trophy icon */}
           <motion.div
             initial={{ y: -20, opacity: 0, scale: 0 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             transition={{ delay: 0.15, type: 'spring', stiffness: 300 }}
-            className="inline-flex p-4 rounded-full mb-4 border"
-            style={{
-              background: `rgb(var(--color-primary) / 0.1)`,
-              borderColor: `rgb(var(--color-primary) / 0.2)`,
-              color: `rgb(var(--color-primary))`,
-            }}
+            className="inline-flex p-4 rounded-full mb-3 border border-amber-400/50 bg-amber-500/15 text-amber-300"
           >
-            <Trophy size={40} className="drop-shadow-sm" />
+            <Trophy size={36} />
           </motion.div>
 
-          <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-1 tracking-tighter">
+          <h2 className="text-3xl font-black italic text-amber-300 mb-1 tracking-tight">
             {isNewBest ? '🎉 NEW BEST!' : 'GAME OVER'}
           </h2>
 
@@ -248,8 +240,8 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
                 transition={{ delay: 0.3 + s * 0.1, type: 'spring', stiffness: 400 }}
               >
                 <Star
-                  size={28}
-                  className={s <= stars ? 'text-amber-400' : 'text-slate-200 dark:text-slate-700'}
+                  size={26}
+                  className={s <= stars ? 'text-amber-400' : 'text-slate-700'}
                   fill={s <= stars ? 'currentColor' : 'none'}
                 />
               </motion.div>
@@ -258,13 +250,13 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
 
           {/* Main Scores */}
           <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="p-4 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10">
-              <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Score</span>
-              <span className="text-3xl font-black text-slate-900 dark:text-white">{score.toLocaleString()}</span>
+            <div className="aztlan-card p-3.5 rounded-2xl border border-amber-400/20">
+              <span className="block text-[9px] font-black uppercase tracking-widest text-amber-300/75 mb-1">SCORE</span>
+              <span className="text-2xl font-black text-white">{score.toLocaleString()}</span>
             </div>
-            <div className="p-4 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10">
-              <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Best</span>
-              <span className="text-3xl font-black tracking-tight" style={{ color: `rgb(var(--color-primary))` }}>
+            <div className="aztlan-card p-3.5 rounded-2xl border border-amber-400/20">
+              <span className="block text-[9px] font-black uppercase tracking-widest text-amber-300/75 mb-1">BEST</span>
+              <span className="text-2xl font-black text-amber-300">
                 {highScore.toLocaleString()}
               </span>
             </div>
@@ -296,22 +288,21 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="p-3 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 mb-5"
+            className="aztlan-card p-3 rounded-2xl border border-white/10 mb-5"
           >
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2">
                 <span className="text-lg">{rank.emoji}</span>
-                <span className="font-black text-slate-800 dark:text-slate-200 text-sm">{rank.title}</span>
+                <span className="font-black text-white text-sm">{rank.title}</span>
               </div>
-              <span className="text-[10px] font-bold text-slate-400">{xp.toLocaleString()} XP</span>
+              <span className="text-[10px] font-bold text-amber-300">{xp.toLocaleString()} XP</span>
             </div>
-            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: nextRank ? `${Math.min(100, ((xp - rank.minXP) / (nextRank.minXP - rank.minXP)) * 100)}%` : '100%' }}
                 transition={{ duration: 1, delay: 0.6, ease: 'easeOut' }}
-                className="h-full rounded-full"
-                style={{ background: 'var(--gradient-button)' }}
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200"
               />
             </div>
             {nextRank && (
@@ -329,9 +320,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
                 whileTap={{ scale: 0.98 }}
                 disabled={rewardBusy !== null}
                 onClick={() => void handleRewardContinue()}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-black text-sm text-amber-200 bg-amber-500/20 border border-amber-400/40"
+                className="aztlan-btn-gold flex items-center justify-center gap-2 w-full py-3 rounded-full font-black text-xs uppercase tracking-wider"
               >
-                <Play size={16} fill="currentColor" />
+                <Play size={14} fill="currentColor" />
                 {rewardBusy === 'continue' ? 'LOADING AD...' : 'CONTINUE (WATCH AD)'}
               </motion.button>
             )}
@@ -340,10 +331,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={onRestart}
-              className="flex items-center justify-center gap-3 w-full py-4 text-white rounded-2xl font-black shadow-lg transition-all text-lg tracking-tight border border-white/10"
-              style={{ background: 'var(--gradient-button)' }}
+              className="aztlan-btn-red flex items-center justify-center gap-2.5 w-full py-3.5 text-white rounded-full font-black text-base tracking-wide uppercase"
             >
-              <RotateCcw size={22} />
+              <RotateCcw size={18} />
               PLAY AGAIN
             </motion.button>
 
@@ -352,18 +342,18 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={onHome}
-                className="flex items-center justify-center gap-2 py-3 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 rounded-2xl font-bold border border-slate-200 dark:border-white/10 text-sm"
+                className="aztlan-card flex items-center justify-center gap-2 py-3 text-slate-200 rounded-full font-bold border border-white/10 text-xs uppercase tracking-wider"
               >
-                <Home size={16} />
+                <Home size={15} />
                 HOME
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleShare}
-                className="flex items-center justify-center gap-2 py-3 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 rounded-2xl font-bold border border-slate-200 dark:border-white/10 text-sm"
+                className="aztlan-card flex items-center justify-center gap-2 py-3 text-slate-200 rounded-full font-bold border border-white/10 text-xs uppercase tracking-wider"
               >
-                <Share2 size={16} />
+                <Share2 size={15} />
                 SHARE
               </motion.button>
             </div>

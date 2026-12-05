@@ -8,7 +8,7 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: #0F172A;
+    background: #0C0518;
   }
 
   body {
@@ -27,7 +27,7 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: none;
-    background: #0F172A;
+    background: #0C0518;
   }
 
   #root {
@@ -36,23 +36,23 @@
     width: 100%;
     overflow: hidden;
     position: relative;
-    background: #0F172A;
+    background: #0C0518;
   }
 
-  /* ── Theme CSS Variables (defaults = Ocean Deep) ─────────────── */
+  /* ── Theme CSS Variables (defaults = Classic Temple) ───────────── */
   :root {
-    --color-primary: 59 130 246;
-    --color-primary-dark: 37 99 235;
-    --color-accent: 99 102 241;
-    --color-bg: 248 250 252;
-    --color-bg-dark: 2 6 23;
-    --color-surface: 255 255 255;
-    --color-surface-dark: 15 23 42;
-    --color-border: 226 232 240;
-    --color-border-dark: 30 41 59;
-    --color-glow: 59 130 246;
-    --gradient-button: linear-gradient(135deg, #3b82f6, #6366f1);
-    --gradient-header: linear-gradient(135deg, #3b82f6, #6366f1);
+    --color-primary: 245 196 67;
+    --color-primary-dark: 217 119 6;
+    --color-accent: 168 85 247;
+    --color-bg: 12 5 24;
+    --color-bg-dark: 12 5 24;
+    --color-surface: 22 10 42;
+    --color-surface-dark: 22 10 42;
+    --color-border: 229 184 66;
+    --color-border-dark: 229 184 66;
+    --color-glow: 245 196 67;
+    --gradient-button: linear-gradient(180deg, #F59E0B, #D97706);
+    --gradient-header: linear-gradient(135deg, #E5B842, #F59E0B);
   }
 
   /* ── Theme-aware utilities ─────────────────────────────────────── */
@@ -76,11 +76,37 @@
   }
 
   body {
-    background: #0F172A;
+    background: #0C0518;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%);
+  }
+
+  /* ── Block Master Pro (Aztlan) Surface & Button Tokens ─────────── */
+  .aztlan-card {
+    background: rgba(20, 9, 38, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  .aztlan-card-gold {
+    background: linear-gradient(180deg, rgba(28, 12, 52, 0.94) 0%, rgba(16, 7, 31, 0.96) 100%);
+    border: 1.5px solid #E5B842;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(245, 196, 67, 0.14);
+  }
+  .aztlan-btn-red {
+    background: linear-gradient(180deg, #FB7185 0%, #EF4444 45%, #B91C1C 100%);
+    border: 1.5px solid #F5C443;
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.42), inset 0 2px 3px rgba(255,255,255,0.45);
+  }
+  .aztlan-btn-gold {
+    background: linear-gradient(180deg, #FDE047 0%, #F59E0B 55%, #D97706 100%);
+    border: 1.5px solid #FEF08A;
+    color: #1A0B2E;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35), inset 0 2px 3px rgba(255,255,255,0.65);
+  }
+  .aztlan-btn-emerald {
+    background: linear-gradient(180deg, #6EE7B7 0%, #10B981 55%, #047857 100%);
+    border: 1.5px solid #F5C443;
+    color: #06281E;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35), inset 0 2px 3px rgba(255,255,255,0.55);
   }
 
   .dark body {

@@ -32,6 +32,78 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   {
+    id: 'aztlan_classic',
+    name: 'Classic Temple',
+    emoji: '🏛️',
+    description: 'Deep Cosmic-Purple & Gold',
+    unlockCondition: 'Default theme',
+    vars: {
+      '--color-primary': '245 196 67',
+      '--color-primary-dark': '217 119 6',
+      '--color-accent': '168 85 247',
+      '--color-bg': '12 5 24',
+      '--color-bg-dark': '12 5 24',
+      '--color-surface': '22 10 42',
+      '--color-surface-dark': '22 10 42',
+      '--color-border': '229 184 66',
+      '--color-border-dark': '229 184 66',
+      '--color-glow': '245 196 67',
+      '--gradient-bg': 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)',
+      '--gradient-bg-dark': 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)',
+      '--gradient-button': 'linear-gradient(180deg, #F59E0B, #D97706)',
+      '--gradient-header': 'linear-gradient(135deg, #E5B842, #F59E0B)',
+    },
+    blockColors: null,
+  },
+  {
+    id: 'emerald_jungle',
+    name: 'Emerald Jungle',
+    emoji: '🌿',
+    description: 'Lush Moss Forest Emerald',
+    unlockCondition: 'Unlocked for Explorers',
+    vars: {
+      '--color-primary': '52 211 153',
+      '--color-primary-dark': '16 185 129',
+      '--color-accent': '245 196 67',
+      '--color-bg': '7 25 18',
+      '--color-bg-dark': '7 25 18',
+      '--color-surface': '13 45 32',
+      '--color-surface-dark': '13 45 32',
+      '--color-border': '52 211 153',
+      '--color-border-dark': '52 211 153',
+      '--color-glow': '52 211 153',
+      '--gradient-bg': 'linear-gradient(170deg, #071912 0%, #0D2D20 48%, #071A13 100%)',
+      '--gradient-bg-dark': 'linear-gradient(170deg, #071912 0%, #0D2D20 48%, #071A13 100%)',
+      '--gradient-button': 'linear-gradient(180deg, #34D399, #10B981)',
+      '--gradient-header': 'linear-gradient(135deg, #34D399, #059669)',
+    },
+    blockColors: ['#34D399', '#FBBF24', '#60A5FA', '#F472B6', '#A78BFA', '#FB923C', '#2DD4BF'],
+  },
+  {
+    id: 'volcano_caldera',
+    name: 'Volcano Caldera',
+    emoji: '🌋',
+    description: 'Deep Molten Obsidian Magma',
+    unlockCondition: 'Unlock in Shop (200 Stars)',
+    vars: {
+      '--color-primary': '248 113 113',
+      '--color-primary-dark': '220 38 38',
+      '--color-accent': '251 191 36',
+      '--color-bg': '22 7 10',
+      '--color-bg-dark': '22 7 10',
+      '--color-surface': '44 11 16',
+      '--color-surface-dark': '44 11 16',
+      '--color-border': '245 158 11',
+      '--color-border-dark': '245 158 11',
+      '--color-glow': '239 68 68',
+      '--gradient-bg': 'linear-gradient(170deg, #16070A 0%, #2C0B10 48%, #150609 100%)',
+      '--gradient-bg-dark': 'linear-gradient(170deg, #16070A 0%, #2C0B10 48%, #150609 100%)',
+      '--gradient-button': 'linear-gradient(180deg, #EF4444, #D97706)',
+      '--gradient-header': 'linear-gradient(135deg, #EF4444, #F59E0B)',
+    },
+    blockColors: ['#EF4444', '#F59E0B', '#FBBF24', '#FB7185', '#F97316', '#E11D48', '#FCD34D'],
+  },
+  {
     id: 'ocean',
     name: 'Ocean Deep',
     emoji: '🌊',
@@ -225,7 +297,7 @@ export const THEMES: Theme[] = [
   },
 ];
 
-export const DEFAULT_THEME_ID = 'ocean';
+export const DEFAULT_THEME_ID = 'aztlan_classic';
 
 export function applyTheme(theme: Theme, isDark: boolean): void {
   const root = document.documentElement;

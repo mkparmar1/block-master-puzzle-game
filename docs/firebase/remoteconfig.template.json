@@ -3,27 +3,27 @@
     "Ads": {
       "parameters": {
         "ads_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Master kill switch for all AdMob ads. Keep false until ready to serve ads."
         },
         "ads_banner_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable bottom banner ads on Home and Level Selection screens only."
         },
         "ads_native_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable native ad card on Game Over screen below the score."
         },
         "ads_interstitial_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable interstitial ads after Game Over has shown, subject to interval and daily caps."
         },
         "ads_rewarded_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable rewarded video ads for continue, extra hint/move, and 24h ad-free pass."
         },
@@ -57,7 +57,7 @@
     "Rating": {
       "parameters": {
         "review_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable Play In-App Review prompt after a level_completed new high score."
         },
@@ -86,7 +86,7 @@
     "Notifications": {
       "parameters": {
         "notif_daily_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable daily reminder notifications via WorkManager."
         },
@@ -122,7 +122,7 @@
     "House ads": {
       "parameters": {
         "house_ads_enabled": {
-          "defaultValue": { "value": "false" },
+          "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
           "description": "Enable house ad cross-promotion for your own apps."
         },

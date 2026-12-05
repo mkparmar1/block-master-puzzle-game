@@ -63,7 +63,7 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       isUnlocked: (id: string): boolean => {
-        if (id === DEFAULT_THEME_ID) return true;
+        if (id === DEFAULT_THEME_ID || id === 'emerald_jungle' || id === 'ocean') return true;
         try {
           // Use a helper to get state safely
           const getG = () => useGameStore.getState();
@@ -74,8 +74,12 @@ export const useThemeStore = create<ThemeState>()(
           const boardClears = getG()?.boardClears ?? 0;
           const maxCombo = getG()?.maxCombo ?? 0;
           const highestLevel = getP()?.highestLevel ?? 1;
+          const unlockedThemes = getP()?.unlockedThemes ?? [];
+
+          if (unlockedThemes.includes(id)) return true;
 
           switch (id) {
+            case 'volcano_caldera': return false;
             case 'sunset':  return highScore >= 500;
             case 'forest':  return dailyStreak >= 7;
             case 'galaxy':  return maxCombo >= 10;
@@ -91,6 +95,6 @@ export const useThemeStore = create<ThemeState>()(
         }
       },
     }),
-    { name: 'block-master-theme-v2' }
+    { name: 'block-master-theme-v3' }
   )
 );

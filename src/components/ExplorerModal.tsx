@@ -1,0 +1,559 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Calendar, Compass, Disc, Star, User, X, CheckCircle2, Zap, Hammer } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
+import { useThemeStore } from '../store/useThemeStore';
+
+export type ExplorerTab = 'collections' | 'calendar' | 'spin';
+
+interface ExplorerModalProps {
+  isOpen: boolean;
+  initialTab: ExplorerTab;
+  onClose: () => void;
+}
+
+const DAILY_REWARDS = [
+  { day: 1, stars: 10 },
+  { day: 2, stars: 20 },
+  { day: 3, stars: 30 },
+  { day: 4, stars: 50 },
+  { day: 5, stars: 75 },
+  { day: 6, stars: 100 },
+  { day: 7, stars: 250 },
+];
+
+const SPIN_WEDGES = [
+  { label: '200 STARS', stars: 200, charges: 0, icon: '🏆', color: '#F59E0B' },
+  { label: '15 STARS', stars: 15, charges: 0, icon: '🐯', color: '#FBBF24' },
+  { label: '30 STARS', stars: 30, charges: 0, icon: '💎', color: '#60A5FA' },
+  { label: '50 STARS', stars: 50, charges: 0, icon: '🌟', color: '#FACC15' },
+  { label: '150 STARS', stars: 150, charges: 0, icon: '👑', color: '#F472B6' },
+  { label: '+1 CHARGE', stars: 0, charges: 1, icon: '⚡', color: '#FB923C' },
+];
+
+const SPIN_COOLDOWN_MS = 4 * 60 * 60 * 1000;
+
+const COLLECTION_THEMES = [
+  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'DEEP COSMIC-PURPLE & GOLD', swatch: '#1E1136', cost: 0 },
+  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'LUSH MOSS FOREST EMERALD', swatch: '#0D3B26', cost: 0 },
+  { id: 'volcano_caldera', title: 'Volcano Caldera', subtitle: 'DEEP MOLTEN OBSIDIAN MAGMA', swatch: '#3B1115', cost: 200 },
+];
+
+const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
+  { id: 'aztec_bevel', title: 'Aztec Bevel Standard', subtitle: 'GLOSSY REFLECTIVE CRYSTAL', cost: 0 },
+  { id: 'gold_aztec', title: 'Gold Plated Aztec', subtitle: 'PURE ANCIENT GOLD CASING', cost: 120 },
+];
+
+export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab, onClose }) => {
+  const [tab, setTab] = useState<ExplorerTab>(initialTab);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [wheelAngle, setWheelAngle] = useState(0);
+  const [spinMessage, setSpinMessage] = useState<string | null>(null);
+  const [claimMessage, setClaimMessage] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  const {
+    stars,
+    inventory,
+    refreshCharges,
+    blockSkin,
+    unlockedSkins,
+    dailyClaimedDay,
+    lastDailyClaimDate,
+    lastSpinAt,
+    unlockThemeWithStars,
+    unlockSkinWithStars,
+    claimDailyBlessing,
+    recordSpinReward,
+    purchaseItem,
+    addRefreshCharges,
+  } = usePlayerStore();
+  const { themeId, setTheme, isUnlocked } = useThemeStore();
+
+  useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab);
+      setClaimMessage(null);
+      setSpinMessage(null);
+    }
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen || tab !== 'spin') return;
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [isOpen, tab]);
+
+  if (!isOpen) return null;
+
+  const today = new Date().toISOString().split('T')[0];
+  const canClaimToday = lastDailyClaimDate !== today;
+  const nextClaimDay = (dailyClaimedDay % 7) + 1;
+
+  const nextSpinRemainingMs = lastSpinAt ? Math.max(0, lastSpinAt + SPIN_COOLDOWN_MS - nowMs) : 0;
+  const canSpin = nextSpinRemainingMs === 0 && !isSpinning;
+
+  const formatCooldown = (ms: number) => {
+    const totalSec = Math.ceil(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+  };
+
+  const handleSelectTheme = (id: string, cost: number) => {
+    if (isUnlocked(id)) {
+      setTheme(id);
+      return;
+    }
+    if (unlockThemeWithStars(id, cost)) {
+      setTheme(id);
+      confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 }, disableForReducedMotion: true });
+    }
+  };
+
+  const handleSelectSkin = (skin: BlockSkin, cost: number) => {
+    if (unlockedSkins.includes(skin)) {
+      usePlayerStore.getState().setBlockSkin(skin);
+      return;
+    }
+    if (unlockSkinWithStars(skin, cost)) {
+      confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 }, disableForReducedMotion: true });
+    }
+  };
+
+  const handleClaimDaily = () => {
+    if (!canClaimToday) return;
+    const reward = DAILY_REWARDS.find((r) => r.day === nextClaimDay);
+    if (!reward) return;
+    if (claimDailyBlessing(reward.day, reward.stars)) {
+      setClaimMessage(`CLAIMED DAY ${reward.day} REWARD: +${reward.stars} STARS! 🌟`);
+      confetti({
+        particleCount: 70,
+        spread: 80,
+        origin: { y: 0.65 },
+        colors: ['#F5C443', '#34D399', '#A855F7', '#FB7185'],
+        disableForReducedMotion: true,
+      });
+    }
+  };
+
+  const handleSpin = () => {
+    if (!canSpin) return;
+    setIsSpinning(true);
+    setSpinMessage(null);
+    const chosenIdx = Math.floor(Math.random() * SPIN_WEDGES.length);
+    const sliceDeg = 360 / SPIN_WEDGES.length;
+    const targetSliceCenter = chosenIdx * sliceDeg + sliceDeg / 2;
+    const extraRotations = 360 * 5;
+    const nextAngle = wheelAngle + extraRotations + (360 - (wheelAngle % 360)) + (360 - targetSliceCenter);
+    setWheelAngle(nextAngle);
+
+    setTimeout(() => {
+      const wedge = SPIN_WEDGES[chosenIdx];
+      recordSpinReward(wedge.stars, wedge.charges);
+      setIsSpinning(false);
+      setNowMs(Date.now());
+      setSpinMessage(`SACRED BLESSING: +${wedge.label}!`);
+      confetti({
+        particleCount: 65,
+        spread: 75,
+        origin: { y: 0.45 },
+        disableForReducedMotion: true,
+      });
+    }, 3200);
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
+        <motion.div
+          initial={{ scale: 0.92, opacity: 0, y: 16 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.92, opacity: 0, y: 16 }}
+          className="aztlan-card-gold w-full max-w-md max-h-[90dvh] rounded-[2rem] flex flex-col overflow-hidden"
+        >
+          {/* Top modal switcher matching Play Store screenshots */}
+          <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-amber-400/15 bg-black/25">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button
+                onClick={() => setTab('collections')}
+                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  tab === 'collections'
+                    ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <User size={12} />
+                EXPLORER PROFILE
+              </button>
+              <button
+                onClick={() => setTab('calendar')}
+                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  tab === 'calendar'
+                    ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Calendar size={12} />
+                7-DAY CALENDAR
+              </button>
+              <button
+                onClick={() => setTab('spin')}
+                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  tab === 'spin'
+                    ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Disc size={12} />
+                SUN SPIN
+              </button>
+            </div>
+            <button
+              onClick={onClose}
+              aria-label="Close modal"
+              className="w-8 h-8 rounded-full border border-amber-400/35 bg-white/5 flex items-center justify-center text-amber-300 hover:bg-amber-400/15 flex-shrink-0 ml-2"
+            >
+              <X size={15} />
+            </button>
+          </div>
+
+          {/* Scrollable Body */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            {tab === 'collections' && (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-black italic tracking-tight text-amber-300">
+                      TEMPLE COLLECTIONS
+                    </h2>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300/80 mt-1">
+                      UNLOCK COSMIC THEMES AND GLISTENING BLOCK SKINS WITH YOUR EARNED STARS.
+                    </p>
+                  </div>
+                  <div className="px-3 py-1.5 rounded-full border border-amber-400/50 bg-amber-500/10 flex items-center gap-1.5 flex-shrink-0">
+                    <Star size={13} fill="#F5C443" className="text-amber-300" />
+                    <span className="text-xs font-black text-amber-300">{stars}</span>
+                  </div>
+                </div>
+
+                {/* COSMIC THEMES */}
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
+                    COSMIC THEMES
+                  </p>
+                  {COLLECTION_THEMES.map((item) => {
+                    const unlocked = isUnlocked(item.id);
+                    const active = themeId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`p-3.5 rounded-2xl flex items-center justify-between transition-all ${
+                          active ? 'aztlan-card-gold' : 'aztlan-card'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-xl border border-white/15 flex-shrink-0 shadow-inner"
+                            style={{ background: item.swatch }}
+                          />
+                          <div className="min-w-0">
+                            <p className="font-black text-sm text-white truncate">{item.title}</p>
+                            <p className="text-[9px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
+                              {item.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleSelectTheme(item.id, item.cost)}
+                          disabled={!unlocked && stars < item.cost}
+                          className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0 transition-all ${
+                            active
+                              ? 'bg-amber-400/20 border border-amber-400 text-amber-300'
+                              : unlocked
+                              ? 'bg-purple-800/70 border border-purple-400/40 text-white hover:bg-purple-700/80'
+                              : stars >= item.cost
+                              ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
+                              : 'bg-white/5 border border-white/10 text-slate-500'
+                          }`}
+                        >
+                          {active ? 'ACTIVE' : unlocked ? 'EQUIP' : `${item.cost} ★`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* BLOCK SKINS */}
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
+                    BLOCK SKINS
+                  </p>
+                  {COLLECTION_SKINS.map((skin) => {
+                    const unlocked = unlockedSkins.includes(skin.id);
+                    const active = blockSkin === skin.id;
+                    return (
+                      <div
+                        key={skin.id}
+                        className={`p-3.5 rounded-2xl flex items-center justify-between transition-all ${
+                          active ? 'aztlan-card-gold' : 'aztlan-card'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <p className="font-black text-sm text-white truncate">{skin.title}</p>
+                          <p className="text-[9px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
+                            {skin.subtitle}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handleSelectSkin(skin.id, skin.cost)}
+                          disabled={!unlocked && stars < skin.cost}
+                          className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex-shrink-0 transition-all ${
+                            active
+                              ? 'bg-amber-400/20 border border-amber-400 text-amber-300'
+                              : unlocked
+                              ? 'bg-purple-800/70 border border-purple-400/40 text-white'
+                              : stars >= skin.cost
+                              ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
+                              : 'bg-white/5 border border-white/10 text-slate-500'
+                          }`}
+                        >
+                          {active ? 'ACTIVE' : unlocked ? 'EQUIP' : `${skin.cost} ★`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* TEMPLE POWER-UPS */}
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
+                    TEMPLE POWER-UPS
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="aztlan-card p-3 rounded-2xl flex flex-col justify-between gap-2">
+                      <div className="flex items-center justify-between">
+                        <Hammer size={16} className="text-amber-300" />
+                        <span className="text-[10px] font-black text-slate-300">Owned: {inventory.hammer}</span>
+                      </div>
+                      <p className="text-xs font-black text-white">Crystal Hammer</p>
+                      <button
+                        onClick={() => purchaseItem('hammer', 30)}
+                        disabled={stars < 30}
+                        className="w-full py-1.5 rounded-full text-[10px] font-black uppercase bg-amber-400/20 border border-amber-400 text-amber-300 disabled:opacity-40"
+                      >
+                        BUY • 30 ★
+                      </button>
+                    </div>
+                    <div className="aztlan-card p-3 rounded-2xl flex flex-col justify-between gap-2">
+                      <div className="flex items-center justify-between">
+                        <Zap size={16} className="text-orange-400" />
+                        <span className="text-[10px] font-black text-slate-300">Owned: {refreshCharges}</span>
+                      </div>
+                      <p className="text-xs font-black text-white">+1 Tray Refresh</p>
+                      <button
+                        onClick={() => {
+                          if (usePlayerStore.getState().stars >= 25) {
+                            usePlayerStore.setState((s) => ({ stars: s.stars - 25 }));
+                            addRefreshCharges(1);
+                          }
+                        }}
+                        disabled={stars < 25}
+                        className="w-full py-1.5 rounded-full text-[10px] font-black uppercase bg-amber-400/20 border border-amber-400 text-amber-300 disabled:opacity-40"
+                      >
+                        BUY • 25 ★
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SEASONAL EVENTS */}
+                <div className="space-y-2">
+                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
+                    SEASONAL EVENTS
+                  </p>
+                  <div className="aztlan-card p-3.5 rounded-2xl flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-purple-500/20 border border-purple-400/40 flex items-center justify-center flex-shrink-0">
+                        <Compass size={16} className="text-purple-300" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-white truncate">NEXT UP: DIWALI LIGHT FESTIVAL</p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase truncate">
+                          INCLUDES EXCLUSIVE FIREWORK PARTICLES
+                        </p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-amber-500/15 border border-amber-400/40 text-amber-300 flex-shrink-0">
+                      SCHEDULED
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'calendar' && (
+              <div className="flex flex-col items-center text-center py-2 space-y-5">
+                <div className="px-3.5 py-1 rounded-full border border-amber-400/40 bg-amber-500/10 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+                  7-DAY REWARD PATH
+                </div>
+                <div>
+                  <h2 className="text-3xl font-black italic text-amber-300 tracking-tight">DAILY BLESSINGS</h2>
+                  <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wider mt-1 max-w-xs">
+                    CLAIM STARS EVERY DAY TO UNLOCK CUSTOM THEMES &amp; POWER-UP REFRESHES!
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2.5 w-full">
+                  {DAILY_REWARDS.map((item) => {
+                    const isClaimed = item.day <= dailyClaimedDay && (item.day !== nextClaimDay || !canClaimToday);
+                    const isCurrent = item.day === nextClaimDay && canClaimToday;
+                    return (
+                      <div
+                        key={item.day}
+                        className={`p-3 rounded-2xl flex flex-col items-center justify-center gap-1.5 border ${
+                          isClaimed
+                            ? 'bg-emerald-950/50 border-emerald-400/70'
+                            : isCurrent
+                            ? 'aztlan-card-gold scale-[1.03]'
+                            : 'aztlan-card opacity-75'
+                        }`}
+                      >
+                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                          DAY {item.day}
+                        </span>
+                        <div className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center">
+                          {isClaimed ? (
+                            <CheckCircle2 size={18} className="text-emerald-400" />
+                          ) : (
+                            <Star size={16} fill="#F5C443" className="text-amber-300" />
+                          )}
+                        </div>
+                        <span className={`text-xs font-black ${isClaimed ? 'text-emerald-400' : 'text-amber-300'}`}>
+                          +{item.stars}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <motion.button
+                  whileTap={canClaimToday ? { scale: 0.96 } : {}}
+                  onClick={handleClaimDaily}
+                  disabled={!canClaimToday}
+                  className="aztlan-btn-gold w-full py-4 rounded-full font-black text-sm uppercase tracking-[0.15em] disabled:opacity-50"
+                >
+                  {canClaimToday ? 'CLAIM DAILY BONUS' : 'TODAY’S BLESSING CLAIMED'}
+                </motion.button>
+
+                {claimMessage && (
+                  <p className="text-xs font-black text-emerald-400 tracking-wide uppercase">
+                    {claimMessage}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {tab === 'spin' && (
+              <div className="flex flex-col items-center text-center py-2 space-y-5">
+                {/* Circular Wheel */}
+                <div className="relative w-64 h-64 flex items-center justify-center">
+                  {/* Top pointer */}
+                  <div className="absolute -top-2 z-20 w-7 h-7 rounded-lg bg-red-600 border-2 border-amber-300 flex items-center justify-center shadow-lg">
+                    <div className="w-2 h-2 rounded-full bg-white" />
+                  </div>
+
+                  <motion.div
+                    animate={{ rotate: wheelAngle }}
+                    transition={{ duration: 3.1, ease: [0.17, 0.85, 0.28, 1] }}
+                    className="w-full h-full rounded-full border-4 border-dashed border-amber-400/80 p-2 bg-[#140928] shadow-[0_0_30px_rgba(245,196,67,0.2)] relative flex items-center justify-center"
+                  >
+                    <svg viewBox="0 0 200 200" className="w-full h-full">
+                      {SPIN_WEDGES.map((wedge, i) => {
+                        const angle = 360 / SPIN_WEDGES.length;
+                        const start = (i * angle - 90) * (Math.PI / 180);
+                        const end = ((i + 1) * angle - 90) * (Math.PI / 180);
+                        const x1 = 100 + 95 * Math.cos(start);
+                        const y1 = 100 + 95 * Math.sin(start);
+                        const x2 = 100 + 95 * Math.cos(end);
+                        const y2 = 100 + 95 * Math.sin(end);
+                        const midAngleDeg = i * angle + angle / 2;
+                        return (
+                          <g key={wedge.label}>
+                            <path
+                              d={`M100,100 L${x1},${y1} A95,95 0 0,1 ${x2},${y2} Z`}
+                              fill={i % 2 === 0 ? '#180B30' : '#21103F'}
+                              stroke="#E5B842"
+                              strokeWidth="1"
+                            />
+                            <g transform={`rotate(${midAngleDeg}, 100, 100)`}>
+                              <text
+                                x="100"
+                                y="34"
+                                textAnchor="middle"
+                                fontSize="14"
+                              >
+                                {wedge.icon}
+                              </text>
+                              <text
+                                x="100"
+                                y="53"
+                                textAnchor="middle"
+                                fill="#FDE68A"
+                                fontSize="7.5"
+                                fontWeight="900"
+                              >
+                                {wedge.label}
+                              </text>
+                            </g>
+                          </g>
+                        );
+                      })}
+                      <circle cx="100" cy="100" r="10" fill="#F5C443" stroke="#180B30" strokeWidth="3" />
+                    </svg>
+                  </motion.div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="inline-block px-3 py-1 rounded-full border border-amber-400/40 bg-amber-500/10 text-[9px] font-black italic uppercase tracking-[0.2em] text-amber-300">
+                    SACRED DISK
+                  </div>
+                  <h2 className="text-3xl font-black text-amber-300 tracking-tight">SUN SPIN</h2>
+                  <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wider max-w-xs">
+                    REROLL THE ANCIENT SUN DISK ONCE EVERY 4 HOURS FOR FREE STARS AND REFRESH CHARGES!
+                  </p>
+                </div>
+
+                <motion.button
+                  whileTap={canSpin ? { scale: 0.96 } : {}}
+                  onClick={handleSpin}
+                  disabled={!canSpin}
+                  className="aztlan-btn-gold w-full py-4 rounded-full font-black text-sm uppercase tracking-[0.15em] disabled:opacity-50"
+                >
+                  {isSpinning
+                    ? 'SPINNING SUN DISK...'
+                    : canSpin
+                    ? 'SPIN NOW'
+                    : `NEXT SPIN IN ${formatCooldown(nextSpinRemainingMs)}`}
+                </motion.button>
+
+                {spinMessage && (
+                  <p className="text-xs font-black text-emerald-400 uppercase tracking-wider">
+                    {spinMessage}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};

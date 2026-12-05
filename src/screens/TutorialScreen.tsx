@@ -138,10 +138,13 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
   const progress = ((step + 1) / STEPS.length) * 100;
 
   return (
-    <div className="flex flex-col items-center min-h-screen p-6 safe-area-inset relative overflow-hidden">
+    <div
+      className="flex flex-col items-center min-h-screen p-6 safe-area-inset relative overflow-hidden"
+      style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)' }}
+    >
       {/* Background gradient */}
       <div className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse at 50% 0%, rgb(var(--color-primary) / 0.12), transparent 60%)' }} />
+        style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245, 196, 67, 0.14), transparent 60%)' }} />
 
       <div className="w-full max-w-sm mx-auto relative z-10 flex flex-col items-center">
 
@@ -177,10 +180,10 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
             >
               {current.emoji}
             </motion.div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-2">
+            <h2 className="text-2xl font-black text-amber-300 tracking-tight mb-2">
               {current.title}
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
+            <p className="text-slate-300 text-sm leading-relaxed">
               {current.description}
             </p>
           </motion.div>

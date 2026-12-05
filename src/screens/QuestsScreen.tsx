@@ -44,10 +44,10 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-hidden" style={{ background: 'linear-gradient(160deg, #0F172A 0%, #0d1f5c 50%, #1E3A8A 100%)', isolation: 'isolate' }}>
+    <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-hidden" style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}>
       {/* Ambient orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/20 blur-[80px] pointer-events-none z-[-1]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-500/20 blur-[100px] pointer-events-none z-[-1]" />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[80px] pointer-events-none z-[-1]" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-[-1]" />
       
       {/* Glowing dots background */}
       <div className="absolute inset-0 pointer-events-none opacity-20 z-[-1]" style={{
@@ -84,8 +84,8 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
           
           <div className="text-center mt-2">
-            <h1 className="text-4xl font-black text-white tracking-tighter" style={{ textShadow: '0 0 24px rgba(59,130,246,0.8)' }}>
-              DAILY MISSIONS
+            <h1 className="text-4xl font-black italic text-amber-300 tracking-tight uppercase">
+              CHAMBER TRIALS
             </h1>
             <p className="text-sm font-bold mt-2" style={{ color: 'rgba(148,163,184,0.9)' }}>
               <span className="text-blue-400 drop-shadow-[0_0_8px_rgba(96,165,250,0.8)]">{completedCount}</span> of {quests.length} Completed

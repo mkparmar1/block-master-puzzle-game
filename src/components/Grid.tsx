@@ -32,29 +32,29 @@ export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellCl
     <div
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
       style={{
-        background: 'rgba(6,14,40,0.85)',
+        background: 'rgba(15, 7, 29, 0.94)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
-        border: '1px solid rgba(99,102,241,0.2)',
+        border: '1.5px solid rgba(229, 184, 66, 0.25)',
         borderRadius: '1.5rem',
         padding: '8px',
         boxShadow: `
-          0 0 0 1px rgba(59,130,246,0.08),
-          0 20px 60px rgba(0,0,0,0.6),
-          inset 0 1px 0 rgba(255,255,255,0.05),
-          0 0 40px rgba(99,102,241,0.08)
+          0 0 0 1px rgba(229,184,66,0.08),
+          0 20px 60px rgba(0,0,0,0.68),
+          inset 0 1px 0 rgba(255,255,255,0.06),
+          0 0 36px rgba(139,92,246,0.12)
         `,
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
         gridTemplateRows: `repeat(${size}, 1fr)`,
-        gap: '3px',
+        gap: '4px',
       }}
     >
       {/* Grid inner ambient glow */}
       <div
-        className="absolute inset-0 pointer-events-none rounded-[1.4rem] opacity-30"
+        className="absolute inset-0 pointer-events-none rounded-[1.4rem] opacity-25"
         style={{
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.12) 0%, transparent 60%)',
+          background: 'radial-gradient(ellipse at 50% 0%, rgba(245,196,67,0.14) 0%, transparent 65%)',
         }}
       />
 

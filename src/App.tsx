@@ -195,17 +195,17 @@ export default function App() {
   };
 
   return (
-    <div className="h-full w-full overflow-hidden text-slate-100 selection:bg-blue-500/30 relative" style={{ background: '#0F172A' }}>
+    <div className="h-full w-full overflow-hidden text-slate-100 selection:bg-amber-500/30 relative" style={{ background: '#0C0518' }}>
 
       {/* Screen content — only mount after splash has dismissed to prevent double-flash */}
       <AnimatePresence>
         {!isSplashVisible && currentScreen === 'tutorial' && (
-          <motion.div key="tutorial" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="tutorial" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <TutorialScreen onComplete={handleTutorialComplete} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'home' && (
-          <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <HomeScreen
               onStart={handleGoToSelection}
               onSettings={handleSettings}
@@ -213,17 +213,18 @@ export default function App() {
               onDaily={handleDaily}
               onQuests={handleQuests}
               onJourney={handleJourney}
+              onGuide={() => setCurrentScreen('tutorial')}
               bannerPaddingPx={bannerHeightDp}
             />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'level-selection' && (
-          <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <LevelSelectionScreen onBack={handleHome} onStart={handleStartGame} bannerPaddingPx={bannerHeightDp} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'game' && (
-          <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <GameScreen onHome={handleHome} />
             {isGameOver && (
               <GameOverScreen
@@ -237,27 +238,27 @@ export default function App() {
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'settings' && (
-          <motion.div key="settings" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="settings" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <SettingsScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'leaderboard' && (
-          <motion.div key="leaderboard" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="leaderboard" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <LeaderboardScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'daily' && (
-          <motion.div key="daily" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="daily" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <DailyChallengeScreen onBack={handleHome} onStart={handleStartGame} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'quests' && (
-          <motion.div key="quests" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="quests" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <QuestsScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'journey' && (
-          <motion.div key="journey" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
+          <motion.div key="journey" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <JourneyScreen onBack={handleHome} onSelectLevel={handleStartJourneyLevel} />
           </motion.div>
         )}
@@ -331,30 +332,29 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
             transition={{ duration: 0.5 }}
-            className="fixed inset-0 z-[9999] bg-slate-900 flex flex-col items-center justify-center"
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
+            style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 50%, #0C0519 100%)' }}
           >
             <motion.div
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: [0.5, 1.1, 1], opacity: 1 }}
-              transition={{ duration: 1, times: [0, 0.7, 1], ease: "easeOut" }}
-              className="w-48 h-48 sm:w-64 sm:h-64 relative"
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: [0.6, 1.08, 1], opacity: 1 }}
+              transition={{ duration: 0.9, times: [0, 0.7, 1], ease: "easeOut" }}
+              className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl p-2 border-2 border-amber-400 shadow-[0_0_40px_rgba(245,196,67,0.35)] bg-[#030C28] relative"
             >
-               <img src="/logos.png" alt="Logo" className="w-full h-full object-contain drop-shadow-[0_0_30px_rgba(59,130,246,0.6)]" />
-               <motion.div
-                 animate={{ opacity: [0.2, 0.5, 0.2] }}
-                 transition={{ duration: 2, repeat: Infinity }}
-                 className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full"
-               />
+               <img src="/logo.png" alt="Logo" className="w-full h-full object-contain rounded-2xl" />
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8 }}
-              className="mt-8 text-center"
+              transition={{ delay: 0.7 }}
+              className="mt-7 text-center"
             >
-               <h1 className="text-3xl font-black text-white tracking-[0.2em] mb-2 uppercase">Block Master</h1>
-               <div className="w-12 h-1 bg-blue-500 mx-auto rounded-full animate-pulse" />
+               <h1 className="text-3xl font-black tracking-[0.14em] mb-2 uppercase">
+                 <span className="text-amber-300">BLOCK</span>
+                 <span className="text-white">MASTER</span>
+               </h1>
+               <div className="w-16 h-1 bg-gradient-to-r from-amber-400 to-yellow-200 mx-auto rounded-full animate-pulse" />
             </motion.div>
           </motion.div>
         )}

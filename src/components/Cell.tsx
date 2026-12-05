@@ -34,6 +34,43 @@ const getIconForColor = (color: string | null) => {
   return null;
 };
 
+/** Aztec Bevel Standard — glossy crystal block with ancient gold bevel border */
+const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ color, isGoldPlated = false }) => (
+  <motion.div
+    initial={{ scale: 0.78, opacity: 0 }}
+    animate={{ scale: 1, opacity: 1 }}
+    transition={{ duration: 0.12, ease: [0.34, 1.56, 0.64, 1] }}
+    className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
+    style={{
+      background: isGoldPlated
+        ? `linear-gradient(145deg, #FEF08A 0%, ${color} 45%, #B45309 100%)`
+        : `linear-gradient(145deg, ${color}FF 0%, ${color}CC 55%, #1E0B36 125%)`,
+      border: isGoldPlated ? '2px solid #FDE047' : '1.5px solid #F5C443',
+      boxShadow: [
+        'inset 0 2px 3px rgba(255,255,255,0.55)',
+        'inset 0 -3px 5px rgba(0,0,0,0.55)',
+        `0 2px 8px ${color}66`,
+      ].join(', '),
+    }}
+  >
+    {/* Diagonal glass crystal highlight matching Play Store screenshots */}
+    <div
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        background:
+          'linear-gradient(125deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.12) 38%, transparent 42%, rgba(255,255,255,0.08) 70%, transparent 100%)',
+      }}
+    />
+    {/* Subtle inner bevel */}
+    <div
+      className="absolute inset-[3px] rounded-[4px] pointer-events-none"
+      style={{
+        border: '1px solid rgba(255,255,255,0.22)',
+      }}
+    />
+  </motion.div>
+);
+
 /** Classic skin — premium 3D look optimised for dark backgrounds */
 const ClassicCell: React.FC<{ color: string }> = ({ color }) => (
   <motion.div
@@ -176,16 +213,18 @@ export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, skinOverr
         'w-full h-full relative overflow-hidden transition-all duration-200',
       )}
       style={{
-        borderRadius: '6px',
+        borderRadius: '7px',
         ...((!color && !isGhost) ? {
-          background: 'rgba(255,255,255,0.025)',
-          boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.04)',
+          background: 'rgba(26, 12, 46, 0.85)',
+          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(255,255,255,0.04)',
         } : {}),
-        ...(isInvalid ? { background: 'rgba(239,68,68,0.15)' } : {}),
+        ...(isInvalid ? { background: 'rgba(239,68,68,0.18)' } : {}),
       }}
     >
       {/* Filled cell — render skin */}
       {color && !isGhost && (
+        skin === 'aztec_bevel' ? <AztecBevelCell color={color} /> :
+        skin === 'gold_aztec' ? <AztecBevelCell color={color} isGoldPlated /> :
         skin === 'neon' ? <NeonCell color={color} /> :
         skin === 'crystal' ? <CrystalCell color={color} /> :
         skin === 'matrix' ? <MatrixCell color={color} /> :

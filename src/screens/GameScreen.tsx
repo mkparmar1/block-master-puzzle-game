@@ -9,14 +9,13 @@ import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, xpForScore } from '../store/usePlayerStore';
 import { Grid } from '../components/Grid';
 import { DraggableBlock } from '../components/DraggableBlock';
-import { ScoreBoard } from '../components/ScoreBoard';
 import { AchievementToast } from '../components/AchievementToast';
-import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP } from '../components/ParticleEffect';
+import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, HammerSmash } from '../components/ParticleEffect';
 import { useThemeStore } from '../store/useThemeStore';
 import { canPlaceBlock } from '../game/gridLogic';
 import { StarShop } from '../components/StarShop';
-import { HammerSmash } from '../components/ParticleEffect';
-import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb } from 'lucide-react';
+import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Trophy, Pause, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
 import {
@@ -164,7 +163,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     isStageCleared,
     journeyLevel,
     soundVolume,
-    highScore
+    highScore,
+    totalLinesCleared,
+    blocksPlaced
   } = useGameStore();
 
   const { currentTheme } = useThemeStore();
@@ -172,6 +173,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
   const [isHammerActive, setIsHammerActive] = useState(false);
   const [showShop, setShowShop] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [hammerSmashData, setHammerSmashData] = useState({ active: false, x: 0, y: 0 });
 
   useEffect(() => {
@@ -492,13 +494,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     if (undoMove()) { vibrate(60); resetIdleTimer(); }
   };
 
+  const chamberTarget = journeyLevel?.targetScore ?? journeyLevel?.targetLines ?? journeyLevel?.targetBlocks ?? 0;
+  const chamberCurrent = journeyLevel?.targetScore
+    ? score
+    : journeyLevel?.targetLines
+    ? totalLinesCleared
+    : blocksPlaced;
+  const chamberProgressPct = chamberTarget > 0 ? Math.min(100, Math.round((chamberCurrent / chamberTarget) * 100)) : 0;
+
   return (
-    <div className="gs-root flex flex-col items-center h-full px-3 pt-2 overflow-hidden safe-area-inset relative" style={{ background: 'linear-gradient(160deg, #0F172A 0%, #050d1f 45%, #0a1a3e 100%)', isolation: 'isolate' }}>
+    <AztlanBackdrop>
+      <div className="gs-root flex flex-col items-center h-full px-3 pt-safe pb-2 overflow-hidden relative">
       {/* Space Starfield — CSS-only, GPU composited */}
       <StarField />
-      {/* Ambient orbs */}
-      <div className="gs-orb gs-orb-top absolute pointer-events-none" />
-      <div className="gs-orb gs-orb-right absolute pointer-events-none" />
       {/* Achievement Toast */}
       <AchievementToast achievements={newAchievements} onDone={clearNewAchievements} />
 
@@ -535,7 +543,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             transition={{ type: 'spring', damping: 15, stiffness: 300 }}
             className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm pointer-events-none"
           >
-            <div className="rounded-[3rem] p-8 text-center border-4 border-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.4)]" style={{ background: '#0f172a' }}>
+            <div className="aztlan-card-gold rounded-[3rem] p-8 text-center">
               <motion.div
                 animate={{ rotate: [0, -10, 10, -10, 10, 0], scale: [0.9, 1.1, 1] }}
                 transition={{ duration: 1, repeat: 3, ease: 'easeInOut' }}
@@ -543,8 +551,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               >
                 🎉
               </motion.div>
-              <h2 className="text-sm font-black text-amber-500 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
-              <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter mb-4">
+              <h2 className="text-sm font-black text-amber-400 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
+              <p className="text-3xl font-black text-white tracking-tighter mb-4">
                 {newRankCelebration}
               </p>
               <div className="h-1 w-24 mx-auto bg-amber-400 rounded-full" />
@@ -553,28 +561,69 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         )}
       </AnimatePresence>
 
-      {/* Background Glow */}
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-64 blur-[100px] pointer-events-none opacity-30"
-        style={{ background: `rgb(var(--color-primary) / 0.2)` }}
-      />
+      {/* Top HUD matching Play Store screenshots: Home | Best | Score | Red Pause */}
+      <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
+        <div className="w-full flex items-center justify-between gap-2">
+          <TempleIconBtn onClick={onHome} ariaLabel="Home">
+            <Home size={18} className="text-amber-300" />
+          </TempleIconBtn>
 
-      {/* Header - Isolate ScoreBoard at the top */}
-      <div className="w-full relative z-10 flex flex-col items-center">
-        <ScoreBoard />
-        
+          <div className="flex-1 grid grid-cols-2 gap-2">
+            <div className="aztlan-card-gold rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center">
+              <div className="flex items-center gap-1.5">
+                <Trophy size={13} className="text-amber-300" />
+                <span className="text-base font-black text-amber-200 tabular-nums leading-none">
+                  {highScore.toLocaleString()}
+                </span>
+              </div>
+              <span className="text-[8px] font-black italic uppercase tracking-[0.2em] text-amber-400/80 mt-0.5">
+                BEST
+              </span>
+            </div>
+
+            <div className="aztlan-card-gold rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center">
+              <span className="text-base font-black text-amber-200 tabular-nums leading-none">
+                {score.toLocaleString()}
+              </span>
+              <span className="text-[8px] font-black italic uppercase tracking-[0.2em] text-amber-400/80 mt-0.5">
+                SCORE
+              </span>
+            </div>
+          </div>
+
+          <TempleIconBtn variant="red" onClick={() => setIsPaused(true)} ariaLabel="Pause">
+            <Pause size={18} className="text-white" fill="white" />
+          </TempleIconBtn>
+        </div>
+
+        {/* Chamber Objective strip (Journey mode) */}
+        {journeyLevel && (
+          <div className="aztlan-card-gold w-full rounded-2xl px-3.5 py-2 space-y-1">
+            <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-[0.16em]">
+              <span className="text-amber-300">CHAMBER {journeyLevel.id} OBJECTIVE</span>
+              <span className="text-white tabular-nums">{chamberCurrent} / {chamberTarget}</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
+                style={{ width: `${chamberProgressPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Time Attack Massive Overlay */}
         {isDailyChallenge && timeLeft !== null && (
-          <motion.div 
+          <motion.div
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             className={cn(
-              "mt-2 mb-6 px-8 py-3 rounded-[2rem] border-2 shadow-2xl backdrop-blur-md text-center flex flex-col items-center",
-              timeLeft <= 10 ? "border-red-500 bg-red-500/20 text-red-500 animate-pulse" : "border-amber-400 bg-black/40 text-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.3)]"
+              "px-6 py-2 rounded-2xl border backdrop-blur-md text-center flex items-center gap-3",
+              timeLeft <= 10 ? "border-red-500 bg-red-500/20 text-red-400 animate-pulse" : "aztlan-card-gold text-amber-300"
             )}
           >
-            <span className="text-[10px] uppercase font-black tracking-[0.3em] opacity-80">Time Attack</span>
-            <span className="text-4xl font-black tabular-nums tracking-tighter">
+            <span className="text-[9px] uppercase font-black tracking-[0.22em]">SUN DISK TIMER</span>
+            <span className="text-xl font-black tabular-nums">
               {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
             </span>
           </motion.div>
@@ -582,11 +631,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       </div>
 
       {/* Grid Area — takes all remaining space */}
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full max-w-md px-1 relative">
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full max-w-md px-1 relative z-10">
         <AnimatePresence>
           {showComboBanner && combo > 1 && (
             <motion.div key="combo" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }}
-              className="absolute -top-12 right-4 z-20 text-white px-4 py-1 rounded-full font-black italic shadow-lg border-2 border-white/20"
+              className="absolute -top-6 right-4 z-20 text-white px-4 py-1 rounded-full font-black italic shadow-lg border border-amber-300/60"
               style={{ background: 'linear-gradient(135deg, #f97316, #ef4444)' }}>
               {combo}x COMBO!
             </motion.div>
@@ -594,8 +643,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
           {noMovesLeft && !isGameOver && (
             <motion.div key="no-moves" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-              className="absolute top-0 z-20 bg-amber-500 text-white px-4 py-2 rounded-full font-bold shadow-lg flex items-center gap-2">
-              <Zap size={16} fill="currentColor" />
+              className="absolute top-0 z-20 bg-amber-500 text-[#1A0B2E] px-4 py-1.5 rounded-full font-black text-xs shadow-lg flex items-center gap-1.5">
+              <Zap size={14} fill="currentColor" />
               Stuck? Rotate or Refresh!
             </motion.div>
           )}
@@ -604,10 +653,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           {showHintButton && !isGameOver && (
             <motion.button key="hint-btn" initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0 }}
               onClick={handleShowHint}
-              className="absolute top-0 left-4 z-20 flex items-center gap-2 px-4 py-2 rounded-full font-bold text-white shadow-lg text-sm border border-white/20"
-              style={{ background: 'var(--gradient-button)' }}>
-              <Lightbulb size={14} fill="currentColor" />
-              Show Hint
+              className="aztlan-btn-gold absolute top-0 left-4 z-20 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-black text-xs shadow-lg">
+              <Lightbulb size={13} fill="currentColor" />
+              Hint
             </motion.button>
           )}
 
@@ -620,7 +668,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               exit={{ opacity: 0 }}
               disabled={isLoadingHintAd}
               onClick={() => void handleRewardedHint()}
-              className="absolute top-12 z-20 flex items-center gap-2 px-4 py-1.5 rounded-full font-bold text-amber-200 bg-slate-900/90 border border-amber-400/50 shadow-lg text-xs"
+              className="aztlan-card-gold absolute top-10 z-20 flex items-center gap-2 px-4 py-1.5 rounded-full font-black text-amber-200 text-xs"
             >
               <Lightbulb size={13} />
               {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad for Extra Move'}
@@ -631,8 +679,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div key={`enc-${encouragementMessage}`}
               initial={{ scale: 0, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 1.2, opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none px-4">
-              <div className="px-6 py-3 rounded-2xl font-black text-2xl sm:text-4xl shadow-xl border border-white/20 tracking-tighter italic backdrop-blur-md text-center max-w-[80vw] text-white"
-                style={{ background: 'var(--gradient-button)' }}>
+              <div className="aztlan-btn-red px-6 py-3 rounded-2xl font-black text-2xl sm:text-4xl tracking-tighter italic text-center max-w-[80vw] text-white">
                 {encouragementMessage}
               </div>
             </motion.div>
@@ -644,98 +691,143 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </div>
       </div>
 
-      {/* Block Tray */}
-      <div className="gs-tray relative flex-shrink-0 w-full max-w-md flex justify-around items-center rounded-[1.6rem] mt-1.5 sm:mt-3 py-2 sm:py-3" style={{ minHeight: '4.5rem' }}>
-        <AnimatePresence mode="sync">
-          {localBlocks.map((block) => (
-            <motion.div key={block.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="group flex items-center justify-center w-1/3 h-full p-1 sm:p-2">
-              <DraggableBlock
-                block={block}
-                gridRef={gridRef}
-                cellSize={cellSize}
-                onDrop={(row, col) => handleBlockDrop(block.id, row, col)}
-                onDrag={setGhostBlock}
-                onRotate={handleRotate}
-                onError={playError}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
+      {/* Block Tray with floating orange-gold Refresh badge matching Play Store */}
+      <div className="w-full max-w-md relative flex-shrink-0 mt-4 mb-2 z-10">
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={refreshCharges <= 0}
+          aria-label="Refresh blocks"
+          className="absolute -top-4 right-3 z-20 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] font-black text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200 disabled:opacity-45"
+        >
+          <RefreshCw size={12} />
+          <Zap size={12} fill="#1A0B2E" />
+          <span>{refreshCharges}</span>
+        </button>
 
+        <div
+          className="w-full flex justify-around items-center rounded-[1.6rem] py-2.5 sm:py-3"
+          style={{
+            minHeight: '5.2rem',
+            background: 'rgba(18, 8, 35, 0.9)',
+            border: '1.5px solid rgba(229, 184, 66, 0.25)',
+            boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.5), 0 10px 28px rgba(0,0,0,0.45)',
+          }}
+        >
+          <AnimatePresence mode="sync">
+            {localBlocks.map((block) => (
+              <motion.div key={block.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="group flex items-center justify-center w-1/3 h-full p-1 sm:p-2">
+                <DraggableBlock
+                  block={block}
+                  gridRef={gridRef}
+                  cellSize={cellSize}
+                  onDrop={(row, col) => handleBlockDrop(block.id, row, col)}
+                  onDrag={setGhostBlock}
+                  onRotate={handleRotate}
+                  onError={playError}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Ergonomic Bottom NavBar */}
-      <div className="gs-navbar flex-shrink-0 flex justify-around items-center w-full max-w-md mt-1.5 sm:mt-3 mb-1 py-1.5 sm:py-2 px-3 sm:px-6 rounded-[1.6rem] relative z-10 pb-safe">
-        
-        {/* Menu/Home */}
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.9 }} onClick={onHome}
-          className="gs-nav-btn flex flex-col items-center gap-1">
-          <div className="gs-nav-icon p-3 rounded-full">
-            <Home size={22} className="text-slate-300" />
-          </div>
-          <span className="gs-nav-label">Menu</span>
-        </motion.button>
+      {/* Compact Utility Row: Undo | Retry | Hammer | Sound */}
+      <div className="flex items-center justify-center gap-4 w-full max-w-md py-1 pb-safe z-10">
+        <button
+          onClick={handleUndo}
+          disabled={undoCharges <= 0}
+          className={cn('relative w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200', undoCharges <= 0 && 'opacity-35')}
+          aria-label="Undo"
+        >
+          <Undo2 size={17} />
+          {undoCharges > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{undoCharges}</span>
+          )}
+        </button>
 
-        {/* Undo */}
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.9 }}
-          onClick={handleUndo} disabled={undoCharges <= 0}
-          className={cn('gs-nav-btn relative flex flex-col items-center gap-1', undoCharges <= 0 && 'opacity-40 cursor-not-allowed')}>
-          <div className="gs-nav-icon p-3 rounded-full relative">
-            <Undo2 size={22} className="text-slate-300" />
-            {undoCharges > 0 && (
-              <span className="gs-badge absolute -top-1 -right-1">{undoCharges}</span>
-            )}
-          </div>
-          <span className="gs-nav-label">Undo</span>
-        </motion.button>
+        <button
+          onClick={resetGame}
+          className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200"
+          aria-label="Retry"
+        >
+          <RotateCcw size={17} />
+        </button>
 
-        {/* Refresh Tray */}
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.9 }}
-          onClick={handleRefresh} disabled={refreshCharges <= 0}
-          className={cn('gs-nav-btn relative flex flex-col items-center gap-1', refreshCharges <= 0 && 'opacity-40 cursor-not-allowed')}>
-          <div className={cn('p-3 rounded-full relative', refreshCharges > 0 ? 'gs-nav-icon-active' : 'gs-nav-icon')}>
-            <RefreshCw size={22} className={cn('text-slate-300', refreshCharges > 0 && 'animate-spin-slow')} />
-            {refreshCharges > 0 && (
-              <span className="gs-badge absolute -top-1 -right-1">{refreshCharges}</span>
-            )}
-          </div>
-          <span className="gs-nav-label">Refresh</span>
-        </motion.button>
-
-        {/* Restart Game */}
-        <motion.button whileHover={{ y: -3, rotate: -45 }} whileTap={{ scale: 0.9 }} onClick={resetGame}
-          className="gs-nav-btn flex flex-col items-center gap-1">
-          <div className="gs-nav-icon p-3 rounded-full">
-            <RotateCcw size={22} className="text-slate-300" />
-          </div>
-          <span className="gs-nav-label">Retry</span>
-        </motion.button>
-
-        {/* Hammer Tool */}
-        <motion.button whileHover={inventory.hammer > 0 ? { y: -3 } : {}} whileTap={inventory.hammer > 0 ? { scale: 0.9 } : {}}
+        <button
           onClick={() => inventory.hammer > 0 && setIsHammerActive(!isHammerActive)}
           disabled={inventory.hammer <= 0}
-          className={cn('gs-nav-btn flex flex-col items-center gap-1', inventory.hammer <= 0 && 'opacity-30 cursor-not-allowed')}>
-          <div className={cn('p-3 rounded-full relative', isHammerActive ? 'gs-nav-icon-hammer-active' : 'gs-nav-icon')}>
-            <HammerIcon size={22} fill={isHammerActive ? '#3b82f6' : 'none'} className={isHammerActive ? 'text-blue-400' : 'text-slate-300'} />
-            {inventory.hammer > 0 && (
-              <span className="gs-badge-amber absolute -top-1 -right-1">{inventory.hammer}</span>
-            )}
-          </div>
-          <span className="gs-nav-label">Hammer</span>
-        </motion.button>
+          className={cn(
+            'relative w-10 h-10 rounded-xl border flex items-center justify-center',
+            isHammerActive ? 'border-amber-400 bg-amber-500/25 text-amber-300' : 'border-white/15 bg-white/5 text-slate-200',
+            inventory.hammer <= 0 && 'opacity-35'
+          )}
+          aria-label="Hammer"
+        >
+          <HammerIcon size={17} />
+          {inventory.hammer > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{inventory.hammer}</span>
+          )}
+        </button>
 
-        {/* Sound Toggle */}
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.9 }} onClick={toggleSound}
-          className="gs-nav-btn flex flex-col items-center gap-1">
-          <div className={cn('p-3 rounded-full', soundEnabled ? 'gs-nav-icon-active' : 'gs-nav-icon')}>
-            {soundEnabled ? <Volume2 size={22} className="text-cyan-400" style={{ filter: 'drop-shadow(0 0 6px #06b6d4)' }} /> : <VolumeX size={22} className="text-slate-400" />}
-          </div>
-          <span className="gs-nav-label">Sound</span>
-        </motion.button>
+        <button
+          onClick={toggleSound}
+          className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-sky-300"
+          aria-label="Toggle Sound"
+        >
+          {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} className="text-slate-400" />}
+        </button>
       </div>
+
+      {/* Pause Overlay */}
+      <AnimatePresence>
+        {isPaused && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[180] bg-black/80 backdrop-blur-md flex items-center justify-center p-6"
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 16 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 16 }}
+              className="aztlan-card-gold w-full max-w-xs rounded-[2rem] p-6 text-center space-y-4"
+            >
+              <h2 className="text-2xl font-black italic text-amber-300 uppercase">GAME PAUSED</h2>
+              <button
+                onClick={() => setIsPaused(false)}
+                className="aztlan-btn-emerald w-full py-3.5 rounded-full font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2"
+              >
+                <Play size={16} fill="#06281E" />
+                RESUME
+              </button>
+              <button
+                onClick={() => {
+                  setIsPaused(false);
+                  resetGame();
+                }}
+                className="aztlan-card-gold w-full py-3 rounded-full font-black text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2"
+              >
+                <RotateCcw size={15} className="text-amber-300" />
+                RESTART
+              </button>
+              <button
+                onClick={() => {
+                  setIsPaused(false);
+                  onHome();
+                }}
+                className="w-full py-3 rounded-full border border-white/15 bg-white/5 font-black text-xs uppercase tracking-wider text-slate-300 flex items-center justify-center gap-2"
+              >
+                <Home size={14} />
+                MAIN MENU
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
 
       <AnimatePresence>
@@ -748,7 +840,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div
               initial={{ scale: 0.8, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              className="gs-stage-clear-modal w-full max-w-sm rounded-[2.5rem] p-8 text-center"
+              className="aztlan-card-gold w-full max-w-sm rounded-[2.5rem] p-8 text-center"
             >
               <motion.div 
                 animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.2, 1] }} 
@@ -757,18 +849,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               >
                 🏆
               </motion.div>
-              <h2 className="text-4xl font-black text-white mb-2 tracking-tighter" style={{ textShadow: '0 0 20px rgba(99,102,241,0.5)' }}>STAGE CLEAR!</h2>
-              <p className="font-bold mb-8 uppercase tracking-widest text-xs" style={{ color: 'rgba(148,163,184,0.7)' }}>Level {journeyLevel.id} Complete</p>
+              <h2 className="text-4xl font-black text-amber-300 mb-2 tracking-tighter">STAGE CLEAR!</h2>
+              <p className="font-bold mb-8 uppercase tracking-widest text-xs text-slate-300">Level {journeyLevel.id} Complete</p>
 
-              <div className="rounded-3xl p-4 mb-8" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <div className="aztlan-card rounded-3xl p-4 mb-8">
                  <div className="flex flex-col items-center gap-1">
                   <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Stage Cleared!</p>
                   <div className="flex items-center gap-2 mb-4">
                     <Star size={20} fill="#FFD740" className="text-amber-400" />
                     <p className="text-2xl font-black text-white">+10 Stars</p>
                   </div>
-                  <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#1e293b' }}>
-                     <motion.div initial={{ width: 0 }} animate={{ width: '100%' }} className="h-full bg-blue-500" transition={{ delay: 0.5, duration: 1 }} />
+                  <div className="w-full h-2 rounded-full overflow-hidden bg-black/50">
+                     <motion.div initial={{ width: 0 }} animate={{ width: '100%' }} className="h-full bg-amber-400" transition={{ delay: 0.5, duration: 1 }} />
                   </div>
                </div>
               </div>
@@ -782,7 +874,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                   onHome();
                   resetGame();
                 }}
-                className="w-full py-4 rounded-2xl bg-blue-500 text-white font-black text-lg shadow-xl shadow-blue-500/30"
+                className="aztlan-btn-gold w-full py-4 rounded-full font-black text-lg"
               >
                 CLAIM & CONTINUE
               </motion.button>
@@ -793,6 +885,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
       <StarShop isOpen={showShop} onClose={() => setShowShop(false)} />
       <HammerSmash active={hammerSmashData.active} x={hammerSmashData.x} y={hammerSmashData.y} />
-    </div>
+      </div>
+    </AztlanBackdrop>
   );
 };

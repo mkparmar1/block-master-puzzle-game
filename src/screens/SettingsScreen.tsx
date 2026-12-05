@@ -87,6 +87,8 @@ const ToggleRow: React.FC<{
 );
 
 const SKINS: { id: BlockSkin; label: string; sublabel: string; preview: string }[] = [
+  { id: 'aztec_bevel', label: 'Aztec Bevel', sublabel: 'Crystal Gold', preview: '🏛️' },
+  { id: 'gold_aztec', label: 'Gold Aztec', sublabel: 'Ancient Gold', preview: '🪙' },
   { id: 'classic', label: 'Classic', sublabel: 'Bevel & Shine', preview: '🧊' },
   { id: 'neon', label: 'Neon', sublabel: 'Glow Pulse', preview: '⚡' },
   { id: 'crystal', label: 'Crystal', sublabel: 'Frosted Ice', preview: '💎' },
@@ -97,7 +99,7 @@ const SKINS: { id: BlockSkin; label: string; sublabel: string; preview: string }
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const { soundEnabled, hapticEnabled, toggleSound, toggleHaptic, resetProgress, soundVolume, setSoundVolume } = useGameStore();
   const { isDark, toggleDark } = useThemeStore();
-  const { blockSkin, setBlockSkin, xp, resetPlayer, highestLevel } = usePlayerStore();
+  const { blockSkin, setBlockSkin, xp, resetPlayer, highestLevel, unlockedSkins } = usePlayerStore();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [consentStatus, setConsentStatus] = useState<ConsentStatusSnapshot | null>(null);
@@ -148,10 +150,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="screen-scroll safe-area-inset" style={{ background: 'linear-gradient(160deg, #0F172A 0%, #0d1f5c 50%, #1E3A8A 100%)', isolation: 'isolate' }}>
+    <div className="screen-scroll safe-area-inset" style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}>
       {/* Ambient orbs (fixed so they don't scroll) */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/20 blur-[80px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-500/15 blur-[100px] pointer-events-none z-0" />
+      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[90px] pointer-events-none z-0" />
+      <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-0" />
 
       {/* Glowing dots background */}
       <div className="fixed inset-0 pointer-events-none opacity-20 z-0" style={{
@@ -177,7 +179,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           >
             <ChevronLeft size={24} className="text-white drop-shadow-md" />
           </motion.button>
-          <h1 className="text-3xl font-black text-white tracking-tighter" style={{ textShadow: '0 0 24px rgba(59,130,246,0.8)' }}>SETTINGS</h1>
+          <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">SETTINGS</h1>
           <div className="w-12 h-12" /> {/* Spacer to center title */}
         </div>
 
@@ -280,7 +282,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           <div className="grid grid-cols-3 gap-3">
             {SKINS.map((skin) => {
               const unlockLevel = getSkinUnlockLevel(skin.id);
-              const isUnlocked = highestLevel >= unlockLevel;
+              const isUnlocked = unlockedSkins.includes(skin.id) || (skin.id !== 'gold_aztec' && highestLevel >= unlockLevel);
               const active = blockSkin === skin.id;
 
               let cardStyle = '';

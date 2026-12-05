@@ -39,10 +39,10 @@ export const JourneyScreen: React.FC<JourneyScreenProps> = ({ onBack, onSelectLe
   return (
     <div
       className="flex flex-col h-full p-4 sm:p-6 relative safe-area-inset screen-scroll"
-      style={{ background: 'linear-gradient(160deg, #0F172A 0%, #0d1f5c 50%, #1E3A8A 100%)', isolation: 'isolate' }}
+      style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}
     >
       {/* Ambient orbs */}
-      <div className="fixed top-[10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-blue-500/15 blur-[100px] pointer-events-none z-[-1]" />
+      <div className="fixed top-[10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-[-1]" />
       <div className="fixed bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[80px] pointer-events-none z-[-1]" />
 
       {/* Animated grid background */}
@@ -75,7 +75,7 @@ export const JourneyScreen: React.FC<JourneyScreenProps> = ({ onBack, onSelectLe
               <ChevronLeft size={24} />
             </motion.button>
             <div>
-              <h1 className="text-3xl font-black text-white tracking-tighter">JOURNEY</h1>
+              <h1 className="text-2xl sm:text-3xl font-black italic text-amber-300 tracking-tight uppercase">SACRED AZTLAN</h1>
               <p className="text-xs text-slate-400 font-semibold">
                 {completedCount} / {CAMPAIGN_LEVELS.length} Stages
               </p>

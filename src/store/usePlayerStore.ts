@@ -6,7 +6,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type BlockSkin = 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold';
+export type BlockSkin = 'aztec_bevel' | 'gold_aztec' | 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold';
 
 export const getSkinUnlockLevel = (skin: BlockSkin): number => {
   switch (skin) {
@@ -69,10 +69,22 @@ interface PlayerState {
   quests: Quest[];
   lastQuestDate: string | null;
   stars: number;
+  refreshCharges: number;
+  unlockedThemes: string[];
+  unlockedSkins: BlockSkin[];
+  dailyClaimedDay: number;
+  lastDailyClaimDate: string | null;
+  lastSpinAt: number | null;
   inventory: {
     hammer: number;
   };
   addStars: (amount: number) => void;
+  addRefreshCharges: (amount: number) => void;
+  consumeRefreshCharge: () => boolean;
+  unlockThemeWithStars: (themeId: string, cost: number) => boolean;
+  unlockSkinWithStars: (skin: BlockSkin, cost: number) => boolean;
+  claimDailyBlessing: (day: number, starsReward: number) => boolean;
+  recordSpinReward: (rewardStars: number, rewardCharges: number) => void;
   purchaseItem: (id: 'hammer', cost: number) => boolean;
   consumeItem: (id: 'hammer') => boolean;
   addXP: (amount: number) => void;
@@ -99,14 +111,70 @@ export const usePlayerStore = create<PlayerState>()(
       rank: RANKS[0].title,
       gamesPlayed: 0,
       totalBlocks: 0,
-      blockSkin: 'classic',
+      blockSkin: 'aztec_bevel',
       hasSeenTutorial: false,
       highestLevel: 1,
       quests: [],
       lastQuestDate: null,
-      stars: 50, // Starting bonus
+      stars: 120, // Starting bonus
+      refreshCharges: 3,
+      unlockedThemes: ['aztlan_classic', 'emerald_jungle'],
+      unlockedSkins: ['aztec_bevel', 'classic'],
+      dailyClaimedDay: 0,
+      lastDailyClaimDate: null,
+      lastSpinAt: null,
       inventory: { hammer: 1 }, // Starting bonus
       addStars: (amount) => set((s) => ({ stars: s.stars + amount })),
+      addRefreshCharges: (amount) => set((s) => ({ refreshCharges: (s.refreshCharges ?? 0) + amount })),
+      consumeRefreshCharge: () => {
+        if ((get().refreshCharges ?? 0) <= 0) return false;
+        set((s) => ({ refreshCharges: Math.max(0, (s.refreshCharges ?? 0) - 1) }));
+        return true;
+      },
+      unlockThemeWithStars: (themeId, cost) => {
+        const s = get();
+        if (s.unlockedThemes.includes(themeId)) return true;
+        if (s.stars < cost) return false;
+        set({
+          stars: s.stars - cost,
+          unlockedThemes: [...s.unlockedThemes, themeId],
+        });
+        return true;
+      },
+      unlockSkinWithStars: (skin, cost) => {
+        const s = get();
+        if (s.unlockedSkins.includes(skin)) {
+          set({ blockSkin: skin });
+          return true;
+        }
+        if (s.stars < cost) return false;
+        set({
+          stars: s.stars - cost,
+          unlockedSkins: [...s.unlockedSkins, skin],
+          blockSkin: skin,
+        });
+        return true;
+      },
+      claimDailyBlessing: (day, starsReward) => {
+        const today = new Date().toISOString().split('T')[0];
+        const s = get();
+        if (s.lastDailyClaimDate === today) return false;
+        const expectedDay = (s.dailyClaimedDay % 7) + 1;
+        if (day !== expectedDay) return false;
+        set({
+          stars: s.stars + starsReward,
+          dailyClaimedDay: day,
+          lastDailyClaimDate: today,
+        });
+        return true;
+      },
+      recordSpinReward: (rewardStars, rewardCharges) => {
+        set((s) => ({
+          stars: s.stars + rewardStars,
+          refreshCharges: (s.refreshCharges ?? 0) + rewardCharges,
+          lastSpinAt: Date.now(),
+        }));
+      },
       purchaseItem: (id, cost) => {
         if (get().stars < cost) return false;
         set((s) => ({
@@ -199,6 +267,20 @@ export const usePlayerStore = create<PlayerState>()(
     }),
     { 
       name: 'block-master-player',
+      version: 2,
+      migrate: (persistedState: unknown) => {
+        const s = (persistedState && typeof persistedState === 'object' ? persistedState : {}) as Record<string, unknown>;
+        return {
+          ...s,
+          blockSkin: s.blockSkin === 'classic' || !s.blockSkin ? 'aztec_bevel' : s.blockSkin,
+          refreshCharges: typeof s.refreshCharges === 'number' ? s.refreshCharges : 3,
+          unlockedThemes: Array.isArray(s.unlockedThemes) ? s.unlockedThemes : ['aztlan_classic', 'emerald_jungle'],
+          unlockedSkins: Array.isArray(s.unlockedSkins) ? s.unlockedSkins : ['aztec_bevel', 'classic'],
+          dailyClaimedDay: typeof s.dailyClaimedDay === 'number' ? s.dailyClaimedDay : 0,
+          lastDailyClaimDate: typeof s.lastDailyClaimDate === 'string' ? s.lastDailyClaimDate : null,
+          lastSpinAt: typeof s.lastSpinAt === 'number' ? s.lastSpinAt : null,
+        };
+      },
       partialize: (state) => ({
         xp: state.xp,
         level: state.level,
@@ -211,6 +293,12 @@ export const usePlayerStore = create<PlayerState>()(
         quests: state.quests,
         lastQuestDate: state.lastQuestDate,
         stars: state.stars,
+        refreshCharges: state.refreshCharges,
+        unlockedThemes: state.unlockedThemes,
+        unlockedSkins: state.unlockedSkins,
+        dailyClaimedDay: state.dailyClaimedDay,
+        lastDailyClaimDate: state.lastDailyClaimDate,
+        lastSpinAt: state.lastSpinAt,
         inventory: state.inventory,
       })
     }
