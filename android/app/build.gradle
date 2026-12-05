@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def releaseStoreFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("KEYSTORE_FILE")
+def releaseStorePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("KEYSTORE_PASSWORD")
+def releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+def releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace = "com.blockmasterpuzzle"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -18,10 +31,12 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('release-key.jks')
-            storePassword 'blockmaster123'
-            keyAlias 'blockmaster-alias'
-            keyPassword 'blockmaster123'
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
     buildTypes {
@@ -33,6 +48,30 @@ android {
         }
         debug {
             minifyEnabled false
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def isReleaseBuild = taskGraph.allTasks.any { task ->
+        task.project == project && (
+            task.name.equalsIgnoreCase("assembleRelease") ||
+            task.name.equalsIgnoreCase("bundleRelease") ||
+            task.name.startsWith("packageRelease") ||
+            task.name.startsWith("signRelease") ||
+            task.name.startsWith("validateSigningRelease")
+        )
+    }
+    if (isReleaseBuild) {
+        if (!hasReleaseSigning) {
+            throw new GradleException(
+                "Release signing credentials are missing. Create android/keystore.properties " +
+                "(storeFile, storePassword, keyAlias, keyPassword) or set " +
+                "KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD environment variables."
+            )
+        }
+        if (!file(releaseStoreFile).exists()) {
+            throw new GradleException("Release keystore file not found: ${file(releaseStoreFile).absolutePath}")
         }
     }
 }

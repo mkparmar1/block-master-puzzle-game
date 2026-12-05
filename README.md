@@ -304,15 +304,9 @@ src/
 - **Hardware acceleration** — `will-change` and GPU-composited transforms on animated elements
 - **Preloaded audio pool** — sounds loaded at mount, cloned on play for zero-latency audio
 
-## 🔑 Release Signing Credentials
+## 🔑 Release Signing
 
-> [!IMPORTANT]
-> These credentials are required to build and update the app on the Google Play Store. **Do not lose the `.jks` file.**
-
-- **Keystore Path**: `android/app/release-key.jks`
-- **Keystore Password**: `blockmaster123`
-- **Key Alias**: `blockmaster-alias`
-- **Key Password**: `blockmaster123`
+Release signing settings (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) are read at build time from `android/keystore.properties` (gitignored) or from the `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` environment variables. Debug builds do not require these settings.
 
 ---
 
