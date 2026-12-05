@@ -4,13 +4,16 @@ import android.os.Bundle;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.blockmasterpuzzle.consent.ConsentManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppServicesPlugin.class);
         super.onCreate(savedInstanceState);
         hideSystemUI();
+        ConsentManager.getInstance(this).requestConsentInfo(this, null);
     }
 
     @Override

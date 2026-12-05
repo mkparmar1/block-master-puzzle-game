@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <!-- Ads -->
+    <entry>
+        <key>ads_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_banner_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_native_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_interstitial_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_rewarded_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_app_open_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>ads_interstitial_min_interval_sec</key>
+        <value>300</value>
+    </entry>
+    <entry>
+        <key>ads_interstitial_max_per_day</key>
+        <value>2</value>
+    </entry>
+    <entry>
+        <key>ads_native_every_n</key>
+        <value>10</value>
+    </entry>
+    <entry>
+        <key>ads_grace_period_days</key>
+        <value>2</value>
+    </entry>
+
+    <!-- Rating -->
+    <entry>
+        <key>review_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>review_min_days</key>
+        <value>3</value>
+    </entry>
+    <entry>
+        <key>review_min_launches</key>
+        <value>5</value>
+    </entry>
+    <entry>
+        <key>review_min_actions</key>
+        <value>2</value>
+    </entry>
+    <entry>
+        <key>review_cooldown_days</key>
+        <value>60</value>
+    </entry>
+
+    <!-- Notifications -->
+    <entry>
+        <key>notif_daily_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>notif_daily_hour</key>
+        <value>19</value>
+    </entry>
+    <entry>
+        <key>notif_daily_skip_if_opened_today</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>notif_stop_after_ignored</key>
+        <value>5</value>
+    </entry>
+    <entry>
+        <key>notif_max_per_day</key>
+        <value>1</value>
+    </entry>
+    <entry>
+        <key>notif_daily_messages</key>
+        <value>[{"title":"Your daily puzzle is ready","text":"A fresh 8x8 daily challenge awaits. Keep your streak going!","deeplink":"daily"},{"title":"Daily Challenge Awaits","text":"Your daily puzzle is ready — clear lines to earn bonus time!","deeplink":"daily"},{"title":"Keep Your Streak Alive","text":"Today's daily puzzle is ready to play in Block Master.","deeplink":"daily"}]</value>
+    </entry>
+
+    <!-- House ads -->
+    <entry>
+        <key>house_ads_enabled</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>house_ads_fallback_only</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>house_ads_apps</key>
+        <value>[{"package":"com.dotwidgets.pro","title":"Dot Widgets","text":"Dot-matrix widgets for your home screen","icon_url":"","cta":"Install","weight":1}]</value>
+    </entry>
+
+    <!-- Updates -->
+    <entry>
+        <key>update_min_version_code</key>
+        <value>0</value>
+    </entry>
+    <entry>
+        <key>update_recommended_version_code</key>
+        <value>0</value>
+    </entry>
+
+    <!-- Analytics -->
+    <entry>
+        <key>analytics_enabled</key>
+        <value>true</value>
+    </entry>
+</defaultsMap>

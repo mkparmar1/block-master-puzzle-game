@@ -20,6 +20,7 @@ import { useThemeStore } from './store/useThemeStore';
 import { usePlayerStore } from './store/usePlayerStore';
 import { AnimatePresence, motion } from 'motion/react';
 import { App as CapApp } from '@capacitor/app';
+import { logScreenView } from './lib/appServices';
 
 type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey';
 
@@ -42,6 +43,13 @@ export default function App() {
   useEffect(() => {
     applyCurrentTheme();
   }, [applyCurrentTheme]);
+
+  // Log screen views when active screen changes
+  useEffect(() => {
+    if (!isSplashVisible) {
+      void logScreenView(currentScreen);
+    }
+  }, [isSplashVisible, currentScreen]);
 
   // Show tutorial on first launch
   useEffect(() => {
@@ -143,6 +151,15 @@ export default function App() {
         {!isSplashVisible && currentScreen === 'game' && (
           <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0F172A' }}>
             <GameScreen onHome={handleHome} />
+            {isGameOver && (
+              <GameOverScreen
+                onRestart={handleRestart}
+                onHome={() => {
+                  resetGame();
+                  handleHome();
+                }}
+              />
+            )}
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'settings' && (

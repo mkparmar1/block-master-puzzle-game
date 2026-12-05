@@ -1,0 +1,167 @@
+{
+  "parameterGroups": {
+    "Ads": {
+      "parameters": {
+        "ads_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Master kill switch for all AdMob ads. Keep false until ready to serve ads."
+        },
+        "ads_banner_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable bottom banner ads on Home and Level Selection screens only."
+        },
+        "ads_native_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable native ad card on Game Over screen below the score."
+        },
+        "ads_interstitial_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable interstitial ads after Game Over has shown, subject to interval and daily caps."
+        },
+        "ads_rewarded_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable rewarded video ads for continue, extra hint/move, and 24h ad-free pass."
+        },
+        "ads_app_open_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable App Open ads. Keep false unless explicitly opted in."
+        },
+        "ads_interstitial_min_interval_sec": {
+          "defaultValue": { "value": "300" },
+          "valueType": "NUMBER",
+          "description": "Minimum seconds between two interstitial impressions."
+        },
+        "ads_interstitial_max_per_day": {
+          "defaultValue": { "value": "2" },
+          "valueType": "NUMBER",
+          "description": "Maximum interstitial impressions allowed per calendar day."
+        },
+        "ads_native_every_n": {
+          "defaultValue": { "value": "10" },
+          "valueType": "NUMBER",
+          "description": "Cadence parameter for native ad placements."
+        },
+        "ads_grace_period_days": {
+          "defaultValue": { "value": "2" },
+          "valueType": "NUMBER",
+          "description": "Days after first install before showing non-rewarded ads."
+        }
+      }
+    },
+    "Rating": {
+      "parameters": {
+        "review_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable Play In-App Review prompt after a level_completed new high score."
+        },
+        "review_min_days": {
+          "defaultValue": { "value": "3" },
+          "valueType": "NUMBER",
+          "description": "Minimum days since first install before requesting in-app review."
+        },
+        "review_min_launches": {
+          "defaultValue": { "value": "5" },
+          "valueType": "NUMBER",
+          "description": "Minimum app launches before requesting in-app review."
+        },
+        "review_min_actions": {
+          "defaultValue": { "value": "2" },
+          "valueType": "NUMBER",
+          "description": "Minimum level_completed actions before requesting in-app review."
+        },
+        "review_cooldown_days": {
+          "defaultValue": { "value": "60" },
+          "valueType": "NUMBER",
+          "description": "Cooldown days between in-app review prompt attempts."
+        }
+      }
+    },
+    "Notifications": {
+      "parameters": {
+        "notif_daily_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable daily reminder notifications via WorkManager."
+        },
+        "notif_daily_hour": {
+          "defaultValue": { "value": "19" },
+          "valueType": "NUMBER",
+          "description": "Default local hour (0-23) for daily challenge reminder."
+        },
+        "notif_daily_skip_if_opened_today": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Skip daily reminder if the app was already opened or daily challenge completed today."
+        },
+        "notif_stop_after_ignored": {
+          "defaultValue": { "value": "5" },
+          "valueType": "NUMBER",
+          "description": "Auto-pause daily reminders after N consecutive ignored notifications."
+        },
+        "notif_max_per_day": {
+          "defaultValue": { "value": "1" },
+          "valueType": "NUMBER",
+          "description": "Maximum local reminder notifications shown per day."
+        },
+        "notif_daily_messages": {
+          "defaultValue": {
+            "value": "[{\"title\":\"Your daily puzzle is ready\",\"text\":\"A fresh 8x8 daily challenge awaits. Keep your streak going!\",\"deeplink\":\"daily\"},{\"title\":\"Daily Challenge Awaits\",\"text\":\"Your daily puzzle is ready — clear lines to earn bonus time!\",\"deeplink\":\"daily\"},{\"title\":\"Keep Your Streak Alive\",\"text\":\"Today's daily puzzle is ready to play in Block Master.\",\"deeplink\":\"daily\"}]"
+          },
+          "valueType": "JSON",
+          "description": "Rotating daily reminder payloads with title, text, and deeplink."
+        }
+      }
+    },
+    "House ads": {
+      "parameters": {
+        "house_ads_enabled": {
+          "defaultValue": { "value": "false" },
+          "valueType": "BOOLEAN",
+          "description": "Enable house ad cross-promotion for your own apps."
+        },
+        "house_ads_fallback_only": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "When true, show house ads only when AdMob has no ad, ads are off, or consent was not given."
+        },
+        "house_ads_apps": {
+          "defaultValue": {
+            "value": "[{\"package\":\"com.dotwidgets.pro\",\"title\":\"Dot Widgets\",\"text\":\"Dot-matrix widgets for your home screen\",\"icon_url\":\"\",\"cta\":\"Install\",\"weight\":1}]"
+          },
+          "valueType": "JSON",
+          "description": "Weighted list of own apps for house ads and Settings More apps."
+        }
+      }
+    },
+    "Updates": {
+      "parameters": {
+        "update_min_version_code": {
+          "defaultValue": { "value": "0" },
+          "valueType": "NUMBER",
+          "description": "Minimum required versionCode. Below this shows a blocking force-update screen."
+        },
+        "update_recommended_version_code": {
+          "defaultValue": { "value": "0" },
+          "valueType": "NUMBER",
+          "description": "Recommended versionCode. Below this shows a dismissible update prompt."
+        }
+      }
+    },
+    "Analytics": {
+      "parameters": {
+        "analytics_enabled": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Kill switch for Firebase Analytics product event logging in release builds."
+        }
+      }
+    }
+  }
+}

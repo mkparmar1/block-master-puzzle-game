@@ -16,6 +16,9 @@ def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias
 android {
     namespace = "com.blockmasterpuzzle"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "com.blockmasterpuzzle"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -92,9 +95,33 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+
+    // Firebase BoM (Analytics, Crashlytics, Remote Config, Messaging only)
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-crashlytics'
+    implementation 'com.google.firebase:firebase-config'
+    implementation 'com.google.firebase:firebase-messaging'
+
+    // Google User Messaging Platform (UMP) for GDPR/privacy consent
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+
+    testImplementation 'org.json:json:20240303'
 }
 
 apply from: 'capacitor.build.gradle'
+
+if (file("google-services.json").exists()) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+
+    android.buildTypes.debug.firebaseCrashlytics {
+        mappingFileUploadEnabled = false
+    }
+    android.buildTypes.release.firebaseCrashlytics {
+        mappingFileUploadEnabled = true
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

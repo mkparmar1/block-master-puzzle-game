@@ -11,6 +11,7 @@ import confetti from 'canvas-confetti';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePlayerStore, getRankForXP, getNextRank, xpForScore } from '../store/usePlayerStore';
 import { shareScore } from '../lib/shareCard';
+import { logProductEvent } from '../lib/appServices';
 
 interface GameOverScreenProps {
   onRestart: () => void;
@@ -41,7 +42,18 @@ const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string |
 );
 
 export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHome }) => {
-  const { score, highScore, difficulty, blocksPlaced, totalLinesCleared, maxCombo, gridSize } = useGameStore();
+  const {
+    score,
+    highScore,
+    difficulty,
+    blocksPlaced,
+    totalLinesCleared,
+    maxCombo,
+    gridSize,
+    isDailyChallenge,
+    journeyLevel,
+    completeDailyChallenge,
+  } = useGameStore();
   const { currentTheme } = useThemeStore();
   const { xp, addXP, addStats } = usePlayerStore();
   const isNewBest = score >= highScore && score > 0;
@@ -49,11 +61,26 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
   const rank = getRankForXP(xp);
   const nextRank = getNextRank(xp);
 
-  // Award XP for game completion
+  // Award XP and log product analytics for game completion
   useEffect(() => {
     const earned = xpForScore(score, maxCombo, difficulty);
     addXP(earned);
     addStats(blocksPlaced, 1); // blocks placed this game, +1 game played
+
+    const mode = isDailyChallenge ? 'daily' : journeyLevel ? 'journey' : 'classic';
+    if (isDailyChallenge) {
+      completeDailyChallenge();
+      void logProductEvent('level_completed', { level: 1, mode: 'daily' });
+    } else if (mode === 'classic' && isNewBest) {
+      void logProductEvent('level_completed', {
+        level: Math.max(1, totalLinesCleared),
+        mode: 'classic',
+      });
+    }
+    void logProductEvent('game_over', { score, mode });
+    if (isNewBest) {
+      void logProductEvent('high_score', { score, mode });
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

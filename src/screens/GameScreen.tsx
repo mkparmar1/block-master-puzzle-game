@@ -19,6 +19,7 @@ import { HammerSmash } from '../components/ParticleEffect';
 import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
+import { logProductEvent } from '../lib/appServices';
 
 // Local utility for tailwind class merging
 function cn(...classes: any[]) {
@@ -154,7 +155,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     isDailyChallenge,
     isStageCleared,
     journeyLevel,
-    soundVolume
+    soundVolume,
+    highScore
   } = useGameStore();
 
   const { currentTheme } = useThemeStore();
@@ -228,6 +230,26 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       setShowComboBanner(false);
     }
   }, [combo]);
+
+  // Log Journey level completion once per stage clear
+  const loggedStageClearRef = useRef(false);
+  useEffect(() => {
+    if (isStageCleared && journeyLevel && !loggedStageClearRef.current) {
+      loggedStageClearRef.current = true;
+      void logProductEvent('level_completed', {
+        level: journeyLevel.id,
+        mode: 'journey',
+      });
+      if (score > 0 && score >= highScore) {
+        void logProductEvent('high_score', {
+          score,
+          mode: 'journey',
+        });
+      }
+    } else if (!isStageCleared) {
+      loggedStageClearRef.current = false;
+    }
+  }, [isStageCleared, journeyLevel, score, highScore]);
 
   // Spawn floating XP on line clear
   useEffect(() => {

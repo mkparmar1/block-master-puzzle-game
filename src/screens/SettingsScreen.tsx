@@ -3,9 +3,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap } from 'lucide-react';
+import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import {
+  AppInfo,
+  ConsentStatusSnapshot,
+  forceTestCrash,
+  getAppInfo,
+  getConsentStatus,
+  onConsentStatusUpdated,
+  showPrivacyOptionsForm,
+} from '../lib/appServices';
 import { useGameStore } from '../store/useGameStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
@@ -71,6 +81,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const { isDark, toggleDark } = useThemeStore();
   const { blockSkin, setBlockSkin, xp, resetPlayer, highestLevel } = usePlayerStore();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [consentStatus, setConsentStatus] = useState<ConsentStatusSnapshot | null>(null);
+
+  useEffect(() => {
+    void getAppInfo().then(setAppInfo);
+    void getConsentStatus().then(setConsentStatus);
+    let removeListener: (() => void) | undefined;
+    void onConsentStatusUpdated(setConsentStatus).then((unsub) => {
+      removeListener = unsub;
+    });
+    return () => {
+      removeListener?.();
+    };
+  }, []);
 
   const rank = getRankForXP(xp);
   const nextRank = getNextRank(xp);
@@ -295,6 +319,31 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </div>
         </div>
 
+        {/* Privacy Options (shown only when required by UMP) */}
+        {consentStatus?.privacyOptionsRequired && (
+          <div className="mb-8">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
+              <ShieldCheck size={12} /> Privacy
+            </p>
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => void showPrivacyOptionsForm().then(setConsentStatus)}
+              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+            >
+              <div className="flex items-center gap-4 text-left">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-blue-400">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm tracking-wide">Privacy options</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Manage ad and analytics consent</p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-blue-300">Manage</span>
+            </motion.button>
+          </div>
+        )}
+
         {/* Data Section */}
         <div className="mb-8">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
@@ -313,6 +362,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
             {showResetConfirm ? '⚠️ Tap again to confirm reset' : 'RESET ALL PROGRESS'}
           </motion.button>
         </div>
+
+        {/* Debug-only Crashlytics test crash trigger (never visible in release builds) */}
+        {appInfo?.isDebug && Capacitor.isNativePlatform() && (
+          <div className="mb-8">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 mb-3 flex items-center gap-2 drop-shadow-md">
+              <Bug size={12} /> Debug Tools
+            </p>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => void forceTestCrash()}
+              className="w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md bg-amber-500/15 border-amber-500/40 text-amber-300"
+            >
+              FORCE TEST CRASH (DEBUG ONLY)
+            </motion.button>
+          </div>
+        )}
 
         {/* About */}
         <div className="flex items-center justify-center gap-2 pt-2 opacity-50">
