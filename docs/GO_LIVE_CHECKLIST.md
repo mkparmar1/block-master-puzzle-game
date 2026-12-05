@@ -1,6 +1,6 @@
 # Go-Live Checklist — Block Master Puzzle (`com.blockmasterpuzzle`)
 
-Use this checklist before publishing `versionCode 4` (or higher) to Google Play Production.
+Use this checklist before publishing `versionCode 7` (or higher) to Google Play Production.
 
 ---
 
@@ -92,5 +92,5 @@ Use this checklist before publishing `versionCode 4` (or higher) to Google Play 
 3. Install & test the signed release build (via Play Internal Testing) on a **real Android phone**:
    - Verify UMP consent behavior and **Privacy options** in Settings.
    - Verify no **Debug Tools** section appears in Settings.
-   - Verify **Settings** shows `Block Master v1.0.2 (4)`, **Privacy policy**, **Send feedback**, **Rate app**, **More apps**, and **Daily reminders**.
+   - Verify **Settings** shows `Block Master v1.2.0 (7)`, **Privacy policy**, **Send feedback**, **Rate app**, **More apps**, and **Daily reminders**.
    - Verify R8 mapping uploaded cleanly in Firebase Crashlytics (`android/app/build/outputs/mapping/release/mapping.txt`).

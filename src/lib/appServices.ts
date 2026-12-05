@@ -100,7 +100,7 @@ export interface UpdateStateSnapshot {
 
 export const DEFAULT_UPDATE_STATE: UpdateStateSnapshot = {
   mode: 'none',
-  currentVersionCode: 4,
+  currentVersionCode: 7,
   minVersionCode: 0,
   recommendedVersionCode: 0,
   downloaded: false,
@@ -283,8 +283,8 @@ export async function getAppInfo(): Promise<AppInfo> {
     return await NativeAppServices.getAppInfo();
   } catch {
     return {
-      versionName: '1.0.2',
-      versionCode: 3,
+      versionName: '1.2.0',
+      versionCode: 7,
       packageName: 'com.blockmasterpuzzle',
       isDebug: false,
       firebaseInitialized: false,
