@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — Block Master Puzzle</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        padding: 32px 16px;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px;
+      }
+      h1, h2 { color: #ffffff; line-height: 1.25; }
+      h1 { margin-top: 0; font-size: 1.85rem; }
+      h2 { margin-top: 2rem; font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+      p, li { color: var(--text); font-size: 0.96rem; }
+      .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+      a { color: var(--accent); }
+      table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+      th, td { text-align: left; padding: 10px; border: 1px solid var(--border); vertical-align: top; }
+      th { background: rgba(15, 23, 42, 0.6); color: #ffffff; }
+      code { background: rgba(15, 23, 42, 0.7); padding: 2px 6px; border-radius: 6px; font-size: 0.85em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy Policy — Block Master Puzzle</h1>
+      <p class="meta">
+        Effective Date: December 5, 2026 &middot; Package: <code>com.blockmasterpuzzle</code> &middot;
+        Contact: <a href="mailto:mkparmar.131@gmail.com">mkparmar.131@gmail.com</a>
+      </p>
+
+      <p>
+        This Privacy Policy describes how <strong>Block Master Puzzle</strong> handles information when you play our mobile app on Android or via the web.
+      </p>
+
+      <h2>1. Information We Do Not Collect</h2>
+      <ul>
+        <li>We do not collect typed personal text, contacts, precise GPS location, or photos/media files.</li>
+        <li>Game progress, high scores, quests, and settings are stored locally on your device.</li>
+      </ul>
+
+      <h2>2. SDKs Used &amp; Data Processed</h2>
+      <table>
+        <thead>
+          <tr><th>SDK</th><th>Purpose</th><th>Data Processed</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Google Mobile Ads (AdMob)</strong></td>
+            <td>Show banner, native, interstitial, and rewarded ads when enabled.</td>
+            <td>Android Advertising ID (<code>AD_ID</code>), coarse IP-based location, ad impressions/interactions, basic diagnostics.</td>
+          </tr>
+          <tr>
+            <td><strong>Google UMP Consent SDK</strong></td>
+            <td>Collect and respect GDPR / regional privacy consent before requesting ads or analytics.</td>
+            <td>Consent status and IAB TCF preference strings stored locally on device.</td>
+          </tr>
+          <tr>
+            <td><strong>Firebase Analytics</strong></td>
+            <td>Measure aggregate gameplay events (such as <code>level_completed</code>, <code>game_over</code>, <code>high_score</code>, screen views, and ad/notification clicks).</td>
+            <td>App-instance identifiers and non-personal gameplay event parameters. Disabled in debug builds and governed by Consent Mode v2.</td>
+          </tr>
+          <tr>
+            <td><strong>Firebase Crashlytics</strong></td>
+            <td>Diagnose crashes and improve app stability.</td>
+            <td>Crash stack traces, device model, OS version, and Crashlytics installation UUID. Disabled in debug builds.</td>
+          </tr>
+          <tr>
+            <td><strong>Firebase Remote Config</strong></td>
+            <td>Toggle features and thresholds safely without waiting for an app store update.</td>
+            <td>App version, platform, and configuration fetch metadata.</td>
+          </tr>
+          <tr>
+            <td><strong>Firebase Cloud Messaging (FCM)</strong></td>
+            <td>Send optional announcements on topics <code>all</code> and <code>new_content</code>.</td>
+            <td>FCM registration token and topic subscriptions.</td>
+          </tr>
+          <tr>
+            <td><strong>Android WorkManager</strong></td>
+            <td>Deliver optional local daily puzzle reminders at your chosen time.</td>
+            <td>Stored and evaluated locally on device only.</td>
+          </tr>
+          <tr>
+            <td><strong>Google Play In-App Review &amp; Updates</strong></td>
+            <td>Offer native Play Store rating and app update prompts.</td>
+            <td>Handled directly by Google Play Services.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3. Advertising ID &amp; Consent Mode v2</h2>
+      <p>
+        Where required by law (such as the EEA and UK), Google UMP presents a consent form on launch before any ad request is made. Your selection updates Google Consent Mode v2 signals (<code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code>, and <code>analytics_storage</code>).
+      </p>
+      <p>
+        You can change your consent preferences at any time inside the app under <strong>Settings &rarr; Privacy options</strong> (when applicable in your region), or limit/reset the Advertising ID in Android Settings (<strong>Google &rarr; Ads</strong>).
+      </p>
+
+      <h2>4. Notifications</h2>
+      <p>
+        On Android 13 and above, notifications require your permission (<code>POST_NOTIFICATIONS</code>). You can toggle <strong>Daily reminders</strong> or change the reminder time at any time in <strong>Settings &rarr; Notifications</strong>.
+      </p>
+
+      <h2>5. Cross-Promotion (House Ads)</h2>
+      <p>
+        We may display promotions for our own apps (such as <strong>Dot Widgets</strong>) linking to Google Play with attribution parameters (<code>utm_source=com.blockmasterpuzzle&amp;utm_medium=house_ad</code>).
+      </p>
+
+      <h2>6. Children&rsquo;s Privacy</h2>
+      <p>
+        Block Master Puzzle is intended for a general audience and does not knowingly collect personal data from children under 13.
+      </p>
+
+      <h2>7. Contact</h2>
+      <p>
+        For privacy questions or requests, email <a href="mailto:mkparmar.131@gmail.com">mkparmar.131@gmail.com</a>.
+      </p>
+    </main>
+  </body>
+</html>

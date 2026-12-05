@@ -9,6 +9,7 @@ import { Play, Trophy, Settings, Calendar, Flame, Map, Target, Star } from 'luci
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP, getNextRank } from '../store/usePlayerStore';
 import { StarShop } from '../components/StarShop';
+import { AppInfo, getAppInfo } from '../lib/appServices';
 
 interface HomeScreenProps {
   onStart: () => void;
@@ -101,6 +102,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { highScore, dailyStreak } = useGameStore();
   const { xp, stars } = usePlayerStore();
   const [showShop, setShowShop] = React.useState(false);
+  const [appInfo, setAppInfo] = React.useState<AppInfo | null>(null);
+
+  useEffect(() => {
+    void getAppInfo().then(setAppInfo);
+  }, []);
 
   const rank = getRankForXP(xp);
   const nextRank = getNextRank(xp);
@@ -396,7 +402,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </motion.div>
 
       <div className="pb-safe home-footer mt-2 text-[9px] font-black tracking-[0.4em] uppercase text-slate-500 z-10">
-        Premium Edition v1.4.1
+        {appInfo ? `Block Master v${appInfo.versionName} (${appInfo.versionCode})` : 'Block Master'}
       </div>
     </div>
   );

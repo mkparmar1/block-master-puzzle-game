@@ -100,7 +100,7 @@ export interface UpdateStateSnapshot {
 
 export const DEFAULT_UPDATE_STATE: UpdateStateSnapshot = {
   mode: 'none',
-  currentVersionCode: 3,
+  currentVersionCode: 4,
   minVersionCode: 0,
   recommendedVersionCode: 0,
   downloaded: false,
@@ -537,6 +537,12 @@ export async function openRateApp(): Promise<void> {
   } catch {
     // No-op fallback
   }
+}
+
+export const PRIVACY_POLICY_URL = 'https://block-master-puzzle.web.app/privacy-policy';
+
+export async function openPrivacyPolicy(): Promise<void> {
+  window.open(PRIVACY_POLICY_URL, '_blank', 'noopener');
 }
 
 export async function sendFeedback(): Promise<void> {

@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Bell, Clock, Grid, X } from 'lucide-react';
+import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Bell, Clock, Grid, X, FileText } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   AdsStateSnapshot,
@@ -25,6 +25,7 @@ import {
   onConsentStatusUpdated,
   onRemoteSwitchesUpdated,
   openRateApp,
+  openPrivacyPolicy,
   sendFeedback,
   setDailyReminderSettings,
   setDebugUpdateMode,
@@ -488,6 +489,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                 <ExternalLink size={16} className="text-slate-400" />
               </motion.button>
             )}
+
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => void openPrivacyPolicy()}
+              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+            >
+              <div className="flex items-center gap-4 text-left">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-emerald-400">
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm tracking-wide">Privacy policy</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Data, ads &amp; consent disclosures</p>
+                </div>
+              </div>
+              <ExternalLink size={16} className="text-slate-400" />
+            </motion.button>
           </div>
         </div>
 
@@ -576,7 +594,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         <div className="flex items-center justify-center gap-2 pt-2 opacity-50">
           <Info size={12} className="text-slate-300" />
           <p className="text-[10px] font-bold tracking-widest uppercase text-slate-300">
-            Block Master v1.4.1
+            {appInfo
+              ? `Block Master v${appInfo.versionName} (${appInfo.versionCode})`
+              : 'Block Master'}
           </p>
         </div>
 

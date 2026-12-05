@@ -10,7 +10,8 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "mobile:sync": "npm run build && npx cap sync",
-    "mobile:open": "npx cap open android"
+    "mobile:open": "npx cap open android",
+    "hosting:publish": "powershell -ExecutionPolicy Bypass -File scripts/publish-privacy-policy.ps1"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.0",
