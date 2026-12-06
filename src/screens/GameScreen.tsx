@@ -514,8 +514,6 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   return (
     <AztlanBackdrop>
       <div className="gs-root flex flex-col items-center h-full px-3 pt-safe pb-2 overflow-hidden relative">
-      {/* Space Starfield — CSS-only, GPU composited */}
-      <StarField />
       {/* Achievement Toast */}
       <AchievementToast achievements={newAchievements} onDone={clearNewAchievements} />
 
@@ -749,52 +747,54 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </div>
       </div>
 
-      {/* Compact Utility Row: Undo | Retry | Hammer | Sound */}
-      <div className="flex items-center justify-center gap-4 w-full max-w-md py-1 pb-safe z-10">
-        <button
-          onClick={handleUndo}
-          disabled={undoCharges <= 0}
-          className={cn('relative w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200', undoCharges <= 0 && 'opacity-35')}
-          aria-label="Undo"
-        >
-          <Undo2 size={17} />
-          {undoCharges > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{undoCharges}</span>
-          )}
-        </button>
+      {/* Adventure Utility Row (hidden in Classic mode for clean Block Blast-style HUD) */}
+      {journeyLevel && (
+        <div className="flex items-center justify-center gap-4 w-full max-w-md py-1 pb-safe z-10">
+          <button
+            onClick={handleUndo}
+            disabled={undoCharges <= 0}
+            className={cn('relative w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200', undoCharges <= 0 && 'opacity-35')}
+            aria-label="Undo"
+          >
+            <Undo2 size={17} />
+            {undoCharges > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{undoCharges}</span>
+            )}
+          </button>
 
-        <button
-          onClick={resetGame}
-          className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200"
-          aria-label="Retry"
-        >
-          <RotateCcw size={17} />
-        </button>
+          <button
+            onClick={resetGame}
+            className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200"
+            aria-label="Retry"
+          >
+            <RotateCcw size={17} />
+          </button>
 
-        <button
-          onClick={() => inventory.hammer > 0 && setIsHammerActive(!isHammerActive)}
-          disabled={inventory.hammer <= 0}
-          className={cn(
-            'relative w-10 h-10 rounded-xl border flex items-center justify-center',
-            isHammerActive ? 'border-amber-400 bg-amber-500/25 text-amber-300' : 'border-white/15 bg-white/5 text-slate-200',
-            inventory.hammer <= 0 && 'opacity-35'
-          )}
-          aria-label="Hammer"
-        >
-          <HammerIcon size={17} />
-          {inventory.hammer > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{inventory.hammer}</span>
-          )}
-        </button>
+          <button
+            onClick={() => inventory.hammer > 0 && setIsHammerActive(!isHammerActive)}
+            disabled={inventory.hammer <= 0}
+            className={cn(
+              'relative w-10 h-10 rounded-xl border flex items-center justify-center',
+              isHammerActive ? 'border-amber-400 bg-amber-500/25 text-amber-300' : 'border-white/15 bg-white/5 text-slate-200',
+              inventory.hammer <= 0 && 'opacity-35'
+            )}
+            aria-label="Hammer"
+          >
+            <HammerIcon size={17} />
+            {inventory.hammer > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{inventory.hammer}</span>
+            )}
+          </button>
 
-        <button
-          onClick={toggleSound}
-          className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-sky-300"
-          aria-label="Toggle Sound"
-        >
-          {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} className="text-slate-400" />}
-        </button>
-      </div>
+          <button
+            onClick={toggleSound}
+            className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-sky-300"
+            aria-label="Toggle Sound"
+          >
+            {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} className="text-slate-400" />}
+          </button>
+        </div>
+      )}
 
       {/* Pause Overlay */}
       <AnimatePresence>
@@ -828,6 +828,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               >
                 <RotateCcw size={15} className="text-amber-300" />
                 RESTART
+              </button>
+              <button
+                onClick={toggleSound}
+                className="w-full py-2.5 rounded-full border border-white/15 bg-white/5 font-bold text-xs uppercase tracking-wider text-sky-300 flex items-center justify-center gap-2"
+              >
+                {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} className="text-slate-400" />}
+                {soundEnabled ? 'SOUND: ON' : 'SOUND: OFF'}
               </button>
               <button
                 onClick={() => {

@@ -45,11 +45,11 @@ export default function App() {
   const { applyCurrentTheme } = useThemeStore();
   const { hasSeenTutorial, markTutorialSeen } = usePlayerStore();
 
-  // Handle Splash Screen Timer
+  // Handle Splash Screen Timer (fast startup to get players to the board quickly)
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsSplashVisible(false);
-    }, 2200); // 2.2 seconds for full animation
+    }, 550);
     return () => clearTimeout(timer);
   }, []);
 
@@ -229,6 +229,10 @@ export default function App() {
         {!isSplashVisible && currentScreen === 'home' && (
           <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <HomeScreen
+              onQuickPlay={() => {
+                useGameStore.getState().startGame(8, 'medium');
+                setCurrentScreen('game');
+              }}
               onStart={handleGoToSelection}
               onSettings={handleSettings}
               onLeaderboard={handleLeaderboard}
