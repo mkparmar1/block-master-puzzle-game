@@ -245,10 +245,13 @@ export const usePlayerStore = create<PlayerState>()(
           return { quests: updatedQuests };
         });
         
-        // If a quest was actually completed just now, add the XP automatically
+        // If a quest was actually completed just now, add XP + Stars automatically
         if (completedQuest) {
           const finished: Quest = get().quests.find(q => q.description === completedQuest) as Quest;
-          if (finished) get().addXP(finished.rewardXP);
+          if (finished) {
+            get().addXP(finished.rewardXP);
+            get().addStars(15);
+          }
         }
         
         return completedQuest;
