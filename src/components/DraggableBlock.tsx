@@ -19,7 +19,9 @@ interface DraggableBlockProps {
   onError?: () => void;
 }
 
-const TOUCH_LIFT_PX = 68; // Lifts block cleanly above thumb on touch so target cells stay visible
+const TOUCH_LIFT_PX = 84; // Lifts block cleanly above thumb on touch
+const TOUCH_GAIN_X = 1.22; // Lets a small thumb movement reach left/right edges easily
+const TOUCH_GAIN_Y = 1.38; // Lets a small thumb movement reach top of board effortlessly
 
 export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
   block,
@@ -44,6 +46,8 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     startX: number;
     startY: number;
     liftY: number;
+    gainX: number;
+    gainY: number;
     gridRect: DOMRect | null;
     startBlockRect: DOMRect | null;
     exactCellWidth: number;
@@ -58,6 +62,8 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     startX: 0,
     startY: 0,
     liftY: 0,
+    gainX: 1,
+    gainY: 1,
     gridRect: null,
     startBlockRect: null,
     exactCellWidth: 36,
@@ -94,21 +100,21 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     return { gridRect, exactCellWidth, gap, gridPadding, firstActiveRow, firstActiveCol };
   }, [block.shape, cellSize, grid.length, gridRef]);
 
-  const getOriginFromClient = useCallback((dx: number, dy: number) => {
+  const getOriginFromOffset = useCallback((tx: number, ty: number) => {
     const st = dragStateRef.current;
     if (!st.gridRect || !st.startBlockRect) return null;
 
     const { gridRect, startBlockRect, exactCellWidth, gap, gridPadding, firstActiveRow, firstActiveCol } = st;
     const span = exactCellWidth + gap;
 
-    // Position of the dragged block's top-left corner at full 1:1 scale (centered around its resting center + lift)
+    // Position of the dragged block's top-left corner at full 1:1 scale (matching translate3d(tx, ty, 0))
     const blockFullW = block.shape[0].length * exactCellWidth + (block.shape[0].length - 1) * gap;
     const blockFullH = block.shape.length * exactCellWidth + (block.shape.length - 1) * gap;
     const restCenterX = startBlockRect.left + startBlockRect.width / 2;
     const restCenterY = startBlockRect.top + startBlockRect.height / 2;
 
-    const currentLeft = restCenterX + dx - blockFullW / 2;
-    const currentTop = restCenterY + dy - st.liftY - blockFullH / 2;
+    const currentLeft = restCenterX + tx - blockFullW / 2;
+    const currentTop = restCenterY + ty - blockFullH / 2;
 
     const cellCenterX = currentLeft + firstActiveCol * span + exactCellWidth / 2;
     const cellCenterY = currentTop + firstActiveRow * span + exactCellWidth / 2;
@@ -144,9 +150,9 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
 
     if (cancelled) return;
 
-    const dx = clientX - st.startX;
-    const dy = clientY - st.startY;
-    const coords = getOriginFromClient(dx, dy);
+    const tx = (clientX - st.startX) * st.gainX;
+    const ty = (clientY - st.startY) * st.gainY - st.liftY;
+    const coords = getOriginFromOffset(tx, ty);
     if (!coords || !st.gridRect) return;
 
     const { originRow, originCol, currentLeft, currentTop } = coords;
@@ -178,7 +184,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
         onError?.();
       }
     }
-  }, [block.shape, getOriginFromClient, grid, onDrag, onDrop, onError, setInvalidAction]);
+  }, [block.shape, getOriginFromOffset, grid, onDrag, onDrop, onError, setInvalidAction]);
 
   useEffect(() => {
     const handleWindowMove = (e: PointerEvent) => {
@@ -186,14 +192,14 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
       if (!st.active || e.pointerId !== st.pointerId) return;
       e.preventDefault();
 
-      const dx = e.clientX - st.startX;
-      const dy = e.clientY - st.startY;
+      const tx = (e.clientX - st.startX) * st.gainX;
+      const ty = (e.clientY - st.startY) * st.gainY - st.liftY;
       const node = blockNodeRef.current;
       if (node) {
-        node.style.transform = `translate3d(${dx}px, ${dy - st.liftY}px, 0px) scale(1)`;
+        node.style.transform = `translate3d(${tx}px, ${ty}px, 0px) scale(1)`;
       }
 
-      const coords = getOriginFromClient(dx, dy);
+      const coords = getOriginFromOffset(tx, ty);
       if (!coords) return;
 
       const { originRow, originCol } = coords;
@@ -243,7 +249,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
       window.removeEventListener('pointerup', handleWindowUp);
       window.removeEventListener('pointercancel', handleWindowCancel);
     };
-  }, [block.color, block.shape, finishDrag, getOriginFromClient, grid, onDrag]);
+  }, [block.color, block.shape, finishDrag, getOriginFromOffset, grid, onDrag]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -254,7 +260,10 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
 
     const metrics = computeGridMetrics();
     const startBlockRect = node.getBoundingClientRect();
-    const liftY = e.pointerType === 'touch' ? TOUCH_LIFT_PX : 14;
+    const isTouch = e.pointerType === 'touch';
+    const liftY = isTouch ? TOUCH_LIFT_PX : 14;
+    const gainX = isTouch ? TOUCH_GAIN_X : 1;
+    const gainY = isTouch ? TOUCH_GAIN_Y : 1;
 
     dragStateRef.current = {
       active: true,
@@ -262,6 +271,8 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
       startX: e.clientX,
       startY: e.clientY,
       liftY,
+      gainX,
+      gainY,
       ...metrics,
       startBlockRect,
       lastGhostKey: '',
@@ -286,14 +297,14 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
   return (
     <div
       ref={wrapperRef}
-      className="relative flex items-center justify-center w-full h-full select-none"
+      onPointerDown={handlePointerDown}
+      onDoubleClick={handleDoubleClick}
+      className="relative flex items-center justify-center w-full h-full select-none cursor-grab active:cursor-grabbing"
       style={{ touchAction: 'none' }}
     >
       <div
         ref={blockNodeRef}
-        onPointerDown={handlePointerDown}
-        onDoubleClick={handleDoubleClick}
-        className="cursor-grab active:cursor-grabbing flex items-center justify-center relative will-change-transform"
+        className="flex items-center justify-center relative will-change-transform pointer-events-none"
         style={{
           touchAction: 'none',
           transform: 'translate3d(0px, 0px, 0px) scale(0.62)',
