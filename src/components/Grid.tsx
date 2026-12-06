@@ -25,7 +25,7 @@ interface GridProps {
   onCellClick?: (row: number, col: number) => void;
 }
 
-export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellClick }) => {
+export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCell, onCellClick }) => {
   const size = grid.length;
 
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
@@ -59,9 +59,7 @@ export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellCl
     <div
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
       style={{
-        background: 'rgba(15, 7, 29, 0.94)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
+        background: 'rgba(15, 7, 29, 0.96)',
         border: '1.5px solid rgba(229, 184, 66, 0.25)',
         borderRadius: '1.5rem',
         padding: '8px',
@@ -135,4 +133,4 @@ export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellCl
       )}
     </div>
   );
-};
+});

@@ -20,6 +20,7 @@ interface CellProps {
   isInvalid?: boolean;
   clearPreviewColor?: string;
   skinOverride?: BlockSkin; // allow tutorial to use classic always
+  isStatic?: boolean;
 }
 
 const getIconForColor = (color: string | null) => {
@@ -37,10 +38,7 @@ const getIconForColor = (color: string | null) => {
 
 /** Aztec Bevel Standard — glossy crystal block with ancient gold bevel border */
 const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ color, isGoldPlated = false }) => (
-  <motion.div
-    initial={{ scale: 0.78, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    transition={{ duration: 0.12, ease: [0.34, 1.56, 0.64, 1] }}
+  <div
     className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
     style={{
       background: isGoldPlated
@@ -50,7 +48,7 @@ const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ c
       boxShadow: [
         'inset 0 2px 3px rgba(255,255,255,0.55)',
         'inset 0 -3px 5px rgba(0,0,0,0.55)',
-        `0 2px 8px ${color}66`,
+        `0 2px 6px ${color}55`,
       ].join(', '),
     }}
   >
@@ -69,7 +67,7 @@ const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ c
         border: '1px solid rgba(255,255,255,0.22)',
       }}
     />
-  </motion.div>
+  </div>
 );
 
 /** Classic skin — premium 3D look optimised for dark backgrounds */
@@ -204,14 +202,14 @@ const GoldCell: React.FC<{ color: string }> = ({ color }) => (
   </motion.div>
 );
 
-export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, clearPreviewColor, skinOverride }) => {
+export const Cell: React.FC<CellProps> = React.memo(({ color, isGhost, isInvalid, clearPreviewColor, skinOverride }) => {
   const blockSkin = usePlayerStore((s) => s.blockSkin);
   const skin = skinOverride ?? blockSkin;
 
   return (
     <div
       className={cn(
-        'w-full h-full relative overflow-hidden transition-all duration-200',
+        'w-full h-full relative overflow-hidden',
       )}
       style={{
         borderRadius: '7px',
@@ -261,4 +259,4 @@ export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, clearPrev
       )}
     </div>
   );
-};
+});
