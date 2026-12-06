@@ -267,6 +267,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [burstActive, setBurstActive] = useState(false);
   const [burstOrigin, setBurstOrigin] = useState({ x: 0, y: 0 });
   const [boardClearActive, setBoardClearActive] = useState(false);
+  const [boardShake, setBoardShake] = useState(false);
   const [showComboBanner, setShowComboBanner] = useState(false);
 
   useEffect(() => {
@@ -356,17 +357,21 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   }, []);
 
   // Sounds — use preloaded instances, clone so overlapping is supported
-  const playSound = useCallback((key: string, vol: number = soundVolume) => {
+  const playSound = useCallback((key: string, vol: number = soundVolume, rate: number = 1) => {
     if (!soundEnabled) return;
     const src = audioPool.current[key];
     if (!src) return;
     const clone = src.cloneNode() as HTMLAudioElement;
     clone.volume = vol;
+    clone.playbackRate = rate;
     clone.play().catch(() => {});
   }, [soundEnabled, soundVolume]);
 
   const playPlace = useCallback(() => playSound('place'), [playSound]);
-  const playClear = useCallback(() => playSound('clear'), [playSound]);
+  const playClear = useCallback(() => {
+    const pitchRate = Math.min(1.65, 1 + Math.max(0, combo - 1) * 0.08);
+    playSound('clear', soundVolume, pitchRate);
+  }, [playSound, soundVolume, combo]);
   const playRefresh = useCallback(() => playSound('refresh'), [playSound]);
   const playError = useCallback(() => playSound('error', soundVolume * 0.7), [playSound, soundVolume]);
 
@@ -398,6 +403,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         setBurstOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
         setBurstActive(false);
         setTimeout(() => setBurstActive(true), 50);
+      }
+
+      // Subtle board shake on multi-line clears
+      if (lastClearedLines >= 2) {
+        setBoardShake(true);
+        setTimeout(() => setBoardShake(false), 300);
       }
 
       // Fancy confetti for multi-clear
@@ -641,10 +652,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       <div className="flex-1 min-h-0 flex items-center justify-center w-full max-w-md px-1 relative z-10">
         <AnimatePresence>
           {showComboBanner && combo > 1 && (
-            <motion.div key="combo" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }}
-              className="absolute -top-6 right-4 z-20 text-white px-4 py-1 rounded-full font-black italic shadow-lg border border-amber-300/60"
-              style={{ background: 'linear-gradient(135deg, #f97316, #ef4444)' }}>
-              {combo}x COMBO!
+            <motion.div
+              key={`combo-${combo}`}
+              initial={{ scale: 0.4, opacity: 0, y: 12 }}
+              animate={{ scale: [0.4, 1.15, 1], opacity: 1, y: 0 }}
+              exit={{ scale: 1.25, opacity: 0 }}
+              transition={{ duration: 0.32, ease: 'easeOut' }}
+              className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
+            >
+              <div className="px-6 py-2.5 rounded-full flex items-center gap-2.5 border-2 border-amber-300 bg-[#140826]/90 shadow-[0_0_32px_rgba(245,196,67,0.65)]">
+                <span className="text-2xl sm:text-3xl font-black italic text-white tracking-tight">
+                  Combo
+                </span>
+                <span className="w-10 h-10 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-[#1A0B2E] font-black text-xl flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.8)]">
+                  {combo}
+                </span>
+              </div>
             </motion.div>
           )}
 
@@ -693,9 +716,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           )}
         </AnimatePresence>
 
-        <div ref={gridRef} className={cn("w-full max-w-[88vw] sm:max-w-md", isHammerActive && "cursor-crosshair")}>
+        <motion.div
+          ref={gridRef}
+          animate={boardShake ? { x: [0, -5, 5, -4, 4, 0], y: [0, 2, -2, 1, 0] } : { x: 0, y: 0 }}
+          transition={{ duration: 0.28 }}
+          className={cn("w-full max-w-[88vw] sm:max-w-md", isHammerActive && "cursor-crosshair")}
+        >
           <Grid grid={grid} ghostBlock={ghostBlock} hintCell={hintCell} onCellClick={handleGridClick} />
-        </div>
+        </motion.div>
       </div>
 
       {/* Block Tray with floating orange-gold Refresh badge matching Play Store */}

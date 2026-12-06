@@ -18,6 +18,7 @@ interface CellProps {
   color: string | null;
   isGhost?: boolean;
   isInvalid?: boolean;
+  clearPreviewColor?: string;
   skinOverride?: BlockSkin; // allow tutorial to use classic always
 }
 
@@ -203,7 +204,7 @@ const GoldCell: React.FC<{ color: string }> = ({ color }) => (
   </motion.div>
 );
 
-export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, skinOverride }) => {
+export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, clearPreviewColor, skinOverride }) => {
   const blockSkin = usePlayerStore((s) => s.blockSkin);
   const skin = skinOverride ?? blockSkin;
 
@@ -237,9 +238,24 @@ export const Cell: React.FC<CellProps> = ({ color, isGhost, isInvalid, skinOverr
         <div
           style={{
             position: 'absolute', inset: 0, borderRadius: '6px',
-            border: `2px dashed ${isInvalid ? 'rgba(239,68,68,0.7)' : 'rgba(255,255,255,0.5)'}`,
-            background: isInvalid ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.07)',
-            animation: 'pulse 1.2s ease-in-out infinite',
+            border: `2px solid ${isInvalid ? 'rgba(239,68,68,0.8)' : (color || 'rgba(255,255,255,0.75)')}`,
+            background: isInvalid ? 'rgba(239,68,68,0.18)' : `${color || '#ffffff'}55`,
+            boxShadow: !isInvalid && color ? `inset 0 0 10px ${color}aa` : undefined,
+          }}
+        />
+      )}
+
+      {/* Pre-drop line-clear glow highlight (Block Blast style) */}
+      {clearPreviewColor && (
+        <div
+          className="pointer-events-none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: '6px',
+            border: `2px solid ${clearPreviewColor}`,
+            background: `${clearPreviewColor}44`,
+            boxShadow: `inset 0 0 14px ${clearPreviewColor}, 0 0 10px ${clearPreviewColor}aa`,
           }}
         />
       )}

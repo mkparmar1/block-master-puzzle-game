@@ -28,6 +28,33 @@ interface GridProps {
 export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellClick }) => {
   const size = grid.length;
 
+  // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
+  const clearingRows = new Set<number>();
+  const clearingCols = new Set<number>();
+  if (ghostBlock && ghostBlock.isValid) {
+    const { row: gR, col: gC, shape } = ghostBlock;
+    const isFilledAfterDrop = (r: number, c: number): boolean => {
+      if (grid[r][c] !== null) return true;
+      const sr = r - gR;
+      const sc = c - gC;
+      return sr >= 0 && sr < shape.length && sc >= 0 && sc < shape[0].length && shape[sr][sc] === 1;
+    };
+    for (let r = 0; r < size; r++) {
+      let rowFull = true;
+      for (let c = 0; c < size; c++) {
+        if (!isFilledAfterDrop(r, c)) { rowFull = false; break; }
+      }
+      if (rowFull) clearingRows.add(r);
+    }
+    for (let c = 0; c < size; c++) {
+      let colFull = true;
+      for (let r = 0; r < size; r++) {
+        if (!isFilledAfterDrop(r, c)) { colFull = false; break; }
+      }
+      if (colFull) clearingCols.add(c);
+    }
+  }
+
   return (
     <div
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
@@ -84,6 +111,10 @@ export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellCl
             }
           }
 
+          const isClearingPreview = Boolean(
+            ghostBlock?.isValid && (clearingRows.has(r) || clearingCols.has(c))
+          );
+
           return (
             <div
               key={`${r}-${c}`}
@@ -91,7 +122,12 @@ export const Grid: React.FC<GridProps> = ({ grid, ghostBlock, hintCell, onCellCl
               style={{ borderRadius: '6px', overflow: 'hidden' }}
               onClick={() => onCellClick?.(r, c)}
             >
-              <Cell color={color} isGhost={isGhost} isInvalid={isInvalid} />
+              <Cell
+                color={color}
+                isGhost={isGhost}
+                isInvalid={isInvalid}
+                clearPreviewColor={isClearingPreview ? ghostBlock?.color : undefined}
+              />
               {isHint && !color && <HintSparkle show={true} />}
             </div>
           );

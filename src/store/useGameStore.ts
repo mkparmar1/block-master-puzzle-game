@@ -100,6 +100,31 @@ interface GameState {
   grantFreeRefreshTray: () => void;
 }
 
+function dealPlayableBlocks(grid: Grid, difficulty: Difficulty, count: number = 3): BlockTemplate[] {
+  let bestDeal = getRandomBlocks(count, difficulty);
+  let bestPlayableCount = 0;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candidate = attempt === 0 ? bestDeal : getRandomBlocks(count, difficulty);
+    let playableCount = 0;
+    for (const blk of candidate) {
+      let fits = false;
+      for (let r = 0; r < grid.length && !fits; r++) {
+        for (let c = 0; c < grid.length && !fits; c++) {
+          if (canPlaceBlock(grid, blk.shape, r, c)) fits = true;
+        }
+      }
+      if (fits) playableCount++;
+    }
+    if (playableCount > bestPlayableCount) {
+      bestPlayableCount = playableCount;
+      bestDeal = candidate;
+    }
+    if (bestPlayableCount >= 2) break;
+  }
+  return bestDeal;
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
@@ -233,9 +258,9 @@ export const useGameStore = create<GameState>()(
         const newAvailableBlocks = [...state.availableBlocks];
         newAvailableBlocks.splice(blockIndex, 1);
 
-        // If no blocks left, get new ones
+        // If no blocks left, deal a smart playable set
         const finalAvailableBlocks = newAvailableBlocks.length === 0
-          ? getRandomBlocks(3, state.difficulty)
+          ? dealPlayableBlocks(clearedGrid, state.difficulty, 3)
           : newAvailableBlocks;
 
         // Check for game over
@@ -317,7 +342,7 @@ export const useGameStore = create<GameState>()(
         const state = get();
         if (state.refreshCharges <= 0 || state.isGameOver) return false;
 
-        const newBlocks = getRandomBlocks(3, state.difficulty);
+        const newBlocks = dealPlayableBlocks(state.grid, state.difficulty, 3);
         const noMoves = isGameOver(state.grid, newBlocks);
         const newCharges = state.refreshCharges - 1;
         const gameOver = noMoves && newCharges === 0 && state.undoCharges === 0;
