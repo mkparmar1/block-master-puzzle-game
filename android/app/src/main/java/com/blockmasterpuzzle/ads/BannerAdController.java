@@ -28,6 +28,7 @@ public class BannerAdController {
 
     private FrameLayout container;
     private AdView adView;
+    private boolean adLoaded = false;
     private String currentScreen = "";
     private int lastReportedHeightDp = 0;
     private int adSizeWidthDp = 0;
@@ -56,7 +57,9 @@ public class BannerAdController {
         int nextSizeHeightDp = adSize.getHeight();
 
         if (adView == null) {
+            adLoaded = false;
             adView = new AdView(activity);
+            adView.setBackgroundColor(0xFF0C0518);
             adView.setAdUnitId(AdConfig.getBannerUnitId());
             adView.setAdSize(adSize);
             adSizeWidthDp = nextSizeWidthDp;
@@ -65,6 +68,7 @@ public class BannerAdController {
             adView.setAdListener(new AdListener() {
                 @Override
                 public void onAdLoaded() {
+                    adLoaded = true;
                     if (AdsGate.getInstance(activity).canShowBanner(currentScreen)) {
                         if (container != null) {
                             container.setVisibility(View.VISIBLE);
@@ -78,6 +82,7 @@ public class BannerAdController {
 
                 @Override
                 public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                    adLoaded = false;
                     Log.w(TAG, "Banner failed to load: " + error.getMessage());
                     hide(listener);
                 }
@@ -85,6 +90,7 @@ public class BannerAdController {
 
             container.removeAllViews();
             container.addView(adView);
+            container.setVisibility(View.GONE);
             adView.loadAd(new AdRequest.Builder().build());
         } else {
             AdSize currentSize = adView.getAdSize();
@@ -93,15 +99,22 @@ public class BannerAdController {
                     currentSize.getHeight() != adSize.getHeight() ||
                     adSizeWidthDp != nextSizeWidthDp ||
                     adSizeHeightDp != nextSizeHeightDp) {
+                adLoaded = false;
                 adView.setAdSize(adSize);
                 adSizeWidthDp = nextSizeWidthDp;
                 adSizeHeightDp = nextSizeHeightDp;
+                container.setVisibility(View.GONE);
                 adView.loadAd(new AdRequest.Builder().build());
             }
-            container.setVisibility(View.VISIBLE);
-            adView.resume();
-            AdSize size = adView.getAdSize();
-            reportHeight(size != null ? size.getHeight() : 50, listener);
+            if (adLoaded) {
+                container.setVisibility(View.VISIBLE);
+                adView.resume();
+                AdSize size = adView.getAdSize();
+                reportHeight(size != null ? size.getHeight() : 50, listener);
+            } else {
+                container.setVisibility(View.GONE);
+                reportHeight(0, listener);
+            }
         }
     }
 
@@ -152,6 +165,7 @@ public class BannerAdController {
         }
         ViewGroup root = activity.findViewById(android.R.id.content);
         container = new FrameLayout(activity);
+        container.setBackgroundColor(0xFF0C0518);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,

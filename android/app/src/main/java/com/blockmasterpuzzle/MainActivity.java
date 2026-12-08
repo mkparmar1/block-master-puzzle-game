@@ -17,6 +17,9 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppServicesPlugin.class);
         super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(0xFF0C0518);
+        }
         hideSystemUI();
         ConsentManager.getInstance(this).requestConsentInfo(this, null);
         handleNotificationIntent(getIntent());

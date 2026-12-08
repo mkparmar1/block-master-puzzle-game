@@ -82,14 +82,15 @@ export const LineClearBurst: React.FC<LineClearBurstProps> = ({
 
   useEffect(() => {
     if (!active) return;
-    const newParticles: BurstParticle[] = Array.from({ length: count }, (_, i) => ({
+    const capped = Math.min(count, 12);
+    const newParticles: BurstParticle[] = Array.from({ length: capped }, (_, i) => ({
       id: Date.now() + i,
       x: originX,
       y: originY,
-      angle: (i / count) * 360,
+      angle: (i / capped) * 360,
       color: colors[i % colors.length],
-      size: 6 + Math.random() * 8,
-      distance: 60 + Math.random() * 80,
+      size: 6 + Math.random() * 6,
+      distance: 50 + Math.random() * 70,
     }));
     setParticles(newParticles);
     const t = setTimeout(() => setParticles([]), 800);
@@ -117,7 +118,6 @@ export const LineClearBurst: React.FC<LineClearBurstProps> = ({
                 height: p.size,
                 borderRadius: isCircle ? '50%' : '3px',
                 backgroundColor: p.color,
-                boxShadow: `0 0 ${p.size * 2}px ${p.color}, 0 0 ${p.size * 4}px ${p.color}66`,
                 transform: 'translate(-50%, -50%)',
               }}
             />
@@ -160,71 +160,14 @@ interface ComboFlashProps {
   combo: number; // only renders when > 1
 }
 
-export const ComboFlash: React.FC<ComboFlashProps> = ({ combo }) => {
-  const [visible, setVisible] = useState(false);
-  const prevCombo = useRef(0);
+export const ComboFlash: React.FC<ComboFlashProps> = () => null;
 
-  useEffect(() => {
-    if (combo > 1 && combo !== prevCombo.current) {
-      setVisible(true);
-      prevCombo.current = combo;
-      const t = setTimeout(() => setVisible(false), 400);
-      return () => clearTimeout(t);
-    }
-  }, [combo]);
-
-  return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key={combo}
-          initial={{ opacity: 0.85 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 0.45 }}
-          className="fixed inset-0 pointer-events-none z-[50]"
-          style={{
-            background: 'radial-gradient(ellipse at center, rgba(99,102,241,0.30) 0%, rgba(59,130,246,0.15) 40%, transparent 70%)',
-          }}
-        />
-      )}
-    </AnimatePresence>
-  );
-};
-
-/* ─── Board clear rainbow flash ────────────────────────────────── */
+/* ─── Board clear flash (disabled to prevent full-screen flash on Android WebView) ── */
 interface BoardClearFlashProps {
   active: boolean;
 }
 
-export const BoardClearFlash: React.FC<BoardClearFlashProps> = ({ active }) => {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (active) {
-      setShow(true);
-      const t = setTimeout(() => setShow(false), 800);
-      return () => clearTimeout(t);
-    }
-  }, [active]);
-
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          key="board-clear"
-          initial={{ opacity: 0.9 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
-          className="fixed inset-0 pointer-events-none z-[60]"
-          style={{
-            background:
-              'linear-gradient(135deg, #FF5252 0%, #FFD740 25%, #69F0AE 50%, #448AFF 75%, #E040FB 100%)',
-          }}
-        />
-      )}
-    </AnimatePresence>
-  );
-};
+export const BoardClearFlash: React.FC<BoardClearFlashProps> = () => null;
 
 /* ─── Hint sparkle cell highlight ─────────────────────────────── */
 interface HintSparkleProps {

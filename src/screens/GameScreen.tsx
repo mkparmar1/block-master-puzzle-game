@@ -411,13 +411,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         setTimeout(() => setBoardShake(false), 300);
       }
 
-      // Fancy confetti for multi-clear
+      // Lightweight confetti for multi-clear (keeps Android WebView smooth)
       if (lastClearedLines >= 2) {
         confetti({
-          particleCount: lastClearedLines * 60,
-          spread: 80,
+          particleCount: Math.min(28, lastClearedLines * 10),
+          spread: 60,
           origin: { y: 0.55 },
           colors: currentTheme.blockColors ?? ['#FF5252', '#448AFF', '#FFD740', '#69F0AE', '#E040FB'],
+          disableForReducedMotion: true,
         });
       }
     }
@@ -433,11 +434,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       vibrate(hapticPatterns.board);
 
       confetti({
-        particleCount: 200,
-        spread: 360,
-        startVelocity: 40,
+        particleCount: 45,
+        spread: 120,
+        startVelocity: 32,
         origin: { y: 0.5 },
         colors: ['#FF5252', '#FFD740', '#69F0AE', '#448AFF', '#E040FB', '#FFAB40'],
+        disableForReducedMotion: true,
       });
     }
   }, [boardClears]);
