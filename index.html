@@ -30,10 +30,17 @@
     <div id="root" style="background:#0F172A;"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      // Register service worker for PWA / offline support
+      // Register service worker on web only; inside native Capacitor, unregister stale SWs
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {});
+          const isNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+          if (isNative) {
+            navigator.serviceWorker.getRegistrations()
+              .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+              .catch(() => {});
+          } else {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+          }
         });
       }
     </script>

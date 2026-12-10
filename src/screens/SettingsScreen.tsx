@@ -169,6 +169,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={onBack}
+            aria-label="Back"
             className="p-3 rounded-full flex items-center justify-center"
             style={{
               background: 'rgba(255, 255, 255, 0.05)',
@@ -333,7 +334,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                       >
                         <Lock size={16} className="text-slate-400 drop-shadow-lg" />
                         <span className="text-[9px] text-slate-300 text-center font-bold leading-tight tracking-wider">
-                          Level {unlockLevel}
+                          {skin.id === 'gold_aztec' ? '120 ★ Shop' : `Level ${unlockLevel}`}
                         </span>
                       </motion.div>
                     )}
@@ -514,7 +515,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         {/* Data Section */}
         <div className="mb-8">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <RotateCcw size={12} /> Danger Zone
+            <RotateCcw size={12} /> Reset Data
           </p>
           <motion.button 
             whileTap={{ scale: 0.97 }} 

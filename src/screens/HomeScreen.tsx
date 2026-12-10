@@ -158,9 +158,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             whileTap={{ scale: 0.96 }}
             onClick={onQuickPlay ?? onStart}
             id="home-play-btn"
-            className="aztlan-btn-red w-full py-4.5 px-6 rounded-full font-black text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-3 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
+            className="aztlan-btn-red w-full py-3.5 sm:py-4.5 px-6 rounded-full font-black text-base sm:text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-2.5 sm:mb-3 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
           >
-            <Play size={22} fill="white" />
+            <Play size={20} fill="white" />
             CLASSIC PLAY
           </motion.button>
 
@@ -170,7 +170,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             whileTap={{ scale: 0.96 }}
             onClick={onJourney}
             id="home-journey-btn"
-            className="aztlan-card-gold w-full py-4 px-6 rounded-full font-black text-sm tracking-[0.14em] uppercase text-white flex items-center justify-center gap-2.5 mb-3"
+            className="aztlan-card-gold w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm tracking-[0.14em] uppercase text-white flex items-center justify-center gap-2.5 mb-2 sm:mb-3"
           >
             <Map size={17} className="text-amber-300" />
             ADVENTURE
@@ -188,18 +188,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Clean 4-Icon Bottom Bar + Version Footer */}
-        <div className="w-full max-w-sm flex flex-col items-center gap-3 z-10 flex-shrink-0">
-          <div className="grid grid-cols-4 gap-3 w-full">
+        <div className="w-full max-w-sm flex flex-col items-center gap-2 sm:gap-3 z-10 flex-shrink-0">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full">
             {bottomActions.map((act) => (
               <motion.button
                 key={act.id}
                 id={act.id}
                 whileTap={{ scale: 0.92 }}
                 onClick={act.onClick}
-                className="flex flex-col items-center gap-1.5"
+                className="flex flex-col items-center gap-1"
               >
-                <div className="w-12 h-12 rounded-full border-2 border-amber-400 bg-[#170A2C] flex items-center justify-center shadow-[0_0_14px_rgba(245,196,67,0.18)]">
-                  <act.icon size={18} className="text-amber-300" />
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-amber-400 bg-[#170A2C] flex items-center justify-center shadow-[0_0_14px_rgba(245,196,67,0.18)]">
+                  <act.icon size={17} className="text-amber-300" />
                 </div>
                 <span className="text-[9px] font-black uppercase tracking-wider text-amber-200/85">
                   {act.label}
@@ -209,7 +209,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <p className="text-[9px] font-black italic tracking-[0.34em] uppercase text-slate-400/80 pb-1">
-            {appInfo ? `V${appInfo.versionName} • BLOCK MASTER` : 'V1.2.4 • BLOCK MASTER'}
+            {appInfo && appInfo.versionName !== 'web' ? `V${appInfo.versionName} • BLOCK MASTER` : 'V1.2.6 • BLOCK MASTER'}
           </p>
         </div>
       </div>

@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           return res;
         })
-        .catch(() => caches.match('/index.html') || caches.match('/'))
+        .catch(async () => (await caches.match('/index.html')) || (await caches.match('/')))
     );
     return;
   }

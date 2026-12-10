@@ -167,7 +167,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     highScore,
     totalLinesCleared,
     blocksPlaced,
-    grantFreeRefreshTray
+    grantFreeRefreshTray,
+    recordCurrentRun
   } = useGameStore();
 
   const { currentTheme } = useThemeStore();
@@ -340,40 +341,40 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     return () => { observer.disconnect(); window.removeEventListener('resize', updateSize); };
   }, [gridSize]);
 
-  // Preloaded audio pool — avoids CDN fetch delay on first play
-  const audioPool = useRef<Record<string, HTMLAudioElement>>({});
-  useEffect(() => {
-    const urls: Record<string, string> = {
-      place: 'https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3',
-      clear: 'https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3',
-      refresh: 'https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3',
-      error: 'https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3',
-    };
-    Object.entries(urls).forEach(([key, url]) => {
-      const a = new Audio(url);
-      a.preload = 'auto';
-      audioPool.current[key] = a;
-    });
-  }, []);
-
-  // Sounds — use preloaded instances, clone so overlapping is supported
-  const playSound = useCallback((key: string, vol: number = soundVolume, rate: number = 1) => {
+  // Offline Web Audio API synth SFX — zero external CDN requests or ORB errors
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const playSynthTone = useCallback((freq: number, endFreq: number, duration: number, type: OscillatorType, vol: number) => {
     if (!soundEnabled) return;
-    const src = audioPool.current[key];
-    if (!src) return;
-    const clone = src.cloneNode() as HTMLAudioElement;
-    clone.volume = vol;
-    clone.playbackRate = rate;
-    clone.play().catch(() => {});
-  }, [soundEnabled, soundVolume]);
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      const now = ctx.currentTime;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+      gain.gain.setValueAtTime(Math.max(0.001, Math.min(0.35, vol * 0.25)), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch {
+      // Ignore audio errors on restricted devices
+    }
+  }, [soundEnabled]);
 
-  const playPlace = useCallback(() => playSound('place'), [playSound]);
+  const playPlace = useCallback(() => playSynthTone(240, 320, 0.08, 'triangle', soundVolume), [playSynthTone, soundVolume]);
   const playClear = useCallback(() => {
-    const pitchRate = Math.min(1.65, 1 + Math.max(0, combo - 1) * 0.08);
-    playSound('clear', soundVolume, pitchRate);
-  }, [playSound, soundVolume, combo]);
-  const playRefresh = useCallback(() => playSound('refresh'), [playSound]);
-  const playError = useCallback(() => playSound('error', soundVolume * 0.7), [playSound, soundVolume]);
+    const mult = Math.min(1.6, 1 + Math.max(0, combo - 1) * 0.08);
+    playSynthTone(440 * mult, 720 * mult, 0.18, 'sine', soundVolume);
+  }, [playSynthTone, soundVolume, combo]);
+  const playRefresh = useCallback(() => playSynthTone(360, 520, 0.12, 'sine', soundVolume * 0.85), [playSynthTone, soundVolume]);
+  const playError = useCallback(() => playSynthTone(180, 110, 0.14, 'sawtooth', soundVolume * 0.5), [playSynthTone, soundVolume]);
 
 
 
@@ -555,13 +556,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
       {/* Rank Up Celebration */}
       <AnimatePresence>
-        {newRankCelebration && (
+        {newRankCelebration && !isPaused && (
           <motion.div
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.2 }}
             transition={{ type: 'spring', damping: 15, stiffness: 300 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm pointer-events-none"
+            onClick={() => setNewRankCelebration(null)}
+            className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm cursor-pointer"
           >
             <div className="aztlan-card-gold rounded-[3rem] p-8 text-center">
               <motion.div
@@ -584,7 +586,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       {/* Top HUD matching Play Store screenshots: Home | Best | Score | Red Pause */}
       <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
         <div className="w-full flex items-center justify-between gap-2">
-          <TempleIconBtn onClick={onHome} ariaLabel="Home">
+          <TempleIconBtn onClick={() => { recordCurrentRun(); onHome(); }} ariaLabel="Home">
             <Home size={18} className="text-amber-300" />
           </TempleIconBtn>
 
@@ -677,7 +679,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div key="no-moves" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
               className="absolute top-0 z-20 bg-amber-500 text-[#1A0B2E] px-4 py-1.5 rounded-full font-black text-xs shadow-lg flex items-center gap-1.5">
               <Zap size={14} fill="currentColor" />
-              Stuck? Rotate or Refresh!
+              Stuck? Tap piece to rotate or Refresh!
             </motion.div>
           )}
 
@@ -722,7 +724,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           ref={gridRef}
           animate={boardShake ? { x: [0, -5, 5, -4, 4, 0], y: [0, 2, -2, 1, 0] } : { x: 0, y: 0 }}
           transition={{ duration: 0.28 }}
-          className={cn("w-full max-w-[88vw] sm:max-w-md", isHammerActive && "cursor-crosshair")}
+          className={cn("w-full max-w-[min(88vw,48dvh)] sm:max-w-[min(28rem,56dvh)]", isHammerActive && "cursor-crosshair")}
         >
           <Grid grid={grid} ghostBlock={ghostBlock} hintCell={hintCell} onCellClick={handleGridClick} />
         </motion.div>
@@ -749,7 +751,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </button>
 
         <div
-          className="w-full flex justify-around items-center rounded-[1.6rem] py-2.5 sm:py-3"
+          className="w-full grid grid-cols-3 items-center rounded-[1.6rem] py-2.5 sm:py-3 px-1 overflow-hidden"
           style={{
             minHeight: '5.2rem',
             background: 'rgba(18, 8, 35, 0.9)',
@@ -757,11 +759,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.5), 0 10px 28px rgba(0,0,0,0.45)',
           }}
         >
-          <AnimatePresence mode="sync">
+          <AnimatePresence mode="popLayout">
             {localBlocks.map((block) => (
-              <motion.div key={block.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="group flex items-center justify-center w-1/3 h-full p-1 sm:p-2">
+              <motion.div key={block.id} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ duration: 0.14 }}
+                className="group flex items-center justify-center w-full h-20 p-1 sm:p-2">
                 <DraggableBlock
                   block={block}
                   gridRef={gridRef}
@@ -869,6 +871,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               <button
                 onClick={() => {
                   setIsPaused(false);
+                  recordCurrentRun();
                   onHome();
                 }}
                 className="w-full py-3 rounded-full border border-white/15 bg-white/5 font-black text-xs uppercase tracking-wider text-slate-300 flex items-center justify-center gap-2"

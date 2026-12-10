@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useGameStore } from '../store/useGameStore';
 import { Difficulty } from '../game/blockShapes';
-import { Play, ChevronLeft, Grid3x3, SlidersHorizontal } from 'lucide-react';
+import { Play, Check, ChevronLeft, Grid3x3, SlidersHorizontal } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 
 interface LevelSelectionScreenProps {
@@ -154,8 +154,8 @@ export const LevelSelectionScreen: React.FC<LevelSelectionScreenProps> = ({
                     </div>
 
                     {active && (
-                      <div className="w-9 h-9 rounded-full bg-amber-400 flex items-center justify-center text-[#1A0B2E] shadow-lg">
-                        <Play size={14} fill="#1A0B2E" className="ml-0.5" />
+                      <div className="w-8 h-8 rounded-full bg-amber-400 flex items-center justify-center text-[#1A0B2E] shadow-lg">
+                        <Check size={16} strokeWidth={3} />
                       </div>
                     )}
                   </motion.button>

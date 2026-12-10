@@ -1,7 +1,10 @@
 package com.blockmasterpuzzle;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -11,6 +14,7 @@ import com.blockmasterpuzzle.notifications.DailyReminderWorker;
 import com.blockmasterpuzzle.notifications.NotificationChannels;
 import com.blockmasterpuzzle.notifications.NotificationPrefs;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -18,7 +22,22 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppServicesPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().setBackgroundColor(0xFF0C0518);
+            WebView webView = getBridge().getWebView();
+            webView.setBackgroundColor(0xFF0C0518);
+            webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                recreate();
+                            }
+                        });
+                        return true;
+                    }
+                    return super.onRenderProcessGone(view, detail);
+                }
+            });
         }
         hideSystemUI();
         ConsentManager.getInstance(this).requestConsentInfo(this, null);

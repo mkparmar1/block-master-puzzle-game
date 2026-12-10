@@ -59,22 +59,22 @@ export const JourneyScreen: React.FC<JourneyScreenProps> = ({ onBack, onSelectLe
           className="w-full max-w-md mx-auto relative z-10 flex flex-col"
         >
           {/* Header */}
-          <div className="flex items-center justify-between mb-4 pt-2 flex-shrink-0">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-2 mb-4 pt-2 flex-shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <TempleIconBtn onClick={onBack} ariaLabel="Back">
                 <ChevronLeft size={22} className="text-amber-300" />
               </TempleIconBtn>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black italic text-amber-300 tracking-tight uppercase">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-3xl font-black italic text-amber-300 tracking-tight uppercase truncate">
                   ADVENTURE
                 </h1>
-                <p className="text-[11px] text-slate-300/80 font-bold uppercase tracking-wider">
+                <p className="text-[11px] text-slate-300/80 font-bold uppercase tracking-wider truncate">
                   {completedCount} / {CAMPAIGN_LEVELS.length} Stages Cleared
                 </p>
               </div>
             </div>
 
-            <div className="aztlan-card-gold flex items-center gap-1.5 px-3.5 py-1.5 rounded-full">
+            <div className="aztlan-card-gold flex items-center gap-1.5 px-3 py-1.5 rounded-full flex-shrink-0">
               <Star size={15} fill="#F5C443" className="text-amber-300" />
               <span className="text-base font-black text-white">{stars}</span>
             </div>

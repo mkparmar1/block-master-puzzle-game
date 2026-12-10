@@ -11,7 +11,8 @@ import {
   canPlaceBlock, 
   placeBlock, 
   checkLines, 
-  isGameOver 
+  isGameOver,
+  isTrueDeadlock
 } from '../game/gridLogic';
 import { BlockTemplate, getRandomBlocks, Difficulty } from '../game/blockShapes';
 import { Achievement, checkAchievements } from '../lib/achievements';
@@ -98,6 +99,7 @@ interface GameState {
   hasUsedAdContinue: boolean;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
+  recordCurrentRun: () => void;
 }
 
 function dealPlayableBlocks(grid: Grid, difficulty: Difficulty, count: number = 3): BlockTemplate[] {
@@ -263,9 +265,11 @@ export const useGameStore = create<GameState>()(
           ? dealPlayableBlocks(clearedGrid, state.difficulty, 3)
           : newAvailableBlocks;
 
-        // Check for game over
+        // Check for game over (only count Undo if in Journey mode where Undo is available)
         const noMoves = isGameOver(clearedGrid, finalAvailableBlocks);
-        const gameOver = noMoves && state.refreshCharges === 0 && state.undoCharges === 0;
+        const trueDeadlock = noMoves && isTrueDeadlock(clearedGrid, finalAvailableBlocks);
+        const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
+        const gameOver = trueDeadlock && state.refreshCharges === 0 && !hasUndoAvailable;
 
         // Check achievements
         const newlyEarned = checkAchievements({
@@ -344,8 +348,23 @@ export const useGameStore = create<GameState>()(
 
         const newBlocks = dealPlayableBlocks(state.grid, state.difficulty, 3);
         const noMoves = isGameOver(state.grid, newBlocks);
+        const trueDeadlock = noMoves && isTrueDeadlock(state.grid, newBlocks);
         const newCharges = state.refreshCharges - 1;
-        const gameOver = noMoves && newCharges === 0 && state.undoCharges === 0;
+        const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
+        const gameOver = trueDeadlock && newCharges === 0 && !hasUndoAvailable;
+
+        let newLeaderboard = state.leaderboard;
+        if (gameOver && state.score > 0) {
+          const record: ScoreRecord = {
+            score: state.score,
+            gridSize: state.gridSize,
+            difficulty: state.difficulty,
+            date: new Date().toLocaleDateString(),
+          };
+          newLeaderboard = [...state.leaderboard, record]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10);
+        }
 
         set({
           availableBlocks: newBlocks,
@@ -353,6 +372,7 @@ export const useGameStore = create<GameState>()(
           isGameOver: gameOver,
           noMovesLeft: noMoves,
           usedRefresh: true,
+          leaderboard: newLeaderboard,
         });
         return true;
       },
@@ -544,6 +564,31 @@ export const useGameStore = create<GameState>()(
           noMovesLeft: false,
           isGameOver: false,
           usedRefresh: true,
+        });
+      },
+
+      recordCurrentRun: () => {
+        const state = get();
+        if (state.score <= 0 || state.isGameOver) return;
+        const today = new Date().toLocaleDateString();
+        const alreadyRecorded = state.leaderboard.some(
+          (r) =>
+            r.score === state.score &&
+            r.gridSize === state.gridSize &&
+            r.difficulty === state.difficulty &&
+            r.date === today
+        );
+        if (alreadyRecorded) return;
+        const record: ScoreRecord = {
+          score: state.score,
+          gridSize: state.gridSize,
+          difficulty: state.difficulty,
+          date: today,
+        };
+        set({
+          leaderboard: [...state.leaderboard, record]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10),
         });
       },
     }),

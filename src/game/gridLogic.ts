@@ -106,6 +106,18 @@ export const checkLines = (grid: Grid): { newGrid: Grid; clearedLines: number } 
   };
 };
 
+export const rotateShapeMatrix = (shape: Shape): Shape => {
+  const rows = shape.length;
+  const cols = shape[0]?.length ?? 0;
+  const rotated: Shape = Array.from({ length: cols }, () => Array(rows).fill(0));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      rotated[c][rows - 1 - r] = shape[r][c];
+    }
+  }
+  return rotated;
+};
+
 export const isGameOver = (grid: Grid, availableBlocks: { shape: Shape }[]): boolean => {
   if (availableBlocks.length === 0) return false;
   const size = grid.length;
@@ -117,6 +129,26 @@ export const isGameOver = (grid: Grid, availableBlocks: { shape: Shape }[]): boo
           return false;
         }
       }
+    }
+  }
+  return true;
+};
+
+export const isTrueDeadlock = (grid: Grid, availableBlocks: { shape: Shape }[]): boolean => {
+  if (availableBlocks.length === 0) return false;
+  const size = grid.length;
+
+  for (const block of availableBlocks) {
+    let shape = block.shape;
+    for (let rot = 0; rot < 4; rot++) {
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (canPlaceBlock(grid, shape, r, c)) {
+            return false;
+          }
+        }
+      }
+      shape = rotateShapeMatrix(shape);
     }
   }
   return true;

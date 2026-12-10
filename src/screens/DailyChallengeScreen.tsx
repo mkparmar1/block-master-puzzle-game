@@ -69,7 +69,7 @@ export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({ onBa
                 <Clock size={14} />
                 RESET COUNTDOWN
               </div>
-              <span className="text-sm font-black tracking-widest text-amber-200 font-mono">
+              <span className="text-sm font-black tracking-widest text-amber-200 font-mono whitespace-nowrap">
                 {countdown}
               </span>
             </div>
@@ -77,23 +77,23 @@ export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({ onBa
             {/* Sun Disk Header */}
             <div className="text-center space-y-2">
               <p className="text-[10px] font-black italic uppercase tracking-[0.25em] text-amber-300/80">
-                SACRED SOLAR PORTAL
+                DAILY CHALLENGE
               </p>
-              <h2 className="text-2xl font-black tracking-tight text-white leading-snug">
-                SUN DISK CHALLENGE • {todayDateId}
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
+                SUN DISK • <span className="whitespace-nowrap">{todayDateId}</span>
               </h2>
               <span className="inline-block px-4 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">
                 MEDIUM
               </span>
             </div>
 
-            {/* Sacred Mission Box */}
+            {/* Mission Box */}
             <div className="aztlan-card rounded-2xl p-4 text-center space-y-2 border border-white/10">
               <p className="text-[10px] font-black italic uppercase tracking-[0.22em] text-amber-300">
-                SACRED MISSION
+                TODAY&apos;S GOAL
               </p>
               <p className="text-xs font-bold text-slate-200 leading-relaxed">
-                Execute a 3x Combo multiplier by clearing consecutive lines.
+                Reach a 3x Combo by clearing lines back-to-back.
               </p>
             </div>
 

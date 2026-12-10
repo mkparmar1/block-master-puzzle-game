@@ -5,13 +5,14 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { BlockTemplate, rotateBlock } from '../game/blockShapes';
-import { canPlaceBlock } from '../game/gridLogic';
+import { Grid as GridType, canPlaceBlock } from '../game/gridLogic';
 import { useGameStore } from '../store/useGameStore';
 import { Cell } from './Cell';
 
 interface DraggableBlockProps {
   block: BlockTemplate;
   gridRef: React.RefObject<HTMLDivElement | null>;
+  gridOverride?: GridType;
   cellSize: number;
   onDrop: (row: number, col: number) => void;
   onDrag: (ghost: { row: number; col: number; shape: number[][]; color: string; isValid: boolean } | null) => void;
@@ -26,6 +27,7 @@ const TOUCH_GAIN_Y = 1.38; // Lets a small thumb movement reach top of board eff
 export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
   block,
   gridRef,
+  gridOverride,
   cellSize,
   onDrop,
   onDrag,
@@ -37,7 +39,8 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const blockNodeRef = useRef<HTMLDivElement>(null);
-  const grid = useGameStore((s) => s.grid);
+  const storeGrid = useGameStore((s) => s.grid);
+  const grid = gridOverride ?? storeGrid;
   const setInvalidAction = useGameStore((s) => s.setInvalidAction);
 
   const dragStateRef = useRef<{
@@ -122,8 +125,8 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     const relX = cellCenterX - gridRect.left - gridPadding;
     const relY = cellCenterY - gridRect.top - gridPadding;
 
-    const col = Math.floor(relX / span);
-    const row = Math.floor(relY / span);
+    const col = Math.round((relX - exactCellWidth / 2) / span);
+    const row = Math.round((relY - exactCellWidth / 2) / span);
 
     return {
       originRow: row - firstActiveRow,
@@ -149,6 +152,13 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     onDrag(null);
 
     if (cancelled) return;
+
+    // Single tap (< 6px drag) rotates the block cleanly on both touch and mouse
+    if (Math.hypot(clientX - st.startX, clientY - st.startY) < 6) {
+      const rotated = rotateBlock(block);
+      onRotate(block.id, rotated);
+      return;
+    }
 
     const tx = (clientX - st.startX) * st.gainX;
     const ty = (clientY - st.startY) * st.gainY - st.liftY;
@@ -278,18 +288,13 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
       lastGhostKey: '',
     };
 
-    // Instant lift & pop to 1:1 grid size directly on touch (no React lag!)
-    node.style.transition = 'none';
-    node.style.transform = `translate3d(0px, ${-liftY}px, 0px) scale(1)`;
+    if (node) {
+      node.style.transition = 'none';
+      node.style.transform = `translate3d(0px, ${-liftY}px, 0px) scale(1)`;
+    }
     setIsDragging(true);
     setIsInvalidDrop(false);
   };
-
-  const handleDoubleClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    const rotated = rotateBlock(block);
-    onRotate(block.id, rotated);
-  }, [block, onRotate]);
 
   const activeCellPx = Math.max(24, Math.floor(dragStateRef.current.exactCellWidth || (cellSize > 0 ? cellSize - 4 : 36)));
   const cellBoxPx = cellSize > 0 ? Math.max(26, cellSize - 4) : 36;
@@ -298,7 +303,6 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     <div
       ref={wrapperRef}
       onPointerDown={handlePointerDown}
-      onDoubleClick={handleDoubleClick}
       className="relative flex items-center justify-center w-full h-full select-none cursor-grab active:cursor-grabbing"
       style={{ touchAction: 'none' }}
     >

@@ -10,7 +10,7 @@ import { DraggableBlock } from '../components/DraggableBlock';
 import { canPlaceBlock, placeBlock as applyPlacement, checkLines } from '../game/gridLogic';
 import { getRandomBlocks, BlockTemplate } from '../game/blockShapes';
 import { createEmptyGrid } from '../game/gridLogic';
-import { Play, ChevronRight, Sparkles } from 'lucide-react';
+import { Play, ChevronRight, Sparkles, Layers, Flame, Zap } from 'lucide-react';
 
 interface TutorialScreenProps {
   onComplete: () => void;
@@ -20,31 +20,31 @@ interface TutorialStep {
   id: number;
   title: string;
   description: string;
-  emoji: string;
   hint: string;
+  doneHint: string;
 }
 
 const STEPS: TutorialStep[] = [
   {
     id: 1,
-    title: 'Drag blocks onto the grid',
-    description: 'Pick up a block and drop it anywhere it fits. Watch the ghost preview to see where it will land.',
-    emoji: '🧱',
-    hint: 'Try dragging a block to the grid below!',
+    title: 'Drag to Place',
+    description: 'Drag the block onto the board and watch the preview.',
+    hint: 'Drop the block anywhere on the grid',
+    doneHint: 'Nice! Tap Next to continue.',
   },
   {
     id: 2,
-    title: 'Fill rows & columns to clear them',
-    description: 'When a full row or column is filled, it vanishes and earns you points. Clear multiple at once for a bonus!',
-    emoji: '💥',
-    hint: 'Fill the highlighted row to see the clear!',
+    title: 'Clear a Line',
+    description: 'Fill a full row or column to clear it and score.',
+    hint: 'Drop the block into the glowing corner',
+    doneHint: 'Line cleared! Tap Next to continue.',
   },
   {
     id: 3,
-    title: 'Chain combos for massive points',
-    description: 'Clear lines back-to-back without stopping to build a combo multiplier. The higher the combo, the more points you earn!',
-    emoji: '⚡',
-    hint: 'Great job! You\'re ready to play.',
+    title: 'Build Combos',
+    description: 'Clear lines on back-to-back turns to multiply points.',
+    hint: 'You are ready to play!',
+    doneHint: 'You are ready to play!',
   },
 ];
 
@@ -62,12 +62,15 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
   const [cellSize, setCellSize] = useState(0);
   const [cleared, setCleared] = useState(false);
   const [stepDone, setStepDone] = useState(false);
+  const [wrongDropMsg, setWrongDropMsg] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Step 2: pre-fill 4/5 of a row so player can complete it
   const setupStep = useCallback((s: number) => {
     setCleared(false);
     setStepDone(false);
+    setWrongDropMsg(null);
+    setGhostBlock(null);
     if (s === 0) {
       const g = createEmptyGrid(TUTORIAL_GRID_SIZE);
       const b = getRandomBlocks(1, 'easy');
@@ -101,12 +104,19 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
     const obs = new ResizeObserver(update);
     if (gridRef.current) obs.observe(gridRef.current);
     return () => obs.disconnect();
-  }, []);
+  }, [step]);
 
   const handleDrop = (blockId: string, row: number, col: number) => {
     const block = localBlocks.find(b => b.id === blockId);
     if (!block || !canPlaceBlock(grid, block.shape, row, col)) return;
 
+    // Step 2 requires completing the bottom row at (4, 4) so the player never soft-locks
+    if (step === 1 && (row !== 4 || col !== 4)) {
+      setWrongDropMsg('Drop it into the glowing corner!');
+      return;
+    }
+
+    setWrongDropMsg(null);
     let newGrid = applyPlacement(grid, block.shape, block.color, row, col);
     const { newGrid: clearedGrid, clearedLines } = checkLines(newGrid);
 
@@ -122,7 +132,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
 
     // Mark step done after first block placed (step 0) or on clear (step 1)
     if (step === 0 || (step === 1 && clearedLines > 0)) {
-      setTimeout(() => setStepDone(true), 600);
+      setTimeout(() => setStepDone(true), 250);
     }
   };
 
@@ -165,48 +175,35 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
         </div>
 
         {/* Step card */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -30 }}
-            className="w-full text-center mb-6"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.15, 1], rotate: [0, -5, 5, 0] }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-5xl mb-4"
-            >
-              {current.emoji}
-            </motion.div>
-            <h2 className="text-2xl font-black text-amber-300 tracking-tight mb-2">
-              {current.title}
-            </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {current.description}
-            </p>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="w-full text-center mb-6"
+        >
+          <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-300 shadow-[0_0_24px_rgba(245,196,67,0.2)]">
+            {step === 0 ? <Layers size={28} /> : step === 1 ? <Flame size={28} /> : <Zap size={28} />}
+          </div>
+          <h2 className="text-2xl font-black text-amber-300 tracking-tight mb-1.5">
+            {current.title}
+          </h2>
+          <p className="text-slate-300 text-sm leading-relaxed">
+            {current.description}
+          </p>
+        </motion.div>
 
         {/* Interactive Mini Grid */}
         {step < 2 && (
           <div className="w-full mb-4">
             {/* Hint tooltip */}
-            <AnimatePresence>
-              {!stepDone && (
-                <motion.div
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center justify-center gap-2 mb-3 text-xs font-bold text-center"
-                  style={{ color: 'rgb(var(--color-primary))' }}
-                >
-                  <Sparkles size={14} className="animate-spin-slow" />
-                  {current.hint}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <div
+              className="flex items-center justify-center gap-2 mb-3 text-xs font-bold text-center min-h-[20px]"
+              style={{ color: wrongDropMsg ? '#FCA5A5' : stepDone ? '#6EE7B7' : '#FCD34D' }}
+            >
+              <Sparkles size={14} />
+              {wrongDropMsg ?? (stepDone ? current.doneHint : current.hint)}
+            </div>
 
             {/* Clear flash */}
             <AnimatePresence>
@@ -217,33 +214,39 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
                   exit={{ opacity: 0 }}
                   className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
                 >
-                  <div className="text-4xl font-black text-white drop-shadow-xl animate-pop-in px-6 py-3 rounded-2xl"
+                  <div className="text-3xl font-black text-white drop-shadow-xl px-6 py-3 rounded-2xl"
                     style={{ background: 'var(--gradient-button)' }}>
-                    💥 CLEARED!
+                    LINE CLEARED!
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
 
             <div ref={gridRef} className="w-full max-w-[220px] mx-auto">
-              <Grid grid={grid} ghostBlock={ghostBlock} />
+              <Grid
+                grid={grid}
+                ghostBlock={ghostBlock}
+                hintCell={step === 1 && !stepDone ? { row: 4, col: 4 } : null}
+              />
             </div>
 
             {/* Block tray */}
             {localBlocks.length > 0 && (
               <div className="flex justify-center gap-4 mt-4 h-20">
                 {localBlocks.map(block => (
-                  <DraggableBlock
-                    key={block.id}
-                    block={block}
-                    gridRef={gridRef}
-                    cellSize={cellSize}
-                    onDrop={(row, col) => handleDrop(block.id, row, col)}
-                    onDrag={setGhostBlock}
-                    onRotate={(id, rotated) =>
-                      setLocalBlocks(prev => prev.map(b => b.id === id ? rotated : b))
-                    }
-                  />
+                  <div key={block.id} className="w-24 h-20 flex items-center justify-center">
+                    <DraggableBlock
+                      block={block}
+                      gridRef={gridRef}
+                      gridOverride={grid}
+                      cellSize={cellSize}
+                      onDrop={(row, col) => handleDrop(block.id, row, col)}
+                      onDrag={setGhostBlock}
+                      onRotate={(id, rotated) =>
+                        setLocalBlocks(prev => prev.map(b => b.id === id ? rotated : b))
+                      }
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -284,8 +287,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
           disabled={step < 2 && !stepDone}
           className="w-full py-5 rounded-[2rem] font-black text-xl flex items-center justify-center gap-3 text-white border border-white/10 transition-opacity"
           style={{
-            background: stepDone || step === 2 ? 'var(--gradient-button)' : undefined,
-            backgroundColor: !stepDone && step < 2 ? 'rgb(148 163 184)' : undefined,
+            background: stepDone || step === 2 ? 'var(--gradient-button)' : 'rgba(148, 163, 184, 0.35)',
             opacity: !stepDone && step < 2 ? 0.6 : 1,
           }}
         >

@@ -137,6 +137,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={onBack}
+            aria-label="Back"
             className="p-3 rounded-full flex items-center justify-center"
             style={{
               background: 'rgba(255, 255, 255, 0.05)',
@@ -147,7 +148,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
           >
             <ChevronLeft size={24} className="text-white drop-shadow-md" />
           </motion.button>
-          <h1 className="text-3xl font-black text-white tracking-tighter" style={{ textShadow: '0 0 24px rgba(59,130,246,0.8)' }}>RECORDS</h1>
+          <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">RECORDS</h1>
           <div className="w-12 h-12" /> {/* Spacer to center title */}
         </div>
 
@@ -175,11 +176,9 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={onBack}
-              className="flex items-center gap-2 px-8 py-4 rounded-full font-black text-white shadow-[0_0_20px_rgba(59,130,246,0.5)] overflow-hidden relative group"
-              style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)' }}
+              className="aztlan-btn-gold flex items-center gap-2 px-8 py-4 rounded-full font-black text-[#1A0B2E] uppercase tracking-wider"
             >
-              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-              <Play size={18} className="fill-white" />
+              <Play size={18} className="fill-current" />
               PLAY NOW
             </motion.button>
           </motion.div>

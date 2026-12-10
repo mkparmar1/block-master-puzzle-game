@@ -43,8 +43,8 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({ achievements
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: -100, opacity: 0, scale: 0.8 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          className="fixed top-safe z-[200] left-1/2 -translate-x-1/2 mt-4 px-1 w-full max-w-sm"
-          style={{ top: 'max(env(safe-area-inset-top, 0px), 16px)' }}
+          className="fixed z-[200] left-1/2 -translate-x-1/2 px-1 w-full max-w-sm pointer-events-none"
+          style={{ top: 'calc(max(env(safe-area-inset-top, 0px), 12px) + 64px)' }}
         >
           <div className="mx-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-4 shadow-[0_8px_32px_rgba(245,158,11,0.4)] border border-white/20">
             <div className="flex items-center gap-4">

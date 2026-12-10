@@ -262,10 +262,19 @@ export const usePlayerStore = create<PlayerState>()(
         rank: RANKS[0].title, 
         gamesPlayed: 0, 
         totalBlocks: 0,
-        blockSkin: 'classic',
+        blockSkin: 'aztec_bevel',
         hasSeenTutorial: false,
+        highestLevel: 1,
         quests: [],
-        lastQuestDate: null
+        lastQuestDate: null,
+        stars: 120,
+        refreshCharges: 3,
+        unlockedThemes: ['aztlan_classic', 'emerald_jungle'],
+        unlockedSkins: ['aztec_bevel', 'classic'],
+        dailyClaimedDay: 0,
+        lastDailyClaimDate: null,
+        lastSpinAt: null,
+        inventory: { hammer: 1 },
       })
     }),
     { 

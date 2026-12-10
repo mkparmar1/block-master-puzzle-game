@@ -41,14 +41,14 @@ const SPIN_WEDGES = [
 const SPIN_COOLDOWN_MS = 4 * 60 * 60 * 1000;
 
 const COLLECTION_THEMES = [
-  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'DEEP COSMIC-PURPLE & GOLD', swatch: '#1E1136', cost: 0 },
-  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'LUSH MOSS FOREST EMERALD', swatch: '#0D3B26', cost: 0 },
-  { id: 'volcano_caldera', title: 'Volcano Caldera', subtitle: 'DEEP MOLTEN OBSIDIAN MAGMA', swatch: '#3B1115', cost: 200 },
+  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'PURPLE & GOLD', swatch: '#1E1136', cost: 0 },
+  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'FOREST EMERALD', swatch: '#0D3B26', cost: 0 },
+  { id: 'volcano_caldera', title: 'Volcano Caldera', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', cost: 200 },
 ];
 
 const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
-  { id: 'aztec_bevel', title: 'Aztec Bevel Standard', subtitle: 'GLOSSY REFLECTIVE CRYSTAL', cost: 0 },
-  { id: 'gold_aztec', title: 'Gold Plated Aztec', subtitle: 'PURE ANCIENT GOLD CASING', cost: 120 },
+  { id: 'aztec_bevel', title: 'Aztec Bevel', subtitle: 'GLOSSY CRYSTAL', cost: 0 },
+  { id: 'gold_aztec', title: 'Gold Aztec', subtitle: 'SOLID GOLD', cost: 120 },
 ];
 
 export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab, onClose }) => {
@@ -95,6 +95,15 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
       setSpinMessage(null);
     }
   }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen || tab !== 'spin') return;
@@ -172,7 +181,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
       recordSpinReward(wedge.stars, wedge.charges);
       setIsSpinning(false);
       setNowMs(Date.now());
-      setSpinMessage(`SACRED BLESSING: +${wedge.label}!`);
+      setSpinMessage(`WON: +${wedge.label}!`);
       confetti({
         particleCount: 65,
         spread: 75,
@@ -191,47 +200,47 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
           exit={{ scale: 0.92, opacity: 0, y: 16 }}
           className="aztlan-card-gold w-full max-w-md max-h-[90dvh] rounded-[2rem] flex flex-col overflow-hidden"
         >
-          {/* Top modal switcher matching Play Store screenshots */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-amber-400/15 bg-black/25">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {/* Top modal switcher — 3 fixed columns that fit cleanly on 320px–768px */}
+          <div className="flex items-center justify-between gap-2 px-3 pt-3.5 pb-2.5 border-b border-amber-400/15 bg-black/25">
+            <div className="flex-1 min-w-0 grid grid-cols-3 gap-1">
               <button
                 onClick={() => setTab('collections')}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wide flex items-center justify-center gap-1 transition-all truncate ${
                   tab === 'collections'
                     ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <User size={12} />
-                EXPLORER PROFILE
+                <Compass size={11} className="flex-shrink-0" />
+                <span className="truncate">Themes</span>
               </button>
               <button
                 onClick={() => setTab('calendar')}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wide flex items-center justify-center gap-1 transition-all truncate ${
                   tab === 'calendar'
                     ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Calendar size={12} />
-                7-DAY CALENDAR
+                <Calendar size={11} className="flex-shrink-0" />
+                <span className="truncate">7-Day</span>
               </button>
               <button
                 onClick={() => setTab('spin')}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wide flex items-center justify-center gap-1 transition-all truncate ${
                   tab === 'spin'
                     ? 'bg-amber-400/15 border border-amber-400 text-amber-300'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Disc size={12} />
-                SUN SPIN
+                <Disc size={11} className="flex-shrink-0" />
+                <span className="truncate">Spin</span>
               </button>
             </div>
             <button
               onClick={onClose}
               aria-label="Close modal"
-              className="w-8 h-8 rounded-full border border-amber-400/35 bg-white/5 flex items-center justify-center text-amber-300 hover:bg-amber-400/15 flex-shrink-0 ml-2"
+              className="w-8 h-8 rounded-full border border-amber-400/35 bg-white/5 flex items-center justify-center text-amber-300 hover:bg-amber-400/15 flex-shrink-0"
             >
               <X size={15} />
             </button>
@@ -247,7 +256,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                       TEMPLE COLLECTIONS
                     </h2>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300/80 mt-1">
-                      UNLOCK COSMIC THEMES AND GLISTENING BLOCK SKINS WITH YOUR EARNED STARS.
+                      UNLOCK THEMES AND BLOCK SKINS WITH STARS.
                     </p>
                   </div>
                   <div className="px-3 py-1.5 rounded-full border border-amber-400/50 bg-amber-500/10 flex items-center gap-1.5 flex-shrink-0">
@@ -282,7 +291,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                 {/* COSMIC THEMES */}
                 <div className="space-y-2.5">
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
-                    COSMIC THEMES
+                    BOARD THEMES
                   </p>
                   {COLLECTION_THEMES.map((item) => {
                     const unlocked = isUnlocked(item.id);
@@ -461,7 +470,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                             : 'aztlan-card opacity-75'
                         }`}
                       >
-                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap">
                           DAY {item.day}
                         </span>
                         <div className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center">
