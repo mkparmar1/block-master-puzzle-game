@@ -59,15 +59,17 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
     <div
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
       style={{
-        background: 'rgba(15, 7, 29, 0.96)',
-        border: '1.5px solid rgba(229, 184, 66, 0.25)',
+        background:
+          'radial-gradient(ellipse at 50% 0%, rgba(245,196,67,0.12) 0%, transparent 62%), linear-gradient(180deg, rgba(22,10,44,0.98) 0%, rgba(12,5,24,0.99) 100%)',
+        border: '2px solid rgba(245, 196, 67, 0.36)',
         borderRadius: '1.5rem',
         padding: '8px',
         boxShadow: `
-          0 0 0 1px rgba(229,184,66,0.08),
-          0 20px 60px rgba(0,0,0,0.68),
-          inset 0 1px 0 rgba(255,255,255,0.06),
-          0 0 36px rgba(139,92,246,0.12)
+          0 0 0 2px rgba(245,196,67,0.12),
+          0 22px 60px rgba(0,0,0,0.72),
+          inset 0 2px 6px rgba(255,255,255,0.08),
+          inset 0 -6px 18px rgba(0,0,0,0.65),
+          0 0 38px rgba(139,92,246,0.16)
         `,
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
@@ -75,14 +77,6 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
         gap: '4px',
       }}
     >
-      {/* Grid inner ambient glow */}
-      <div
-        className="absolute inset-0 pointer-events-none rounded-[1.4rem] opacity-25"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(245,196,67,0.14) 0%, transparent 65%)',
-        }}
-      />
-
       {/* Grid cells */}
       {grid.map((row, r) =>
         row.map((cell, c) => {

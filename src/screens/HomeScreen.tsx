@@ -23,6 +23,7 @@ import { AztlanBackdrop } from '../components/AztlanBackdrop';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
 
 interface HomeScreenProps {
+  onContinue?: () => void;
   onQuickPlay?: () => void;
   onStart: () => void;
   onLeaderboard: () => void;
@@ -35,6 +36,7 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  onContinue,
   onQuickPlay,
   onStart,
   onSettings,
@@ -43,7 +45,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onJourney,
   bannerPaddingPx = 0,
 }) => {
-  const { highScore } = useGameStore();
+  const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
+  // A classic or custom run left mid-game is kept on the board and can be resumed
+  const canContinue =
+    Boolean(onContinue) &&
+    !isGameOver &&
+    !isDailyChallenge &&
+    !journeyLevel &&
+    grid.some((row) => row.some((cell) => cell !== null));
   const { xp, level, stars } = usePlayerStore();
   const [explorerTab, setExplorerTab] = useState<ExplorerTab | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
@@ -152,6 +161,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </button>
 
+          {canContinue && (
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={onContinue}
+              id="home-continue-btn"
+              className="aztlan-btn-emerald w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2.5 mb-2.5 sm:mb-3"
+            >
+              <Play size={18} fill="#06281E" />
+              CONTINUE · {score.toLocaleString()}
+            </motion.button>
+          )}
+
           {/* Primary Hero 1: 1-Tap Classic Play */}
           <motion.button
             whileHover={{ scale: 1.02 }}
@@ -161,7 +183,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="aztlan-btn-red w-full py-3.5 sm:py-4.5 px-6 rounded-full font-black text-base sm:text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-2.5 sm:mb-3 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
           >
             <Play size={20} fill="white" />
-            CLASSIC PLAY
+            {canContinue ? 'NEW GAME' : 'CLASSIC PLAY'}
           </motion.button>
 
           {/* Primary Hero 2: Adventure Mode */}

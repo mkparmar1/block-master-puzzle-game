@@ -12,10 +12,12 @@ import { DraggableBlock } from '../components/DraggableBlock';
 import { AchievementToast } from '../components/AchievementToast';
 import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, HammerSmash } from '../components/ParticleEffect';
 import { useThemeStore } from '../store/useThemeStore';
-import { canPlaceBlock } from '../game/gridLogic';
+import { canPlaceBlock, isTrueDeadlock } from '../game/gridLogic';
+import { useBackHandler } from '../lib/backHandlers';
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { CrownVector, MagicSunburstRays, StarCoinVector, TrophyVector } from '../components/GameVectors';
 import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Trophy, Pause, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
@@ -168,7 +170,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     totalLinesCleared,
     blocksPlaced,
     grantFreeRefreshTray,
-    recordCurrentRun
+    recordCurrentRun,
+    rotateTrayBlock,
   } = useGameStore();
 
   const { currentTheme } = useThemeStore();
@@ -196,8 +199,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Local block state to support rotation
-  const [localBlocks, setLocalBlocks] = useState<BlockTemplate[]>([]);
-  useEffect(() => { setLocalBlocks(availableBlocks); }, [availableBlocks]);
+  // Rotation lives in the store, so a rotated piece stays rotated after another piece is placed
+  const localBlocks = availableBlocks;
 
   // Hint system — show after 18s of no moves
   const [hintCell, setHintCell] = useState<{ row: number; col: number } | null>(null);
@@ -243,14 +246,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     setTimeout(() => setHintCell(null), 5000);
   }, [grid, localBlocks]);
 
+  // The ad offer is only for a real dead end: no free refresh left and no rotation that fits
+  const isOutOfMoves = noMovesLeft && !isGameOver && refreshCharges <= 0 && isTrueDeadlock(grid, availableBlocks);
+
   useEffect(() => {
-    if (noMovesLeft && !isGameOver && adsState?.canShowRewarded && !rewardedPromptDismissed) {
+    if (isOutOfMoves && adsState?.canShowRewarded && !rewardedPromptDismissed) {
       setShowRewardedModal(true);
     } else if (!noMovesLeft) {
       setShowRewardedModal(false);
       setRewardedPromptDismissed(false);
     }
-  }, [noMovesLeft, isGameOver, adsState?.canShowRewarded, rewardedPromptDismissed]);
+  }, [isOutOfMoves, noMovesLeft, adsState?.canShowRewarded, rewardedPromptDismissed]);
 
   const handleRewardedHint = useCallback(async () => {
     if (isLoadingHintAd) return;
@@ -320,13 +326,31 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
   // Master Clock for Time Attack
   useEffect(() => {
-    if (isDailyChallenge && !isGameOver && timeLeft !== null && timeLeft > 0) {
+    if (isDailyChallenge && !isGameOver && !isPaused && timeLeft !== null && timeLeft > 0) {
       const clock = setInterval(() => {
         decrementTime();
       }, 1000);
       return () => clearInterval(clock);
     }
-  }, [isDailyChallenge, isGameOver, timeLeft, decrementTime]);
+  }, [isDailyChallenge, isGameOver, isPaused, timeLeft, decrementTime]);
+
+  // Leaving the app (home button, call, notification) pauses the run
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden' && !isGameOver) setIsPaused(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [isGameOver]);
+
+  // Android Back: open the pause menu, or close it when it is open
+  useBackHandler(!isGameOver, () => setIsPaused((p) => !p));
+
+  // Classic and custom runs stay on the board for Continue; Adventure and Daily runs end on leave
+  const leaveToHome = () => {
+    if (journeyLevel || isDailyChallenge) recordCurrentRun();
+    onHome();
+  };
 
   useEffect(() => {
     const updateSize = () => {
@@ -504,10 +528,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     }
   }, [isHammerActive, grid, cellSize, consumeItem, vibrate]);
 
-  const handleRotate = useCallback((blockId: string, rotated: BlockTemplate) => {
-    setLocalBlocks(prev => prev.map(b => b.id === blockId ? rotated : b));
+  const handleRotate = useCallback((blockId: string) => {
+    rotateTrayBlock(blockId);
     vibrate(20);
-  }, [vibrate]);
+  }, [rotateTrayBlock, vibrate]);
 
   const handleRefresh = () => {
     if (refreshBlocks()) { playRefresh(); vibrate(100); resetIdleTimer(); }
@@ -563,21 +587,27 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             exit={{ opacity: 0, scale: 1.2 }}
             transition={{ type: 'spring', damping: 15, stiffness: 300 }}
             onClick={() => setNewRankCelebration(null)}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm cursor-pointer"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/70 backdrop-blur-sm cursor-pointer"
           >
-            <div className="aztlan-card-gold rounded-[3rem] p-8 text-center">
+            <div className="aztlan-card-gold rounded-[3rem] p-8 text-center relative overflow-hidden">
+              <div className="absolute inset-0 flex items-center justify-center opacity-85 pointer-events-none">
+                <MagicSunburstRays size={260} />
+              </div>
               <motion.div
-                animate={{ rotate: [0, -10, 10, -10, 10, 0], scale: [0.9, 1.1, 1] }}
-                transition={{ duration: 1, repeat: 3, ease: 'easeInOut' }}
-                className="text-7xl mb-4"
+                animate={{ rotate: [0, -8, 8, -6, 6, 0], scale: [0.95, 1.12, 1] }}
+                transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                className="relative z-10 flex justify-center mb-3"
               >
-                🎉
+                <CrownVector size={72} />
               </motion.div>
-              <h2 className="text-sm font-black text-amber-400 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
-              <p className="text-3xl font-black text-white tracking-tighter mb-4">
+              <h2 className="relative z-10 text-sm font-black text-amber-400 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
+              <p className="relative z-10 text-3xl font-black text-white tracking-tighter mb-3">
                 {newRankCelebration}
               </p>
-              <div className="h-1 w-24 mx-auto bg-amber-400 rounded-full" />
+              <div className="relative z-10 h-1 w-24 mx-auto bg-amber-400 rounded-full mb-2" />
+              <p className="relative z-10 text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+                Tap anywhere to continue
+              </p>
             </div>
           </motion.div>
         )}
@@ -586,7 +616,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       {/* Top HUD matching Play Store screenshots: Home | Best | Score | Red Pause */}
       <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
         <div className="w-full flex items-center justify-between gap-2">
-          <TempleIconBtn onClick={() => { recordCurrentRun(); onHome(); }} ariaLabel="Home">
+          <TempleIconBtn onClick={leaveToHome} ariaLabel="Home">
             <Home size={18} className="text-amber-300" />
           </TempleIconBtn>
 
@@ -694,7 +724,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           )}
 
           {/* Prominent animated Watch Ad floating CTA if user dismissed modal while stuck */}
-          {noMovesLeft && !isGameOver && adsState?.canShowRewarded && !showRewardedModal && (
+          {isOutOfMoves && adsState?.canShowRewarded && !showRewardedModal && (
             <motion.button
               key="rewarded-hint-btn"
               initial={{ opacity: 0, scale: 0.9 }}
@@ -871,8 +901,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               <button
                 onClick={() => {
                   setIsPaused(false);
-                  recordCurrentRun();
-                  onHome();
+                  leaveToHome();
                 }}
                 className="w-full py-3 rounded-full border border-white/15 bg-white/5 font-black text-xs uppercase tracking-wider text-slate-300 flex items-center justify-center gap-2"
               >
@@ -895,23 +924,26 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div
               initial={{ scale: 0.8, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              className="aztlan-card-gold w-full max-w-sm rounded-[2.5rem] p-8 text-center"
+              className="aztlan-card-gold w-full max-w-sm rounded-[2.5rem] p-8 text-center relative overflow-hidden"
             >
-              <motion.div 
-                animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.2, 1] }} 
+              <div className="absolute -top-12 left-1/2 -translate-x-1/2 opacity-85 pointer-events-none">
+                <MagicSunburstRays size={260} />
+              </div>
+              <motion.div
+                animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.12, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
-                className="text-6xl mb-4"
+                className="relative z-10 flex justify-center mb-3"
               >
-                🏆
+                <TrophyVector size={72} />
               </motion.div>
-              <h2 className="text-4xl font-black text-amber-300 mb-2 tracking-tighter">STAGE CLEAR!</h2>
-              <p className="font-bold mb-8 uppercase tracking-widest text-xs text-slate-300">Level {journeyLevel.id} Complete</p>
+              <h2 className="relative z-10 text-4xl font-black text-amber-300 mb-2 tracking-tighter">STAGE CLEAR!</h2>
+              <p className="relative z-10 font-bold mb-6 uppercase tracking-widest text-xs text-slate-300">Level {journeyLevel.id} Complete</p>
 
-              <div className="aztlan-card rounded-3xl p-4 mb-8">
+              <div className="relative z-10 aztlan-card rounded-3xl p-4 mb-6">
                  <div className="flex flex-col items-center gap-1">
-                  <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Stage Cleared!</p>
+                  <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Stage Reward</p>
                   <div className="flex items-center gap-2 mb-4">
-                    <Star size={20} fill="#FFD740" className="text-amber-400" />
+                    <StarCoinVector size={24} />
                     <p className="text-2xl font-black text-white">+10 Stars</p>
                   </div>
                   <div className="w-full h-2 rounded-full overflow-hidden bg-black/50">

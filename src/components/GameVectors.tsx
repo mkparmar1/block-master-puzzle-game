@@ -1,0 +1,78 @@
+import React from 'react';
+import { motion } from 'motion/react';
+
+interface VectorProps {
+  size?: number;
+  className?: string;
+}
+
+/** 3D Gleaming Gold Trophy Vector */
+export const TrophyVector: React.FC<VectorProps> = ({ size = 48, className }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className}>
+    <defs>
+      <linearGradient id="tvGold" x1="16" y1="8" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FEF08A" />
+        <stop offset="45%" stopColor="#FACC15" />
+        <stop offset="100%" stopColor="#B45309" />
+      </linearGradient>
+    </defs>
+    <path d="M18 12H46V27C46 35 39.8 41 32 41C24.2 41 18 35 18 27V12Z" fill="url(#tvGold)" stroke="#78350F" strokeWidth="2.5" />
+    <path d="M18 16H10C10 25 14 29 18 29" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M46 16H54C54 25 50 29 46 29" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+    <rect x="28" y="41" width="8" height="8" fill="#D97706" stroke="#78350F" strokeWidth="2" />
+    <rect x="20" y="49" width="24" height="7" rx="3" fill="#B45309" stroke="#78350F" strokeWidth="2.2" />
+    <path d="M32 18L34.4 23L40 23.8L36 27.6L37 33L32 30.4L27 33L28 27.6L24 23.8L29.6 23L32 18Z" fill="#FFFBEB" opacity="0.9" />
+  </svg>
+);
+
+/** 3D Royal Jewel Crown Vector */
+export const CrownVector: React.FC<VectorProps> = ({ size = 48, className }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className}>
+    <defs>
+      <linearGradient id="cvGold" x1="10" y1="14" x2="54" y2="50" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FEF08A" />
+        <stop offset="50%" stopColor="#F59E0B" />
+        <stop offset="100%" stopColor="#92400E" />
+      </linearGradient>
+    </defs>
+    <path d="M9 44L13 20L24.5 30L32 13L39.5 30L51 20L55 44H9Z" fill="url(#cvGold)" stroke="#78350F" strokeWidth="2.5" strokeLinejoin="round" />
+    <rect x="11" y="44" width="42" height="8" rx="3" fill="#D97706" stroke="#78350F" strokeWidth="2.2" />
+    <circle cx="32" cy="13" r="3.5" fill="#EF4444" stroke="#7F1D1D" strokeWidth="1.5" />
+    <circle cx="13" cy="20" r="3" fill="#38BDF8" stroke="#0C4A6E" strokeWidth="1.5" />
+    <circle cx="51" cy="20" r="3" fill="#38BDF8" stroke="#0C4A6E" strokeWidth="1.5" />
+    <circle cx="32" cy="34" r="3.5" fill="#10B981" stroke="#064E3B" strokeWidth="1.5" />
+  </svg>
+);
+
+/** 3D Star Coin Vector */
+export const StarCoinVector: React.FC<VectorProps> = ({ size = 24, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className}>
+    <circle cx="16" cy="16" r="13.5" fill="#F59E0B" stroke="#78350F" strokeWidth="2" />
+    <circle cx="16" cy="15" r="10.2" fill="#FDE047" />
+    <path d="M16 9L17.8 13L22 13.5L18.9 16.4L19.7 20.6L16 18.5L12.3 20.6L13.1 16.4L10 13.5L14.2 13L16 9Z" fill="#FFFBEB" />
+  </svg>
+);
+
+/** Rotating Magic Sunburst Rays behind Victory / Rank Up Modals */
+export const MagicSunburstRays: React.FC<{ size?: number; color?: string }> = ({
+  size = 240,
+  color = 'rgba(250, 204, 21, 0.22)',
+}) => (
+  <motion.div
+    animate={{ rotate: 360 }}
+    transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+    className="pointer-events-none select-none flex items-center justify-center"
+    style={{ width: size, height: size }}
+  >
+    <svg viewBox="0 0 200 200" className="w-full h-full">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <polygon
+          key={i}
+          points="100,100 90,4 110,4"
+          fill={color}
+          transform={`rotate(${i * 30} 100 100)`}
+        />
+      ))}
+    </svg>
+  </motion.div>
+);

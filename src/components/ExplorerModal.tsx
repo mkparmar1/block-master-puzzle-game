@@ -10,6 +10,7 @@ import confetti from 'canvas-confetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
+import { useBackHandler } from '../lib/backHandlers';
 
 export type ExplorerTab = 'collections' | 'calendar' | 'spin';
 
@@ -95,6 +96,8 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
       setSpinMessage(null);
     }
   }, [isOpen, initialTab]);
+
+  useBackHandler(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;

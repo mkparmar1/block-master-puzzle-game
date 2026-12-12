@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Hammer, Zap, ShoppingBag, Star } from 'lucide-react';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useBackHandler } from '../lib/backHandlers';
 import { cn } from '../lib/utils';
 
 interface StarShopProps {
@@ -56,6 +57,7 @@ const ShopItem: React.FC<{
 
 export const StarShop: React.FC<StarShopProps> = ({ isOpen, onClose }) => {
   const { stars, inventory, purchaseItem } = usePlayerStore();
+  useBackHandler(isOpen, onClose);
 
   return (
     <AnimatePresence>

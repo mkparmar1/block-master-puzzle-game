@@ -14,7 +14,7 @@ import {
   isGameOver,
   isTrueDeadlock
 } from '../game/gridLogic';
-import { BlockTemplate, getRandomBlocks, Difficulty } from '../game/blockShapes';
+import { BlockTemplate, getRandomBlocks, Difficulty, rotateBlock } from '../game/blockShapes';
 import { Achievement, checkAchievements } from '../lib/achievements';
 import { getTodayChallengeId } from '../lib/dailySeed';
 import { CampaignLevel } from '../lib/campaignLevels';
@@ -100,6 +100,7 @@ interface GameState {
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
   recordCurrentRun: () => void;
+  rotateTrayBlock: (blockId: string) => void;
 }
 
 function dealPlayableBlocks(grid: Grid, difficulty: Difficulty, count: number = 3): BlockTemplate[] {
@@ -166,6 +167,8 @@ export const useGameStore = create<GameState>()(
       hasUsedAdContinue: false,
 
       startGame: (size, difficulty, isDaily = false) => {
+        // A run left unfinished on Home is kept in the leaderboard before it is replaced
+        get().recordCurrentRun();
         set({
           grid: createEmptyGrid(size),
           gridSize: size,
@@ -420,6 +423,10 @@ export const useGameStore = create<GameState>()(
           boardClears: 0,
           newAchievements: [],
           hasUsedAdContinue: false,
+          noMovesLeft: false,
+          isStageCleared: false,
+          lastClearedLines: 0,
+          timeLeft: state.isDailyChallenge ? 120 : null,
         });
       },
 
@@ -565,6 +572,13 @@ export const useGameStore = create<GameState>()(
           isGameOver: false,
           usedRefresh: true,
         });
+      },
+
+      rotateTrayBlock: (blockId) => {
+        const state = get();
+        if (state.isGameOver) return;
+        const availableBlocks = state.availableBlocks.map((b) => (b.id === blockId ? rotateBlock(b) : b));
+        set({ availableBlocks, noMovesLeft: isGameOver(state.grid, availableBlocks) });
       },
 
       recordCurrentRun: () => {

@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { useBackHandler } from '../lib/backHandlers';
 import { motion, AnimatePresence } from 'motion/react';
 import { Play, Sparkles, Video, X } from 'lucide-react';
 
@@ -26,6 +27,7 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
   onWatchAd,
   onDismiss,
 }) => {
+  useBackHandler(isOpen, onDismiss);
   return (
     <AnimatePresence>
       {isOpen && (

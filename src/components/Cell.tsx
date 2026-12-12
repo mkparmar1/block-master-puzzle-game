@@ -36,37 +36,33 @@ const getIconForColor = (color: string | null) => {
   return null;
 };
 
-/** Aztec Bevel Standard — glossy crystal block with ancient gold bevel border */
+/** Aztec Bevel Standard — multi-facet 3D gem/bevel tile with gold trim */
 const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ color, isGoldPlated = false }) => (
   <div
     className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
     style={{
       background: isGoldPlated
-        ? `linear-gradient(145deg, #FEF08A 0%, ${color} 45%, #B45309 100%)`
-        : `linear-gradient(145deg, ${color}FF 0%, ${color}CC 55%, #1E0B36 125%)`,
-      border: isGoldPlated ? '2px solid #FDE047' : '1.5px solid #F5C443',
+        ? `linear-gradient(150deg, #FEF9C3 0%, #FACC15 35%, ${color} 72%, #92400E 115%)`
+        : `linear-gradient(155deg, ${color}FF 0%, ${color}DD 52%, #19082E 130%)`,
+      border: isGoldPlated ? '2px solid #FEF08A' : '1.5px solid rgba(245, 196, 67, 0.85)',
       boxShadow: [
-        'inset 0 2px 3px rgba(255,255,255,0.55)',
-        'inset 0 -3px 5px rgba(0,0,0,0.55)',
-        `0 2px 6px ${color}55`,
+        'inset 0 2px 3px rgba(255,255,255,0.65)',
+        'inset 0 -4px 6px rgba(0,0,0,0.55)',
+        `0 2px 8px ${color}66`,
       ].join(', '),
     }}
   >
-    {/* Diagonal glass crystal highlight matching Play Store screenshots */}
-    <div
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        background:
-          'linear-gradient(125deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.12) 38%, transparent 42%, rgba(255,255,255,0.08) 70%, transparent 100%)',
-      }}
-    />
-    {/* Subtle inner bevel */}
-    <div
-      className="absolute inset-[3px] rounded-[4px] pointer-events-none"
-      style={{
-        border: '1px solid rgba(255,255,255,0.22)',
-      }}
-    />
+    {/* Top specular facet & beveled 3D polygon highlight */}
+    <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+      <polygon points="2,2 38,2 32,9 8,9" fill="rgba(255,255,255,0.45)" />
+      <polygon points="2,2 8,9 8,31 2,38" fill="rgba(255,255,255,0.18)" />
+      <polygon points="38,2 38,38 32,31 32,9" fill="rgba(0,0,0,0.20)" />
+      <polygon points="2,38 8,31 32,31 38,38" fill="rgba(0,0,0,0.36)" />
+      <rect x="8" y="9" width="24" height="22" rx="3" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+    </svg>
+    <div className="relative z-10 w-[44%] h-[44%] flex items-center justify-center opacity-45">
+      {getIconForColor(color)}
+    </div>
   </div>
 );
 
@@ -214,12 +210,16 @@ export const Cell: React.FC<CellProps> = React.memo(({ color, isGhost, isInvalid
       style={{
         borderRadius: '7px',
         ...((!color && !isGhost) ? {
-          background: 'rgba(26, 12, 46, 0.85)',
-          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(255,255,255,0.04)',
+          background: 'linear-gradient(180deg, rgba(31, 15, 56, 0.88) 0%, rgba(21, 9, 40, 0.94) 100%)',
+          boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(245,196,67,0.07)',
         } : {}),
         ...(isInvalid ? { background: 'rgba(239,68,68,0.18)' } : {}),
       }}
     >
+      {/* Subtle recessed center dot on empty slots for effortless grid alignment */}
+      {!color && !isGhost && (
+        <div className="w-1.5 h-1.5 rounded-full bg-amber-300/10 pointer-events-none" />
+      )}
       {/* Filled cell — render skin */}
       {color && !isGhost && (
         skin === 'aztec_bevel' ? <AztecBevelCell color={color} /> :

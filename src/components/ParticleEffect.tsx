@@ -108,8 +108,8 @@ export const LineClearBurst: React.FC<LineClearBurstProps> = ({
           return (
             <motion.div
               key={p.id}
-              initial={{ x: p.x, y: p.y, scale: 1, opacity: 1 }}
-              animate={{ x: p.x + tx, y: p.y + ty, scale: 0, opacity: 0 }}
+              initial={{ x: p.x, y: p.y, scale: 1.25, opacity: 1, rotate: 0 }}
+              animate={{ x: p.x + tx, y: p.y + ty, scale: 0, opacity: 0, rotate: 180 }}
               exit={{}}
               transition={{ duration: 0.75, ease: 'easeOut' }}
               style={{
@@ -118,6 +118,7 @@ export const LineClearBurst: React.FC<LineClearBurstProps> = ({
                 height: p.size,
                 borderRadius: isCircle ? '50%' : '3px',
                 backgroundColor: p.color,
+                boxShadow: `0 0 10px ${p.color}, 0 0 4px #FFFFFF`,
                 transform: 'translate(-50%, -50%)',
               }}
             />

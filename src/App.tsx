@@ -20,6 +20,7 @@ import { useThemeStore } from './store/useThemeStore';
 import { usePlayerStore } from './store/usePlayerStore';
 import { AnimatePresence, motion } from 'motion/react';
 import { App as CapApp } from '@capacitor/app';
+import { runTopBackHandler } from './lib/backHandlers';
 import {
   UpdateStateSnapshot,
   completeFlexibleUpdate,
@@ -170,6 +171,10 @@ export default function App() {
           if (updateState?.mode === 'required') {
             return;
           }
+          // An open panel (modal, pause menu) closes first
+          if (runTopBackHandler()) {
+            return;
+          }
           if (isGameOver) {
             resetGame();
             setCurrentScreen('home');
@@ -229,6 +234,7 @@ export default function App() {
         {!isSplashVisible && currentScreen === 'home' && (
           <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
             <HomeScreen
+              onContinue={() => setCurrentScreen('game')}
               onQuickPlay={() => {
                 useGameStore.getState().startGame(8, 'medium');
                 setCurrentScreen('game');
