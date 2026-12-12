@@ -9,6 +9,7 @@ import { ChevronLeft, Clock, Play, Star, Award, Trophy } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { getTodayChallengeId } from '../lib/dailySeed';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { IconFlame3D } from '../assets/GameIconsPack';
 
 interface DailyChallengeScreenProps {
   onBack: () => void;
@@ -130,7 +131,8 @@ export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({ onBa
                 <p className="text-[9px] font-black italic uppercase tracking-widest text-amber-300/80">
                   SACRED STREAK
                 </p>
-                <p className="text-sm font-black text-amber-200 mt-0.5">
+                <p className="text-sm font-black text-amber-200 mt-0.5 flex items-center gap-1.5">
+                  <IconFlame3D size={16} />
                   {dailyStreak} DAYS STREAK
                 </p>
               </div>

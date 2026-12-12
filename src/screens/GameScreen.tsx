@@ -19,8 +19,8 @@ import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
 import { ComboWordArtBanner } from '../assets/GameVfxPack';
-import { IconHome3D, IconPause3D, IconRestart3D, IconUndo3D } from '../assets/GameIconsPack';
-import { Star, Home, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Play } from 'lucide-react';
+import { IconBolt3D, IconHintBulb3D, IconHome3D, IconPause3D, IconRestart3D, IconSound3D, IconUndo3D } from '../assets/GameIconsPack';
+import { Star, Home, RefreshCw, RotateCcw, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
 import {
@@ -710,7 +710,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           {noMovesLeft && !isGameOver && (
             <motion.div key="no-moves" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
               className="absolute top-0 z-20 bg-amber-500 text-[#1A0B2E] px-4 py-1.5 rounded-full font-black text-xs shadow-lg flex items-center gap-1.5">
-              <Zap size={14} fill="currentColor" />
+              <IconBolt3D size={14} />
               Stuck? Tap piece to rotate or Refresh!
             </motion.div>
           )}
@@ -720,7 +720,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.button key="hint-btn" initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0 }}
               onClick={handleShowHint}
               className="aztlan-btn-gold absolute top-0 left-4 z-20 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-black text-xs shadow-lg">
-              <Lightbulb size={13} fill="currentColor" />
+              <IconHintBulb3D size={15} />
               Hint
             </motion.button>
           )}
@@ -778,7 +778,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           className="absolute -top-4 right-3 z-20 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] font-black text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200 disabled:opacity-45"
         >
           <RefreshCw size={12} />
-          <Zap size={12} fill="#1A0B2E" />
+          <IconBolt3D size={13} />
           <span>{refreshCharges > 0 ? refreshCharges : adsState?.canShowRewarded ? 'AD' : 0}</span>
         </button>
 
@@ -855,7 +855,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-sky-300"
             aria-label="Toggle Sound"
           >
-            {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} className="text-slate-400" />}
+            <IconSound3D size={19} muted={!soundEnabled} />
           </button>
         </div>
       )}
@@ -897,7 +897,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                 onClick={toggleSound}
                 className="w-full py-2.5 rounded-full border border-white/15 bg-white/5 font-bold text-xs uppercase tracking-wider text-sky-300 flex items-center justify-center gap-2"
               >
-                {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} className="text-slate-400" />}
+                <IconSound3D size={16} muted={!soundEnabled} />
                 {soundEnabled ? 'SOUND: ON' : 'SOUND: OFF'}
               </button>
               <button

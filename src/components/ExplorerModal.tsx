@@ -5,7 +5,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Compass, Disc, Star, User, X, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
+import { Calendar, Compass, Star, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
+import { IconCheck3D, IconCloseX3D, IconSpinWheel3D } from '../assets/GameIconsPack';
+import { SpinWheelPointer } from '../assets/GameVfxPack';
 import confetti from 'canvas-confetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
@@ -236,7 +238,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Disc size={11} className="flex-shrink-0" />
+                <IconSpinWheel3D size={13} />
                 <span className="truncate">Spin</span>
               </button>
             </div>
@@ -245,7 +247,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
               aria-label="Close modal"
               className="w-8 h-8 rounded-full border border-amber-400/35 bg-white/5 flex items-center justify-center text-amber-300 hover:bg-amber-400/15 flex-shrink-0"
             >
-              <X size={15} />
+              <IconCloseX3D size={22} />
             </button>
           </div>
 
@@ -476,11 +478,13 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                         <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap">
                           DAY {item.day}
                         </span>
-                        <div className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center overflow-hidden">
                           {isClaimed ? (
-                            <CheckCircle2 size={18} className="text-emerald-400" />
+                            <IconCheck3D size={22} />
+                          ) : item.day === 7 ? (
+                            <img src="/assets/game/chest.jpg" alt="Day 7 Chest" className="w-8 h-8 rounded-full object-cover" />
                           ) : (
-                            <Star size={16} fill="#F5C443" className="text-amber-300" />
+                            <img src="/assets/game/star-coin.jpg" alt="Stars" className="w-6 h-6 rounded-full object-cover" />
                           )}
                         </div>
                         <span className={`text-xs font-black ${isClaimed ? 'text-emerald-400' : 'text-amber-300'}`}>
@@ -513,8 +517,8 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                 {/* Circular Wheel */}
                 <div className="relative w-64 h-64 flex items-center justify-center">
                   {/* Top pointer */}
-                  <div className="absolute -top-2 z-20 w-7 h-7 rounded-lg bg-red-600 border-2 border-amber-300 flex items-center justify-center shadow-lg">
-                    <div className="w-2 h-2 rounded-full bg-white" />
+                  <div className="absolute -top-3 z-20 flex items-center justify-center">
+                    <SpinWheelPointer size={32} />
                   </div>
 
                   <motion.div

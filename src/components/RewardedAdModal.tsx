@@ -6,7 +6,8 @@
 import React from 'react';
 import { useBackHandler } from '../lib/backHandlers';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, Sparkles, Video, X } from 'lucide-react';
+import { Play, Sparkles, Video } from 'lucide-react';
+import { IconCloseX3D, IconVideoAd3D } from '../assets/GameIconsPack';
 
 interface RewardedAdModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
               aria-label="Close reward prompt"
               className="absolute top-4 right-4 w-7 h-7 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-slate-400 hover:text-white disabled:opacity-40"
             >
-              <X size={13} />
+              <IconCloseX3D size={22} />
             </button>
 
             {/* Animated Glowing Video / Spark Badge */}
@@ -91,7 +92,7 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
               className="aztlan-watch-ad-btn w-full py-4.5 px-5 rounded-full font-black text-base tracking-wide uppercase flex items-center justify-center gap-3 mb-3 disabled:opacity-65"
             >
               <span className="w-8 h-8 rounded-full bg-[#06281E]/20 border border-[#06281E]/30 flex items-center justify-center flex-shrink-0">
-                <Play size={16} fill="#06281E" className="ml-0.5" />
+                <IconVideoAd3D size={22} />
               </span>
               <span>{busy ? 'LOADING AD...' : rewardLabel}</span>
             </motion.button>
