@@ -24,9 +24,11 @@ interface GridProps {
   } | null;
   hintCell?: { row: number; col: number } | null;
   onCellClick?: (row: number, col: number) => void;
+  /** Block Sudoku: 3×3 squares are shaded and clear when full */
+  sudokuBoxes?: boolean;
 }
 
-export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCell, onCellClick }) => {
+export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCell, onCellClick, sudokuBoxes = false }) => {
   const size = grid.length;
 
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
@@ -62,6 +64,21 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
         if (!isFilledAfterDrop(r, c)) { colFull = false; break; }
       }
       if (colFull) clearingCols.add(c);
+    }
+    if (sudokuBoxes && size % 3 === 0) {
+      for (let br = 0; br < size; br += 3) {
+        for (let bc = 0; bc < size; bc += 3) {
+          let boxFull = true;
+          for (let r = br; r < br + 3 && boxFull; r++) {
+            for (let c = bc; c < bc + 3; c++) {
+              if (!isFilledAfterDrop(r, c)) { boxFull = false; break; }
+            }
+          }
+          if (boxFull) {
+            for (let r = br; r < br + 3; r++) for (let c = bc; c < bc + 3; c++) blastCells.add(`${r}-${c}`);
+          }
+        }
+      }
     }
   }
 
@@ -131,6 +148,9 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
                 clearPreviewColor={isClearingPreview && ghostBlock ? displayColor(ghostBlock.color) : undefined}
               />
               {isHint && !color && <HintSparkle show={true} />}
+              {sudokuBoxes && !color && (Math.floor(r / 3) + Math.floor(c / 3)) % 2 === 0 && (
+                <div className="absolute inset-0 pointer-events-none rounded-[6px]" style={{ background: 'rgba(245,196,67,0.09)' }} />
+              )}
             </div>
           );
         })

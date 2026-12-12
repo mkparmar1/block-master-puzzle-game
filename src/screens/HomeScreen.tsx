@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Grid3x3 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
 import { AppInfo, getAppInfo } from '../lib/appServices';
@@ -31,6 +31,7 @@ interface HomeScreenProps {
   onJourney: () => void;
   onSettings: () => void;
   onGuide?: () => void;
+  onModes?: () => void;
   bannerPaddingPx?: number;
 }
 
@@ -42,6 +43,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onLeaderboard,
   onDaily,
   onJourney,
+  onModes,
   bannerPaddingPx = 0,
 }) => {
   const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
@@ -197,15 +199,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             ADVENTURE
           </motion.button>
 
-          {/* Subtle Custom Grid Option */}
-          <button
-            type="button"
-            onClick={onStart}
-            className="px-4 py-1.5 rounded-full text-[11px] font-bold text-slate-300/80 hover:text-amber-300 flex items-center gap-1.5 transition-colors"
+          {/* More Modes: Block Sudoku, Custom game, and future modes */}
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={onModes ?? onStart}
+            id="home-modes-btn"
+            className="relative px-5 py-2 rounded-full border border-amber-400/40 bg-white/5 text-[11px] font-black tracking-[0.14em] uppercase text-amber-200 flex items-center gap-2 transition-colors"
           >
-            <SlidersHorizontal size={12} />
-            Custom Grid &amp; Difficulty
-          </button>
+            <Grid3x3 size={13} className="text-amber-300" />
+            More Modes
+            <span className="px-1.5 py-0.5 rounded-full bg-emerald-400 text-[#06281E] text-[8px] font-black tracking-wider">NEW</span>
+          </motion.button>
         </div>
 
         {/* Clean 4-Icon Bottom Bar + Version Footer */}

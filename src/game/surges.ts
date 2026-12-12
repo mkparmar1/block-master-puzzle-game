@@ -15,7 +15,7 @@
  * tray and ghost can draw them.
  */
 
-import { Grid, canPlaceBlock } from './gridLogic';
+import { Grid, canPlaceBlock, fullBoxes } from './gridLogic';
 import { BlockTemplate, Shape } from './blockShapes';
 
 export type SurgeKind = 'gold' | 'bombPiece' | 'tickingBomb' | 'rainbow' | 'chest';
@@ -86,24 +86,25 @@ export function canPlacePiece(
   return canPlaceBlock(grid, block.shape, row, col);
 }
 
-/** Rows and columns that are full right now */
-export function fullLines(grid: Grid): { rows: number[]; cols: number[] } {
+/** Rows and columns (and with `boxes`, 3×3 squares) that are full right now */
+export function fullLines(grid: Grid, boxes = false): { rows: number[]; cols: number[]; boxes: [number, number][] } {
   const size = grid.length;
   const rows: number[] = [];
   const cols: number[] = [];
   for (let r = 0; r < size; r++) if (grid[r].every((c) => c !== null)) rows.push(r);
   for (let c = 0; c < size; c++) if (grid.every((row) => row[c] !== null)) cols.push(c);
-  return { rows, cols };
+  return { rows, cols, boxes: boxes ? fullBoxes(grid) : [] };
 }
 
-/** Special cells sitting in the given rows/columns (each cell once) */
-export function specialsInLines(grid: Grid, rows: number[], cols: number[]): string[] {
+/** Special cells sitting in the given rows/columns/3×3 squares (each cell once) */
+export function specialsInLines(grid: Grid, rows: number[], cols: number[], boxes: [number, number][] = []): string[] {
   const found: string[] = [];
   const size = grid.length;
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
       const cell = grid[r][c];
-      if (isSpecial(cell) && (rows.includes(r) || cols.includes(c))) found.push(cell);
+      const inBox = boxes.some(([br, bc]) => Math.floor(r / 3) === br && Math.floor(c / 3) === bc);
+      if (isSpecial(cell) && (rows.includes(r) || cols.includes(c) || inBox)) found.push(cell);
     }
   }
   return found;

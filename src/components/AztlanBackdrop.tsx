@@ -105,16 +105,16 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
       className={`aztlan-root relative h-full w-full overflow-hidden text-white ${className}`}
       style={{ background: palette.bg, isolation: 'isolate' }}
     >
-      {/* Rich 9:16 Game Environment Artwork + Dark Center Vignette for High Board Contrast */}
+      {/* Rich 9:16 Game Environment Artwork + Gentle Contrast Vignette */}
       <img
         src={bgImage}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-40 z-0 select-none"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85 z-0 select-none"
       />
       <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: 'radial-gradient(circle at 50% 48%, rgba(12,5,24,0.35) 0%, rgba(12,5,24,0.78) 100%)' }}
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ background: 'radial-gradient(circle at 50% 48%, rgba(12,5,24,0.18) 0%, rgba(12,5,24,0.45) 100%)' }}
       />
 
       {/* Subtle Temple Geometric Pattern BG */}

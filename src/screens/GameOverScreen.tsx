@@ -88,12 +88,12 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
     addXP(earned);
     addStats(blocksPlaced, 1); // blocks placed this game, +1 game played
 
-    const mode = isDailyChallenge ? 'daily' : journeyLevel ? 'journey' : 'classic';
+    const mode = isDailyChallenge ? 'daily' : journeyLevel ? 'journey' : useGameStore.getState().gameMode;
     if (isDailyChallenge) {
       completeDailyChallenge();
       void markDailyChallengeCompleted();
       void logProductEvent('level_completed', { level: 1, mode: 'daily' });
-    } else if (mode === 'classic' && isNewBest) {
+    } else if ((mode === 'classic' || mode === 'sudoku') && isNewBest) {
       void logProductEvent('level_completed', {
         level: Math.max(1, totalLinesCleared),
         mode: 'classic',

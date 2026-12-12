@@ -41,6 +41,9 @@ import {
   tickBombs,
 } from '../game/surges';
 
+/** classic: rows and columns clear. sudoku: 9×9 board where 3×3 squares clear too */
+export type GameMode = 'classic' | 'sudoku';
+
 /** Something a Temple Surge did, shown as a banner and logged by the game screen */
 export interface SurgeEvent {
   id: number;
@@ -111,7 +114,8 @@ interface GameState {
   journeyLevel: CampaignLevel | null; // Tracks current campaign stage constraints
   
   // Actions
-  startGame: (size: number, difficulty: Difficulty, isDaily?: boolean) => void;
+  gameMode: GameMode;
+  startGame: (size: number, difficulty: Difficulty, isDaily?: boolean, mode?: GameMode) => void;
   placeBlock: (blockId: string, row: number, col: number, shape?: number[][]) => boolean;
   refreshBlocks: () => boolean;
   undoMove: () => boolean;
@@ -236,7 +240,9 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-      startGame: (size, difficulty, isDaily = false) => {
+      gameMode: 'classic',
+
+      startGame: (size, difficulty, isDaily = false, mode = 'classic') => {
         // A run left unfinished on Home is kept in the leaderboard before it is replaced
         get().recordCurrentRun();
         set({
@@ -266,6 +272,7 @@ export const useGameStore = create<GameState>()(
           timeLeft: isDaily ? 120 : null,
           journeyLevel: null,
           hasUsedAdContinue: false,
+          gameMode: mode,
           nextSurgeAt: get().surgeStep,
           surgeCount: 0,
           surgeEvent: null,
@@ -310,11 +317,12 @@ export const useGameStore = create<GameState>()(
         const placementPoints = blockShape.flat().filter(v => v === 1).length * 10;
         
         // Special cells in lines about to clear pay out
-        const full = fullLines(newGrid);
-        specialsHit = [...specialsHit, ...specialsInLines(newGrid, full.rows, full.cols)];
+        const sudoku = state.gameMode === 'sudoku';
+        const full = fullLines(newGrid, sudoku);
+        specialsHit = [...specialsHit, ...specialsInLines(newGrid, full.rows, full.cols, full.boxes)];
 
-        // Check for cleared lines
-        const lineResult = checkLines(newGrid);
+        // Check for cleared lines (and 3×3 squares in Block Sudoku)
+        const lineResult = checkLines(newGrid, sudoku);
         let clearedGrid = lineResult.newGrid;
         const clearedLines = lineResult.clearedLines + powerLines;
         const newTotalLinesCleared = state.totalLinesCleared + clearedLines;
@@ -645,7 +653,7 @@ export const useGameStore = create<GameState>()(
 
         // Check for lines cleared after deletion (though usually only 1 cell changes, 
         // it might complete multiple lines if that was the last cell needed).
-        const { newGrid: clearedGrid, clearedLines } = checkLines(newGrid);
+        const { newGrid: clearedGrid, clearedLines } = checkLines(newGrid, state.gameMode === 'sudoku');
         
         let newScore = state.score;
         let newTotalLines = state.totalLinesCleared;
@@ -780,6 +788,7 @@ export const useGameStore = create<GameState>()(
         maxCombo: state.maxCombo,
         isStageCleared: state.isStageCleared,
         journeyLevel: state.journeyLevel,
+        gameMode: state.gameMode,
         nextSurgeAt: state.nextSurgeAt,
         surgeCount: state.surgeCount,
       }),

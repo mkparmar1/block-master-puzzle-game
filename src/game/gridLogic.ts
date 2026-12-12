@@ -59,11 +59,32 @@ export const placeBlock = (
   return newGrid;
 };
 
-export const checkLines = (grid: Grid): { newGrid: Grid; clearedLines: number } => {
+/** Full 3×3 squares (Block Sudoku), as [boxRow, boxCol] in square units */
+export const fullBoxes = (grid: Grid): [number, number][] => {
+  const size = grid.length;
+  if (size % 3 !== 0) return [];
+  const boxes: [number, number][] = [];
+  for (let br = 0; br < size / 3; br++) {
+    for (let bc = 0; bc < size / 3; bc++) {
+      let full = true;
+      for (let r = br * 3; r < br * 3 + 3 && full; r++) {
+        for (let c = bc * 3; c < bc * 3 + 3; c++) {
+          if (grid[r][c] === null) { full = false; break; }
+        }
+      }
+      if (full) boxes.push([br, bc]);
+    }
+  }
+  return boxes;
+};
+
+/** Clears full rows and columns, and with `boxes` (Block Sudoku) full 3×3 squares too */
+export const checkLines = (grid: Grid, boxes = false): { newGrid: Grid; clearedLines: number } => {
   const size = grid.length;
   const newGrid = grid.map((r) => [...r]);
   const rowsToClear: number[] = [];
   const colsToClear: number[] = [];
+  const boxesToClear = boxes ? fullBoxes(grid) : [];
 
   // Check rows
   for (let r = 0; r < size; r++) {
@@ -100,9 +121,18 @@ export const checkLines = (grid: Grid): { newGrid: Grid; clearedLines: number } 
     }
   });
 
+  // Clear 3×3 squares
+  boxesToClear.forEach(([br, bc]) => {
+    for (let r = br * 3; r < br * 3 + 3; r++) {
+      for (let c = bc * 3; c < bc * 3 + 3; c++) {
+        newGrid[r][c] = null;
+      }
+    }
+  });
+
   return {
     newGrid,
-    clearedLines: rowsToClear.length + colsToClear.length,
+    clearedLines: rowsToClear.length + colsToClear.length + boxesToClear.length,
   };
 };
 

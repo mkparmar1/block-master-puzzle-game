@@ -176,6 +176,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     grantFreeRefreshTray,
     recordCurrentRun,
     rotateTrayBlock,
+    gameMode,
     surgesEnabled,
     surgeStep,
     nextSurgeAt,
@@ -827,7 +828,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           transition={{ duration: 0.28 }}
           className={cn("w-full max-w-[min(88vw,48dvh)] sm:max-w-[min(28rem,56dvh)]", isHammerActive && "cursor-crosshair")}
         >
-          <Grid grid={grid} ghostBlock={ghostBlock} hintCell={hintCell} onCellClick={handleGridClick} />
+          <Grid grid={grid} ghostBlock={ghostBlock} hintCell={hintCell} onCellClick={handleGridClick} sudokuBoxes={gameMode === 'sudoku'} />
         </motion.div>
       </div>
 

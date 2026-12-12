@@ -14,6 +14,7 @@ import { DailyChallengeScreen } from './screens/DailyChallengeScreen';
 import { TutorialScreen } from './screens/TutorialScreen';
 import { QuestsScreen } from './screens/QuestsScreen';
 import { JourneyScreen } from './screens/JourneyScreen';
+import { ModesScreen } from './screens/ModesScreen';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
 import { useThemeStore } from './store/useThemeStore';
@@ -34,7 +35,7 @@ import {
   startFlexibleUpdate,
 } from './lib/appServices';
 
-type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey';
+type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
@@ -240,6 +241,7 @@ export default function App() {
                 setCurrentScreen('game');
               }}
               onStart={handleGoToSelection}
+              onModes={() => setCurrentScreen('modes')}
               onSettings={handleSettings}
               onLeaderboard={handleLeaderboard}
               onDaily={handleDaily}
@@ -252,7 +254,20 @@ export default function App() {
         )}
         {!isSplashVisible && currentScreen === 'level-selection' && (
           <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
-            <LevelSelectionScreen onBack={handleHome} onStart={handleStartGame} bannerPaddingPx={bannerHeightDp} />
+            <LevelSelectionScreen onBack={() => setCurrentScreen('modes')} onStart={handleStartGame} bannerPaddingPx={bannerHeightDp} />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'modes' && (
+          <motion.div key="modes" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+            <ModesScreen
+              onBack={handleHome}
+              onBlockSudoku={() => {
+                useGameStore.getState().startGame(9, 'medium', false, 'sudoku');
+                setCurrentScreen('game');
+              }}
+              onCustom={handleGoToSelection}
+              bannerPaddingPx={bannerHeightDp}
+            />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'game' && (
