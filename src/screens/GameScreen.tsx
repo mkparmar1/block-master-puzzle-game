@@ -21,7 +21,7 @@ import { MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
 import { ComboWordArtBanner } from '../assets/GameVfxPack';
 import { IconBolt3D, IconHintBulb3D, IconHome3D, IconPause3D, IconRestart3D, IconSound3D, IconUndo3D } from '../assets/GameIconsPack';
 import { Star, Home, RefreshCw, RotateCcw, Play } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { BlockTemplate } from '../game/blockShapes';
 import {
   AdsStateSnapshot,

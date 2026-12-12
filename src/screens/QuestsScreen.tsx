@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, Target, CheckCircle, Lock, Star, Zap } from 'lucide-react';
 import { usePlayerStore } from '../store/usePlayerStore';
-import confetti from 'canvas-confetti';
+import { safeConfetti as confetti } from '../lib/safeConfetti';
 
 const getResetTime = () => {
   const now = new Date();

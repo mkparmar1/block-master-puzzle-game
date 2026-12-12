@@ -8,7 +8,7 @@ import { motion } from 'motion/react';
 import { RotateCcw, Home, Share2, Star, Zap, Target, LayoutGrid, Play, ShieldOff } from 'lucide-react';
 import { MagicSunburstRays } from '../components/GameVectors';
 import { useGameStore } from '../store/useGameStore';
-import confetti from 'canvas-confetti';
+import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePlayerStore, getRankForXP, getNextRank, xpForScore } from '../store/usePlayerStore';
 import { shareScore } from '../lib/shareCard';

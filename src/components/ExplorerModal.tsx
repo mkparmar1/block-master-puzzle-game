@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, Compass, Star, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
 import { IconCheck3D, IconCloseX3D, IconSpinWheel3D } from '../assets/GameIconsPack';
 import { SpinWheelPointer } from '../assets/GameVfxPack';
-import confetti from 'canvas-confetti';
+import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
