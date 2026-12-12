@@ -17,7 +17,10 @@ export type ProductEventName =
   | 'notification_shown'
   | 'notification_open'
   | 'house_ad_shown'
-  | 'house_ad_click';
+  | 'house_ad_click'
+  | 'surge_reached'
+  | 'bomb_defused'
+  | 'bomb_exploded';
 
 export const DEFAULT_CONSENT_STATUS: ConsentStatusSnapshot = {
   canRequestAds: true,
@@ -147,6 +150,10 @@ export interface RemoteSwitchesState {
   update_recommended_version_code: number;
 
   analytics_enabled: boolean;
+
+  surges_enabled: boolean;
+  surges_step: number;
+  surges_bomb_moves: number;
 }
 
 export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
@@ -197,6 +204,10 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
   update_recommended_version_code: 0,
 
   analytics_enabled: true,
+
+  surges_enabled: true,
+  surges_step: 1000,
+  surges_bomb_moves: 8,
 };
 
 interface AppServicesPlugin {

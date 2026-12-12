@@ -14,6 +14,7 @@ import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, H
 import { useThemeStore } from '../store/useThemeStore';
 import { canPlaceBlock, isTrueDeadlock } from '../game/gridLogic';
 import { useBackHandler } from '../lib/backHandlers';
+import { SURGE_INFO, SURGE_SEQUENCE } from '../game/surges';
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
@@ -26,6 +27,7 @@ import { BlockTemplate } from '../game/blockShapes';
 import {
   AdsStateSnapshot,
   getAdsState,
+  getRemoteSwitches,
   logProductEvent,
   notifyLevelCompleted,
   onAdsStateUpdated,
@@ -174,7 +176,37 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     grantFreeRefreshTray,
     recordCurrentRun,
     rotateTrayBlock,
+    surgesEnabled,
+    surgeStep,
+    nextSurgeAt,
+    surgeCount,
+    surgeEvent,
+    setSurgeConfig,
   } = useGameStore();
+
+  // Temple Surges: spacing, bomb countdown and on/off come from Remote Config
+  useEffect(() => {
+    void getRemoteSwitches().then((sw) =>
+      setSurgeConfig({ enabled: sw.surges_enabled, step: sw.surges_step, bombMoves: sw.surges_bomb_moves })
+    );
+  }, [setSurgeConfig]);
+
+  const surgesActive = surgesEnabled && !journeyLevel && !isDailyChallenge;
+  const nextSurge = SURGE_INFO[SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length]];
+  const surgeProgressPct = Math.max(0, Math.min(100, Math.round(((score - (nextSurgeAt - surgeStep)) / surgeStep) * 100)));
+
+  // Banner for the latest surprise (and analytics for it)
+  const [surgeBanner, setSurgeBanner] = useState<typeof surgeEvent>(null);
+  const shownSurgeId = useRef<number | null>(surgeEvent?.id ?? null);
+  useEffect(() => {
+    if (!surgeEvent || surgeEvent.id === shownSurgeId.current) return;
+    shownSurgeId.current = surgeEvent.id;
+    setSurgeBanner(surgeEvent);
+    if (surgeEvent.log) void logProductEvent(surgeEvent.log, { kind: surgeEvent.kind, score });
+    const t = setTimeout(() => setSurgeBanner(null), 2800);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surgeEvent]);
 
   const { currentTheme } = useThemeStore();
   const { addXP, addStats, syncRank, advanceQuest, syncQuests, unlockLevel, stars, addStars, consumeItem, inventory } = usePlayerStore();
@@ -649,6 +681,43 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <IconPause3D size={20} />
           </TempleIconBtn>
         </div>
+
+        {/* Temple Surges: what comes next and how close it is (Classic) */}
+        {surgesActive && (
+          <div className="w-full flex items-center gap-2 px-1" aria-label={`Next surprise at ${nextSurgeAt}`}>
+            <div className="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden border border-amber-400/15">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
+                style={{ width: `${surgeProgressPct}%` }}
+              />
+            </div>
+            <span className="text-[10px] font-black text-amber-200 whitespace-nowrap tabular-nums">
+              {nextSurge.icon} {nextSurge.title.replace('!', '')} at {nextSurgeAt.toLocaleString()}
+            </span>
+          </div>
+        )}
+
+        {/* Surprise banner */}
+        <AnimatePresence>
+          {surgeBanner && (
+            <motion.div
+              key={surgeBanner.id}
+              initial={{ opacity: 0, y: -12, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-40 pointer-events-none w-[min(92vw,22rem)]"
+            >
+              <div className="aztlan-card-gold rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+                <span className="text-2xl leading-none">{surgeBanner.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-amber-200 leading-tight">{surgeBanner.title}</p>
+                  <p className="text-[11px] font-semibold text-slate-200 leading-tight">{surgeBanner.text}</p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Chamber Objective strip (Journey mode) */}
         {journeyLevel && (

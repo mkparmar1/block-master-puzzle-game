@@ -81,6 +81,16 @@ const CornerLeafSvg: React.FC<{
   </svg>
 );
 
+const BG_IMAGE_MAP: Record<string, string> = {
+  aztlan_classic: '/assets/bg/aztec-temple.jpg',
+  emerald_jungle: '/assets/bg/emerald-jungle.jpg',
+  volcano_caldera: '/assets/bg/volcano-lava.jpg',
+  inferno: '/assets/bg/volcano-lava.jpg',
+  arctic: '/assets/bg/arctic-ice.jpg',
+  sunset: '/assets/bg/golden-palace.jpg',
+  cyber_matrix: '/assets/bg/cyber-neon.jpg',
+};
+
 export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
   children,
   className = '',
@@ -88,12 +98,25 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
 }) => {
   const themeId = useThemeStore((s) => s.themeId);
   const palette = LEAF_PALETTES[themeId] ?? LEAF_PALETTES.aztlan_classic;
+  const bgImage = BG_IMAGE_MAP[themeId] ?? BG_IMAGE_MAP.aztlan_classic;
 
   return (
     <div
       className={`aztlan-root relative h-full w-full overflow-hidden text-white ${className}`}
       style={{ background: palette.bg, isolation: 'isolate' }}
     >
+      {/* Rich 9:16 Game Environment Artwork + Dark Center Vignette for High Board Contrast */}
+      <img
+        src={bgImage}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-40 z-0 select-none"
+      />
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{ background: 'radial-gradient(circle at 50% 48%, rgba(12,5,24,0.35) 0%, rgba(12,5,24,0.78) 100%)' }}
+      />
+
       {/* Subtle Temple Geometric Pattern BG */}
       <TemplePatternBg />
 

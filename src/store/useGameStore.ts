@@ -18,6 +18,39 @@ import { BlockTemplate, getRandomBlocks, Difficulty, rotateBlock } from '../game
 import { Achievement, checkAchievements } from '../lib/achievements';
 import { getTodayChallengeId } from '../lib/dailySeed';
 import { CampaignLevel } from '../lib/campaignLevels';
+import { usePlayerStore } from './usePlayerStore';
+import {
+  BOMB_DEFUSE_POINTS,
+  CHEST,
+  DEFAULT_BOMB_MOVES,
+  DEFAULT_SURGE_STEP,
+  GOLD,
+  HARD_MIX_FROM_SCORE,
+  PowerKind,
+  SURGE_INFO,
+  SURGE_SEQUENCE,
+  SurgeKind,
+  applyPowerPiece,
+  bombCell,
+  bombMovesFor,
+  canPlacePiece,
+  fullLines,
+  makePowerPiece,
+  spawnSpecialCell,
+  specialsInLines,
+  tickBombs,
+} from '../game/surges';
+
+/** Something a Temple Surge did, shown as a banner and logged by the game screen */
+export interface SurgeEvent {
+  id: number;
+  icon: string;
+  title: string;
+  text: string;
+  /** Analytics: which surprise arrived, or what happened to a bomb */
+  log: 'surge_reached' | 'bomb_defused' | 'bomb_exploded' | null;
+  kind: string;
+}
 
 export interface ScoreRecord {
   score: number;
@@ -97,18 +130,35 @@ interface GameState {
   addTime: (seconds: number) => void;
   removeCell: (row: number, col: number) => void;
   hasUsedAdContinue: boolean;
+
+  // Temple Surges (Classic only): a surprise every surgeStep points
+  surgesEnabled: boolean;
+  surgeStep: number;
+  surgeBombMoves: number;
+  nextSurgeAt: number;
+  surgeCount: number;
+  surgeEvent: SurgeEvent | null;
+  setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
   recordCurrentRun: () => void;
   rotateTrayBlock: (blockId: string) => void;
 }
 
-function dealPlayableBlocks(grid: Grid, difficulty: Difficulty, count: number = 3): BlockTemplate[] {
-  let bestDeal = getRandomBlocks(count, difficulty);
+/** A tray where each piece has a `hardMix` chance of coming from the hard pool */
+function randomTray(count: number, difficulty: Difficulty, hardMix: number): BlockTemplate[] {
+  if (hardMix <= 0) return getRandomBlocks(count, difficulty);
+  return Array.from({ length: count }, () =>
+    getRandomBlocks(1, Math.random() < hardMix ? 'hard' : difficulty)[0]
+  );
+}
+
+function dealPlayableBlocks(grid: Grid, difficulty: Difficulty, count: number = 3, hardMix = 0): BlockTemplate[] {
+  let bestDeal = randomTray(count, difficulty, hardMix);
   let bestPlayableCount = 0;
 
   for (let attempt = 0; attempt < 10; attempt++) {
-    const candidate = attempt === 0 ? bestDeal : getRandomBlocks(count, difficulty);
+    const candidate = attempt === 0 ? bestDeal : randomTray(count, difficulty, hardMix);
     let playableCount = 0;
     for (const blk of candidate) {
       let fits = false;
@@ -165,6 +215,26 @@ export const useGameStore = create<GameState>()(
       timeLeft: null,
       journeyLevel: null,
       hasUsedAdContinue: false,
+      surgesEnabled: true,
+      surgeStep: DEFAULT_SURGE_STEP,
+      surgeBombMoves: DEFAULT_BOMB_MOVES,
+      nextSurgeAt: DEFAULT_SURGE_STEP,
+      surgeCount: 0,
+      surgeEvent: null,
+
+      setSurgeConfig: ({ enabled, step, bombMoves }) => {
+        const state = get();
+        const newStep = step && step >= 100 ? Math.round(step) : state.surgeStep;
+        set({
+          surgesEnabled: enabled ?? state.surgesEnabled,
+          surgeStep: newStep,
+          surgeBombMoves: bombMoves && bombMoves >= 2 ? Math.round(bombMoves) : state.surgeBombMoves,
+          // Keep the next milestone on the new spacing without skipping past the current score
+          nextSurgeAt: newStep !== state.surgeStep
+            ? (Math.floor(state.score / newStep) + 1) * newStep
+            : state.nextSurgeAt,
+        });
+      },
 
       startGame: (size, difficulty, isDaily = false) => {
         // A run left unfinished on Home is kept in the leaderboard before it is replaced
@@ -196,6 +266,9 @@ export const useGameStore = create<GameState>()(
           timeLeft: isDaily ? 120 : null,
           journeyLevel: null,
           hasUsedAdContinue: false,
+          nextSurgeAt: get().surgeStep,
+          surgeCount: 0,
+          surgeEvent: null,
         });
       },
 
@@ -206,7 +279,8 @@ export const useGameStore = create<GameState>()(
 
         const block = state.availableBlocks[blockIndex];
         const blockShape = shape || block.shape;
-        if (!canPlaceBlock(state.grid, blockShape, row, col)) return false;
+        if (!canPlacePiece(state.grid, { shape: blockShape, power: block.power }, row, col)) return false;
+        const surgesOn = state.surgesEnabled && !state.journeyLevel && !state.isDailyChallenge;
 
         // Save history snapshot before placing
         const snapshot: HistorySnapshot = {
@@ -218,15 +292,31 @@ export const useGameStore = create<GameState>()(
         };
         const newHistory = [snapshot, ...state.history].slice(0, 5); // keep 5
 
-        // Place the block
-        let newGrid = placeBlock(state.grid, blockShape, block.color, row, col);
+        // Place the block (a power piece acts on the board instead of filling it)
+        let newGrid: Grid;
+        let powerLines = 0;
+        let specialsHit: string[] = [];
+        if (block.power) {
+          const result = applyPowerPiece(state.grid, block.power, row, col);
+          newGrid = result.grid;
+          powerLines = result.clearedLines;
+          specialsHit = result.specialsHit;
+        } else {
+          newGrid = placeBlock(state.grid, blockShape, block.color, row, col);
+        }
         const newBlocksPlaced = state.blocksPlaced + 1;
         
         // Calculate points for placement
         const placementPoints = blockShape.flat().filter(v => v === 1).length * 10;
         
+        // Special cells in lines about to clear pay out
+        const full = fullLines(newGrid);
+        specialsHit = [...specialsHit, ...specialsInLines(newGrid, full.rows, full.cols)];
+
         // Check for cleared lines
-        const { newGrid: clearedGrid, clearedLines } = checkLines(newGrid);
+        const lineResult = checkLines(newGrid);
+        let clearedGrid = lineResult.newGrid;
+        const clearedLines = lineResult.clearedLines + powerLines;
         const newTotalLinesCleared = state.totalLinesCleared + clearedLines;
 
         let newCombo = state.combo;
@@ -255,7 +345,56 @@ export const useGameStore = create<GameState>()(
         
         if (newCombo >= 3 && !encouragement) encouragement = 'UNSTOPPABLE!';
 
-        const newScore = state.score + placementPoints + linePoints;
+        // Temple Surges: payouts, bomb countdown, then the next surprise
+        let surgeBonus = 0;
+        let refreshBonus = 0;
+        let surgeEvent: SurgeEvent | null = null;
+        let nextSurgeAt = state.nextSurgeAt;
+        let surgeCount = state.surgeCount;
+        let pendingPower: PowerKind | null = null;
+        const eventId = Date.now();
+        const golds = specialsHit.filter((c) => c === GOLD).length;
+        const chests = specialsHit.filter((c) => c === CHEST).length;
+        const defused = specialsHit.filter((c) => c.startsWith('sp:bomb:')).length;
+        if (golds > 0) {
+          usePlayerStore.getState().addStars(10 * golds);
+          surgeEvent = { id: eventId, icon: '🪙', title: `+${10 * golds} Stars!`, text: 'Gold block cleared', log: null, kind: 'gold' };
+        }
+        if (chests > 0) {
+          refreshBonus += chests;
+          surgeEvent = { id: eventId, icon: '🎁', title: 'Free Refresh!', text: 'Treasure chest opened', log: null, kind: 'chest' };
+        }
+        if (defused > 0) {
+          surgeBonus += BOMB_DEFUSE_POINTS * defused;
+          surgeEvent = { id: eventId, icon: '✅', title: `Defused! +${BOMB_DEFUSE_POINTS * defused}`, text: 'Bomb cleared in time', log: 'bomb_defused', kind: 'tickingBomb' };
+        }
+        if (surgesOn) {
+          const ticked = tickBombs(clearedGrid);
+          clearedGrid = ticked.grid;
+          if (ticked.exploded > 0) {
+            surgeEvent = { id: eventId, icon: '💥', title: 'Boom!', text: 'The bomb left stone blocks', log: 'bomb_exploded', kind: 'tickingBomb' };
+          }
+        }
+
+        const newScore = state.score + placementPoints + linePoints + surgeBonus;
+
+        if (surgesOn && newScore >= nextSurgeAt) {
+          const kind: SurgeKind = SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length];
+          let arrived = true;
+          if (kind === 'bombPiece' || kind === 'rainbow') {
+            pendingPower = kind === 'bombPiece' ? 'bomb' : 'rainbow';
+          } else {
+            const cell = kind === 'gold' ? GOLD : kind === 'chest' ? CHEST : bombCell(bombMovesFor(surgeCount, state.surgeBombMoves));
+            const spawned = spawnSpecialCell(clearedGrid, cell);
+            if (spawned) clearedGrid = spawned;
+            else arrived = false; // no safe spot this time: the surprise is skipped
+          }
+          surgeCount += 1;
+          nextSurgeAt = (Math.floor(newScore / state.surgeStep) + 1) * state.surgeStep;
+          if (arrived) {
+            surgeEvent = { id: eventId, ...SURGE_INFO[kind], log: 'surge_reached', kind };
+          }
+        }
         const newHighScore = Math.max(newScore, state.highScore);
         const newMaxCombo = Math.max(newCombo, state.maxCombo);
 
@@ -263,16 +402,22 @@ export const useGameStore = create<GameState>()(
         const newAvailableBlocks = [...state.availableBlocks];
         newAvailableBlocks.splice(blockIndex, 1);
 
-        // If no blocks left, deal a smart playable set
+        // If no blocks left, deal a smart playable set (bigger pieces mix in late in a Classic run)
+        const hardMix = surgesOn && newScore >= HARD_MIX_FROM_SCORE && state.difficulty !== 'hard' ? 0.25 : 0;
         const finalAvailableBlocks = newAvailableBlocks.length === 0
-          ? dealPlayableBlocks(clearedGrid, state.difficulty, 3)
+          ? dealPlayableBlocks(clearedGrid, state.difficulty, 3, hardMix)
           : newAvailableBlocks;
+        // A power piece surprise takes one tray slot
+        if (pendingPower) {
+          const slot = Math.floor(Math.random() * finalAvailableBlocks.length);
+          finalAvailableBlocks[slot] = makePowerPiece(pendingPower);
+        }
 
         // Check for game over (only count Undo if in Journey mode where Undo is available)
         const noMoves = isGameOver(clearedGrid, finalAvailableBlocks);
         const trueDeadlock = noMoves && isTrueDeadlock(clearedGrid, finalAvailableBlocks);
         const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
-        const gameOver = trueDeadlock && state.refreshCharges === 0 && !hasUndoAvailable;
+        const gameOver = trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable;
 
         // Check achievements
         const newlyEarned = checkAchievements({
@@ -336,6 +481,10 @@ export const useGameStore = create<GameState>()(
           ],
           newAchievements: newlyEarned,
           leaderboard: newLeaderboard,
+          refreshCharges: state.refreshCharges + refreshBonus,
+          nextSurgeAt,
+          surgeCount,
+          surgeEvent: surgeEvent ?? state.surgeEvent,
         });
 
         if (encouragement) {
@@ -427,6 +576,9 @@ export const useGameStore = create<GameState>()(
           isStageCleared: false,
           lastClearedLines: 0,
           timeLeft: state.isDailyChallenge ? 120 : null,
+          nextSurgeAt: state.surgeStep,
+          surgeCount: 0,
+          surgeEvent: null,
         });
       },
 
@@ -628,6 +780,8 @@ export const useGameStore = create<GameState>()(
         maxCombo: state.maxCombo,
         isStageCleared: state.isStageCleared,
         journeyLevel: state.journeyLevel,
+        nextSurgeAt: state.nextSurgeAt,
+        surgeCount: state.surgeCount,
       }),
     }
   )

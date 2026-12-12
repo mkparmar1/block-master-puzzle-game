@@ -80,16 +80,27 @@ public class RemoteSwitchesTest {
     }
 
     @Test
-    public void toJsonObjectContainsAll27Keys() {
+    public void toJsonObjectContainsAll30Keys() {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         JSONObject json = switches.toJsonObject();
 
-        assertEquals(27, json.length());
+        assertEquals(30, json.length());
         assertTrue(json.has(RemoteSwitches.KEY_ADS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_ANALYTICS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_UPDATE_MIN_VERSION_CODE));
         assertTrue(json.has(RemoteSwitches.KEY_HOUSE_ADS_APPS));
         assertTrue(json.has(RemoteSwitches.KEY_NOTIF_DAILY_MESSAGES));
+        assertTrue(json.has(RemoteSwitches.KEY_SURGES_ENABLED));
+        assertTrue(json.has(RemoteSwitches.KEY_SURGES_STEP));
+        assertTrue(json.has(RemoteSwitches.KEY_SURGES_BOMB_MOVES));
+    }
+
+    @Test
+    public void surgeDefaultsAreOnEvery1000PointsWith8MoveBombs() {
+        RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
+        assertTrue(switches.isSurgesEnabled());
+        assertEquals(1000L, switches.getSurgesStep());
+        assertEquals(8L, switches.getSurgesBombMoves());
     }
 
     private static RemoteSwitches.ConfigSource mapSource(Map<String, Object> map) {

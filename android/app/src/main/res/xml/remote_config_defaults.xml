@@ -119,4 +119,17 @@
         <key>analytics_enabled</key>
         <value>true</value>
     </entry>
+    <!-- Temple Surges -->
+    <entry>
+        <key>surges_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>surges_step</key>
+        <value>1000</value>
+    </entry>
+    <entry>
+        <key>surges_bomb_moves</key>
+        <value>8</value>
+    </entry>
 </defaultsMap>

@@ -10,6 +10,8 @@ export interface BlockTemplate {
   shape: Shape;
   color: string;
   rotationIndex?: number; // tracks how many times rotated (0-3)
+  /** Temple Surge power piece: bomb blasts 3x3, rainbow fills a gap and clears its row and column */
+  power?: 'bomb' | 'rainbow';
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard';

@@ -6,6 +6,7 @@
 import React from 'react';
 import { Grid as GridType } from '../game/gridLogic';
 import { Cell } from './Cell';
+import { displayColor } from '../game/surges';
 import { HintSparkle } from './ParticleEffect';
 
 function cn(...classes: any[]) {
@@ -31,7 +32,16 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
   const clearingRows = new Set<number>();
   const clearingCols = new Set<number>();
-  if (ghostBlock && ghostBlock.isValid) {
+  // Power pieces: a rainbow clears its row and column, a bomb blasts the 3×3 around it
+  const blastCells = new Set<string>();
+  if (ghostBlock?.isValid && ghostBlock.color === 'sp:rainbow') {
+    clearingRows.add(ghostBlock.row);
+    clearingCols.add(ghostBlock.col);
+  } else if (ghostBlock?.isValid && ghostBlock.color === 'sp:bombpiece') {
+    for (let r = ghostBlock.row - 1; r <= ghostBlock.row + 1; r++) {
+      for (let c = ghostBlock.col - 1; c <= ghostBlock.col + 1; c++) blastCells.add(`${r}-${c}`);
+    }
+  } else if (ghostBlock && ghostBlock.isValid) {
     const { row: gR, col: gC, shape } = ghostBlock;
     const isFilledAfterDrop = (r: number, c: number): boolean => {
       if (grid[r][c] !== null) return true;
@@ -97,14 +107,14 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
               shapeC < shape[0].length &&
               shape[shapeR][shapeC] === 1
             ) {
-              color = isValid ? gColor : '#EF4444';
+              color = isValid ? displayColor(gColor) : '#EF4444';
               isGhost = true;
               isInvalid = !isValid;
             }
           }
 
           const isClearingPreview = Boolean(
-            ghostBlock?.isValid && (clearingRows.has(r) || clearingCols.has(c))
+            ghostBlock?.isValid && (clearingRows.has(r) || clearingCols.has(c) || blastCells.has(`${r}-${c}`))
           );
 
           return (
@@ -118,7 +128,7 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
                 color={color}
                 isGhost={isGhost}
                 isInvalid={isInvalid}
-                clearPreviewColor={isClearingPreview ? ghostBlock?.color : undefined}
+                clearPreviewColor={isClearingPreview && ghostBlock ? displayColor(ghostBlock.color) : undefined}
               />
               {isHint && !color && <HintSparkle show={true} />}
             </div>

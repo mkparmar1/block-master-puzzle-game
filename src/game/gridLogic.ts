@@ -118,8 +118,10 @@ export const rotateShapeMatrix = (shape: Shape): Shape => {
   return rotated;
 };
 
-export const isGameOver = (grid: Grid, availableBlocks: { shape: Shape }[]): boolean => {
+export const isGameOver = (grid: Grid, availableBlocks: { shape: Shape; power?: string }[]): boolean => {
   if (availableBlocks.length === 0) return false;
+  // A power piece (bomb or rainbow) can always be used
+  if (availableBlocks.some((b) => b.power)) return false;
   const size = grid.length;
 
   for (const block of availableBlocks) {
@@ -134,8 +136,9 @@ export const isGameOver = (grid: Grid, availableBlocks: { shape: Shape }[]): boo
   return true;
 };
 
-export const isTrueDeadlock = (grid: Grid, availableBlocks: { shape: Shape }[]): boolean => {
+export const isTrueDeadlock = (grid: Grid, availableBlocks: { shape: Shape; power?: string }[]): boolean => {
   if (availableBlocks.length === 0) return false;
+  if (availableBlocks.some((b) => b.power)) return false;
   const size = grid.length;
 
   for (const block of availableBlocks) {

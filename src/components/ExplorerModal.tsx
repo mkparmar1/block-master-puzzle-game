@@ -44,9 +44,12 @@ const SPIN_WEDGES = [
 const SPIN_COOLDOWN_MS = 4 * 60 * 60 * 1000;
 
 const COLLECTION_THEMES = [
-  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'PURPLE & GOLD', swatch: '#1E1136', cost: 0 },
-  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'FOREST EMERALD', swatch: '#0D3B26', cost: 0 },
-  { id: 'volcano_caldera', title: 'Volcano Caldera', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', cost: 200 },
+  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'PURPLE & GOLD', swatch: '#1E1136', img: '/assets/bg/aztec-temple.jpg', cost: 0 },
+  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'FOREST EMERALD', swatch: '#0D3B26', img: '/assets/bg/emerald-jungle.jpg', cost: 0 },
+  { id: 'volcano_caldera', title: 'Volcano Lava', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', img: '/assets/bg/volcano-lava.jpg', cost: 200 },
+  { id: 'arctic', title: 'Arctic Ice', subtitle: 'CRYSTAL FROST', swatch: '#0B2942', img: '/assets/bg/arctic-ice.jpg', cost: 250 },
+  { id: 'sunset', title: 'Golden Palace', subtitle: 'ROYAL TREASURE', swatch: '#422006', img: '/assets/bg/golden-palace.jpg', cost: 300 },
+  { id: 'cyber_matrix', title: 'Cyber Neon', subtitle: 'SYNTHWAVE GRID', swatch: '#1E1B4B', img: '/assets/bg/cyber-neon.jpg', cost: 350 },
 ];
 
 const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
@@ -310,9 +313,11 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className="w-10 h-10 rounded-xl border border-white/15 flex-shrink-0 shadow-inner"
+                            className="w-11 h-11 rounded-xl border border-amber-400/50 flex-shrink-0 shadow-inner overflow-hidden"
                             style={{ background: item.swatch }}
-                          />
+                          >
+                            <img src={item.img} alt={item.title} className="w-full h-full object-cover" />
+                          </div>
                           <div className="min-w-0">
                             <p className="font-black text-sm text-white truncate">{item.title}</p>
                             <p className="text-[9px] font-bold tracking-wider uppercase text-amber-300/80 truncate">

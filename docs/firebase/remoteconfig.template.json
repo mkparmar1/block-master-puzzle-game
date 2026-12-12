@@ -162,6 +162,25 @@
           "description": "Kill switch for Firebase Analytics product event logging in release builds."
         }
       }
+    },
+    "Temple Surges": {
+      "parameters": {
+        "surges_enabled": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Classic mode surprise every surges_step points (gold, bomb piece, ticking bomb, rainbow, chest)."
+        },
+        "surges_step": {
+          "defaultValue": { "value": "1000" },
+          "valueType": "NUMBER",
+          "description": "Points between surprises. Minimum 100."
+        },
+        "surges_bomb_moves": {
+          "defaultValue": { "value": "8" },
+          "valueType": "NUMBER",
+          "description": "Moves before the first ticking bomb explodes; 1 fewer each full cycle, never below 4."
+        }
+      }
     }
   }
 }

@@ -42,6 +42,9 @@ public class AnalyticsLogger {
     public static final String EVENT_NOTIFICATION_OPEN = "notification_open";
     public static final String EVENT_HOUSE_AD_SHOWN = "house_ad_shown";
     public static final String EVENT_HOUSE_AD_CLICK = "house_ad_click";
+    public static final String EVENT_SURGE_REACHED = "surge_reached";
+    public static final String EVENT_BOMB_DEFUSED = "bomb_defused";
+    public static final String EVENT_BOMB_EXPLODED = "bomb_exploded";
 
     private static final Set<String> ALLOWED_EVENTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             EVENT_SCREEN_VIEW,
@@ -52,7 +55,10 @@ public class AnalyticsLogger {
             EVENT_NOTIFICATION_SHOWN,
             EVENT_NOTIFICATION_OPEN,
             EVENT_HOUSE_AD_SHOWN,
-            EVENT_HOUSE_AD_CLICK
+            EVENT_HOUSE_AD_CLICK,
+            EVENT_SURGE_REACHED,
+            EVENT_BOMB_DEFUSED,
+            EVENT_BOMB_EXPLODED
     )));
 
     private static final Set<String> ALLOWED_PARAMS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -64,7 +70,8 @@ public class AnalyticsLogger {
             "channel",
             "deeplink",
             "target_package",
-            "placement"
+            "placement",
+            "kind"
     )));
 
     private static volatile AnalyticsLogger instance;

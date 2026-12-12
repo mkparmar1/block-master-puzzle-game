@@ -7,6 +7,55 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Leaf, Heart, Sun, Wind, Moon, Flame, Zap } from 'lucide-react';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
+import { bombMovesLeft } from '../game/surges';
+
+/** Temple Surge cells and power pieces (colour strings starting with "sp:") */
+const SpecialCell: React.FC<{ kind: string }> = ({ kind }) => {
+  const bombLeft = bombMovesLeft(kind);
+  const base = 'w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden font-black select-none';
+  if (bombLeft !== null) {
+    const urgent = bombLeft <= 3;
+    return (
+      <div
+        className={cn(base, urgent && 'animate-pulse')}
+        style={{
+          background: 'radial-gradient(circle at 35% 30%, #4B5563 0%, #111827 70%)',
+          border: `2px solid ${urgent ? '#EF4444' : '#F59E0B'}`,
+          boxShadow: `0 0 12px ${urgent ? '#EF4444aa' : '#F59E0B88'}, inset 0 2px 3px rgba(255,255,255,0.25)`,
+        }}
+      >
+        <span className="absolute text-[clamp(7px,2.4vw,12px)] top-[6%] left-[8%] leading-none">💣</span>
+        <span className="text-white text-[clamp(11px,4.4vw,22px)] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{bombLeft}</span>
+      </div>
+    );
+  }
+  const looks: Record<string, { bg: string; border: string; icon: string }> = {
+    'sp:gold': { bg: 'linear-gradient(150deg, #FEF9C3 0%, #FACC15 40%, #B45309 110%)', border: '#FEF08A', icon: '🪙' },
+    'sp:chest': { bg: 'linear-gradient(150deg, #FDE68A 0%, #D97706 45%, #78350F 110%)', border: '#FCD34D', icon: '🎁' },
+    'sp:stone': { bg: 'linear-gradient(150deg, #9CA3AF 0%, #4B5563 55%, #1F2937 110%)', border: '#6B7280', icon: '' },
+    'sp:bombpiece': { bg: 'radial-gradient(circle at 35% 30%, #FDBA74 0%, #EA580C 55%, #7C2D12 110%)', border: '#FED7AA', icon: '💣' },
+    'sp:rainbow': { bg: 'conic-gradient(from 0deg, #F87171, #FBBF24, #34D399, #60A5FA, #A78BFA, #F472B6, #F87171)', border: '#FFFFFF', icon: '🌈' },
+  };
+  const look = looks[kind] ?? looks['sp:stone'];
+  return (
+    <div
+      className={base}
+      style={{
+        background: look.bg,
+        border: `1.5px solid ${look.border}`,
+        boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.55), inset 0 -3px 5px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.5)',
+      }}
+    >
+      {kind === 'sp:stone' ? (
+        <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full opacity-40" preserveAspectRatio="none">
+          <path d="M8 6 L18 18 L14 28 M18 18 L30 14 M24 30 L30 22" stroke="#111827" strokeWidth="2" fill="none" />
+        </svg>
+      ) : (
+        <span className="text-[clamp(11px,4.4vw,22px)] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{look.icon}</span>
+      )}
+    </div>
+  );
+};
 
 // Local utility for tailwind class merging
 function cn(...classes: any[]) {
@@ -221,7 +270,8 @@ export const Cell: React.FC<CellProps> = React.memo(({ color, isGhost, isInvalid
         <div className="w-1.5 h-1.5 rounded-full bg-amber-300/10 pointer-events-none" />
       )}
       {/* Filled cell — render skin */}
-      {color && !isGhost && (
+      {color && !isGhost && color.startsWith('sp:') && <SpecialCell kind={color} />}
+      {color && !isGhost && !color.startsWith('sp:') && (
         skin === 'aztec_bevel' ? <AztecBevelCell color={color} /> :
         skin === 'gold_aztec' ? <AztecBevelCell color={color} isGoldPlated /> :
         skin === 'neon' ? <NeonCell color={color} /> :

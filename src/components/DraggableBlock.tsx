@@ -5,7 +5,8 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { BlockTemplate, rotateBlock } from '../game/blockShapes';
-import { Grid as GridType, canPlaceBlock } from '../game/gridLogic';
+import { Grid as GridType } from '../game/gridLogic';
+import { canPlacePiece } from '../game/surges';
 import { useGameStore } from '../store/useGameStore';
 import { Cell } from './Cell';
 
@@ -173,7 +174,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
       originCol >= 0 &&
       originCol <= size - block.shape[0].length;
 
-    if (inBounds && canPlaceBlock(grid, block.shape, originRow, originCol)) {
+    if (inBounds && canPlacePiece(grid, block, originRow, originCol)) {
       onDrop(originRow, originCol);
     } else if (inBounds) {
       setIsInvalidDrop(true);
@@ -221,7 +222,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
         originCol <= size - block.shape[0].length;
 
       if (inBounds) {
-        const isValid = canPlaceBlock(grid, block.shape, originRow, originCol);
+        const isValid = canPlacePiece(grid, block, originRow, originCol);
         const key = `${originRow}:${originCol}:${isValid ? 1 : 0}`;
         if (st.lastGhostKey !== key) {
           st.lastGhostKey = key;

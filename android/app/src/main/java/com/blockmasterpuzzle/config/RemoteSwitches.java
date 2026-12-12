@@ -72,6 +72,11 @@ public class RemoteSwitches {
     // Analytics keys
     public static final String KEY_ANALYTICS_ENABLED = "analytics_enabled";
 
+    // Temple Surges (a surprise every N points in Classic)
+    public static final String KEY_SURGES_ENABLED = "surges_enabled";
+    public static final String KEY_SURGES_STEP = "surges_step";
+    public static final String KEY_SURGES_BOMB_MOVES = "surges_bomb_moves";
+
     public static final String DEFAULT_NOTIF_DAILY_MESSAGES_JSON =
             "[{\"title\":\"Your daily puzzle is ready\",\"text\":\"A fresh 8x8 daily challenge awaits. Keep your streak going!\",\"deeplink\":\"daily\"}," +
             "{\"title\":\"Daily Challenge Awaits\",\"text\":\"Your daily puzzle is ready — clear lines to earn bonus time!\",\"deeplink\":\"daily\"}," +
@@ -123,6 +128,10 @@ public class RemoteSwitches {
             map.put(KEY_UPDATE_RECOMMENDED_VERSION_CODE, 0L);
             // Analytics
             map.put(KEY_ANALYTICS_ENABLED, true);
+
+            map.put(KEY_SURGES_ENABLED, true);
+            map.put(KEY_SURGES_STEP, 1000L);
+            map.put(KEY_SURGES_BOMB_MOVES, 8L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -414,6 +423,18 @@ public class RemoteSwitches {
         return source.getBoolean(KEY_ANALYTICS_ENABLED, true);
     }
 
+    public boolean isSurgesEnabled() {
+        return source.getBoolean(KEY_SURGES_ENABLED, true);
+    }
+
+    public long getSurgesStep() {
+        return source.getLong(KEY_SURGES_STEP, 1000L);
+    }
+
+    public long getSurgesBombMoves() {
+        return source.getLong(KEY_SURGES_BOMB_MOVES, 8L);
+    }
+
     public JSONObject toJsonObject() {
         JSONObject obj = new JSONObject();
         try {
@@ -449,6 +470,10 @@ public class RemoteSwitches {
             obj.put(KEY_UPDATE_RECOMMENDED_VERSION_CODE, getUpdateRecommendedVersionCode());
 
             obj.put(KEY_ANALYTICS_ENABLED, isAnalyticsEnabled());
+
+            obj.put(KEY_SURGES_ENABLED, isSurgesEnabled());
+            obj.put(KEY_SURGES_STEP, getSurgesStep());
+            obj.put(KEY_SURGES_BOMB_MOVES, getSurgesBombMoves());
         } catch (JSONException e) {
             Log.w(TAG, "Error serializing RemoteSwitches", e);
         }
