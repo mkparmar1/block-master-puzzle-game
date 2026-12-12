@@ -17,8 +17,10 @@ import { useBackHandler } from '../lib/backHandlers';
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
-import { ComboWordArt, HomeVector, MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
-import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Pause, Play } from 'lucide-react';
+import { MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
+import { ComboWordArtBanner } from '../assets/GameVfxPack';
+import { IconHome3D, IconPause3D, IconRestart3D, IconUndo3D } from '../assets/GameIconsPack';
+import { Star, Home, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
 import {
@@ -617,7 +619,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
         <div className="w-full flex items-center justify-between gap-2">
           <TempleIconBtn onClick={leaveToHome} ariaLabel="Home">
-            <HomeVector size={20} />
+            <IconHome3D size={20} />
           </TempleIconBtn>
 
           <div className="flex-1 grid grid-cols-2 gap-2">
@@ -644,7 +646,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           </div>
 
           <TempleIconBtn variant="red" onClick={() => setIsPaused(true)} ariaLabel="Pause">
-            <Pause size={18} className="text-white" fill="white" />
+            <IconPause3D size={20} />
           </TempleIconBtn>
         </div>
 
@@ -744,7 +746,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               initial={{ scale: 0, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 1.2, opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none px-4">
               <div className="inline-block">
-                <ComboWordArt text={encouragementMessage} />
+                <ComboWordArtBanner text={encouragementMessage} />
               </div>
             </motion.div>
           )}
@@ -818,7 +820,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             className={cn('relative w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200', undoCharges <= 0 && 'opacity-35')}
             aria-label="Undo"
           >
-            <Undo2 size={17} />
+            <IconUndo3D size={19} />
             {undoCharges > 0 && (
               <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{undoCharges}</span>
             )}
@@ -829,7 +831,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             className="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-slate-200"
             aria-label="Retry"
           >
-            <RotateCcw size={17} />
+            <IconRestart3D size={19} />
           </button>
 
           <button
@@ -842,7 +844,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             )}
             aria-label="Hammer"
           >
-            <HammerIcon size={17} />
+            <img src="/assets/game/hammer.jpg" alt="Hammer" className="w-6 h-6 rounded-lg object-cover" />
             {inventory.hammer > 0 && (
               <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-[#1A0B2E] text-[9px] font-black">{inventory.hammer}</span>
             )}

@@ -36,7 +36,7 @@ import {
 import { HouseAdCard } from '../components/HouseAdCard';
 import { useGameStore } from '../store/useGameStore';
 import { useThemeStore } from '../store/useThemeStore';
-import { RankShieldVector } from '../components/GameVectors';
+import { RankBadgeShield } from '../assets/GameIconsPack';
 import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
 import { ThemePicker } from '../components/ThemePicker';
 
@@ -192,7 +192,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           
           <div className="flex items-center gap-4 mb-5 relative z-10">
             <div className="w-16 h-16 rounded-2xl bg-slate-900/60 border border-amber-400/40 shadow-inner flex items-center justify-center relative">
-              <RankShieldVector size={42} level={highestLevel} />
+              <RankBadgeShield size={44} level={highestLevel} />
               <div className="absolute inset-0 bg-amber-400/20 blur-xl rounded-full" />
             </div>
             <div>

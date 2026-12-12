@@ -6,6 +6,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useThemeStore } from '../store/useThemeStore';
+import { TemplePatternBg } from '../assets/GameVfxPack';
 
 interface AztlanBackdropProps {
   children?: React.ReactNode;
@@ -93,6 +94,9 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
       className={`aztlan-root relative h-full w-full overflow-hidden text-white ${className}`}
       style={{ background: palette.bg, isolation: 'isolate' }}
     >
+      {/* Subtle Temple Geometric Pattern BG */}
+      <TemplePatternBg />
+
       {/* Cosmic & Gold ambient radial glows */}
       <div
         className="pointer-events-none fixed -top-24 -left-24 w-72 h-72 rounded-full blur-[95px] z-0"

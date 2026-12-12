@@ -5,17 +5,21 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import {
-  Play,
-  Map,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
 import { AppInfo, getAppInfo } from '../lib/appServices';
 import { AztlanBackdrop } from '../components/AztlanBackdrop';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
-import { CalendarVector, GearVector, GiftVector, RankShieldVector, ShopVector } from '../components/GameVectors';
+import {
+  IconCalendar3D,
+  IconGear3D,
+  IconGift3D,
+  IconMap3D,
+  IconPlay3D,
+  IconShop3D,
+  RankBadgeShield,
+} from '../assets/GameIconsPack';
 
 interface HomeScreenProps {
   onContinue?: () => void;
@@ -59,10 +63,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const rank = getRankForXP(xp);
 
   const bottomActions = [
-    { id: 'home-daily-btn', label: 'DAILY', renderIcon: () => <CalendarVector size={22} />, onClick: onDaily },
-    { id: 'home-rewards-btn', label: 'REWARDS', renderIcon: () => <GiftVector size={22} />, onClick: () => setExplorerTab('calendar') },
-    { id: 'home-shop-btn', label: 'THEMES', renderIcon: () => <ShopVector size={22} />, onClick: () => setExplorerTab('collections') },
-    { id: 'home-settings-btn', label: 'OPTIONS', renderIcon: () => <GearVector size={22} />, onClick: onSettings },
+    { id: 'home-daily-btn', label: 'DAILY', renderIcon: () => <IconCalendar3D size={22} />, onClick: onDaily },
+    { id: 'home-rewards-btn', label: 'REWARDS', renderIcon: () => <IconGift3D size={22} />, onClick: () => setExplorerTab('calendar') },
+    { id: 'home-shop-btn', label: 'THEMES', renderIcon: () => <IconShop3D size={22} />, onClick: () => setExplorerTab('collections') },
+    { id: 'home-settings-btn', label: 'OPTIONS', renderIcon: () => <IconGear3D size={22} />, onClick: onSettings },
   ];
 
   return (
@@ -86,7 +90,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="aztlan-card-gold rounded-full py-1.5 pl-2 pr-3.5 flex items-center gap-2 text-left"
           >
             <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/70 flex items-center justify-center flex-shrink-0">
-              <RankShieldVector size={24} level={level} />
+              <RankBadgeShield size={26} level={level} />
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-black tracking-wide text-white uppercase">
@@ -164,7 +168,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               id="home-continue-btn"
               className="aztlan-btn-emerald w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2.5 mb-2.5 sm:mb-3"
             >
-              <Play size={18} fill="#06281E" />
+              <IconPlay3D size={18} />
               CONTINUE · {score.toLocaleString()}
             </motion.button>
           )}
@@ -177,7 +181,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             id="home-play-btn"
             className="aztlan-btn-red w-full py-3.5 sm:py-4.5 px-6 rounded-full font-black text-base sm:text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-2.5 sm:mb-3 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
           >
-            <Play size={20} fill="white" />
+            <IconPlay3D size={20} />
             {canContinue ? 'NEW GAME' : 'CLASSIC PLAY'}
           </motion.button>
 
@@ -189,7 +193,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             id="home-journey-btn"
             className="aztlan-card-gold w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm tracking-[0.14em] uppercase text-white flex items-center justify-center gap-2.5 mb-2 sm:mb-3"
           >
-            <Map size={17} className="text-amber-300" />
+            <IconMap3D size={19} />
             ADVENTURE
           </motion.button>
 
