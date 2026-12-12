@@ -181,6 +181,20 @@
           "description": "Moves before the first ticking bomb explodes; 1 fewer each full cycle, never below 4."
         }
       }
+    },
+    "Rising Tide": {
+      "parameters": {
+        "tide_enabled": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Default play (Classic, Custom, Block Sudoku): a new row with gaps pushes in every tide_every_moves moves."
+        },
+        "tide_every_moves": {
+          "defaultValue": { "value": "12" },
+          "valueType": "NUMBER",
+          "description": "Moves between tides. Every third tide drops from the top. Minimum 4."
+        }
+      }
     }
   }
 }

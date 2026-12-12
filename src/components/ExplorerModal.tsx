@@ -14,6 +14,8 @@ import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 import { useBackHandler } from '../lib/backHandlers';
+import { BOARD_STYLES, BoardStyleId } from '../lib/boardStyles';
+import { hasGemArtSkin } from '../lib/gameArt';
 
 export type ExplorerTab = 'collections' | 'calendar' | 'spin';
 
@@ -146,6 +148,12 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
       setTheme(id);
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 }, disableForReducedMotion: true });
     }
+  };
+
+  const boardStyle = usePlayerStore((s) => s.boardStyle);
+  const unlockedBoards = usePlayerStore((s) => s.unlockedBoards);
+  const handleSelectBoard = (board: BoardStyleId, cost: number) => {
+    usePlayerStore.getState().unlockBoardWithStars(board, cost);
   };
 
   const handleSelectSkin = (skin: BlockSkin, cost: number) => {
@@ -351,7 +359,11 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
                     BLOCK SKINS
                   </p>
-                  {COLLECTION_SKINS.map((skin) => {
+                  {[
+                    ...COLLECTION_SKINS,
+                    // Gem Art appears once all 7 block images are in src/assets/art
+                    ...(hasGemArtSkin() ? [{ id: 'gem_art' as BlockSkin, title: 'Gem Art', subtitle: 'HAND-PAINTED GEMS', cost: 150 }] : []),
+                  ].map((skin) => {
                     const unlocked = unlockedSkins.includes(skin.id);
                     const active = blockSkin === skin.id;
                     return (
@@ -385,6 +397,49 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                       </div>
                     );
                   })}
+                </div>
+
+                {/* BOARD STYLES */}
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
+                    BOARD STYLES
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {BOARD_STYLES.map((b) => {
+                      const unlocked = unlockedBoards.includes(b.id);
+                      const active = boardStyle === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          id={`board-style-${b.id}`}
+                          onClick={() => handleSelectBoard(b.id, b.cost)}
+                          disabled={!unlocked && stars < b.cost}
+                          className={`p-2.5 rounded-2xl text-left transition-all ${active ? 'aztlan-card-gold' : 'aztlan-card'} ${!unlocked && stars < b.cost ? 'opacity-60' : ''}`}
+                        >
+                          {/* small board preview in this style */}
+                          <div
+                            className="w-full aspect-[2/1] rounded-xl p-1.5 grid grid-cols-6 gap-1 mb-2"
+                            style={{ ...b.frame, borderWidth: 1.5 }}
+                          >
+                            {Array.from({ length: 12 }, (_, i) => (
+                              <div
+                                key={i}
+                                className="rounded-[3px]"
+                                style={i === 4 || i === 5 || i === 9 ? { background: b.swatch[1], boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.5)' } : b.emptyCell}
+                              />
+                            ))}
+                          </div>
+                          <p className="font-black text-xs text-white truncate">{b.title}</p>
+                          <div className="flex items-center justify-between gap-1">
+                            <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">{b.subtitle}</p>
+                            <span className={`text-[9px] font-black flex-shrink-0 ${active ? 'text-amber-300' : unlocked ? 'text-white' : 'text-amber-200'}`}>
+                              {active ? 'ON' : unlocked ? 'USE' : `${b.cost} ★`}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* TEMPLE POWER-UPS */}

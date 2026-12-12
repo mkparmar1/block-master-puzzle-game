@@ -77,6 +77,10 @@ public class RemoteSwitches {
     public static final String KEY_SURGES_STEP = "surges_step";
     public static final String KEY_SURGES_BOMB_MOVES = "surges_bomb_moves";
 
+    // Rising Tide (a new row pushes in every N moves in default play)
+    public static final String KEY_TIDE_ENABLED = "tide_enabled";
+    public static final String KEY_TIDE_EVERY_MOVES = "tide_every_moves";
+
     public static final String DEFAULT_NOTIF_DAILY_MESSAGES_JSON =
             "[{\"title\":\"Your daily puzzle is ready\",\"text\":\"A fresh 8x8 daily challenge awaits. Keep your streak going!\",\"deeplink\":\"daily\"}," +
             "{\"title\":\"Daily Challenge Awaits\",\"text\":\"Your daily puzzle is ready — clear lines to earn bonus time!\",\"deeplink\":\"daily\"}," +
@@ -132,6 +136,9 @@ public class RemoteSwitches {
             map.put(KEY_SURGES_ENABLED, true);
             map.put(KEY_SURGES_STEP, 1000L);
             map.put(KEY_SURGES_BOMB_MOVES, 8L);
+
+            map.put(KEY_TIDE_ENABLED, true);
+            map.put(KEY_TIDE_EVERY_MOVES, 12L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -435,6 +442,14 @@ public class RemoteSwitches {
         return source.getLong(KEY_SURGES_BOMB_MOVES, 8L);
     }
 
+    public boolean isTideEnabled() {
+        return source.getBoolean(KEY_TIDE_ENABLED, true);
+    }
+
+    public long getTideEveryMoves() {
+        return source.getLong(KEY_TIDE_EVERY_MOVES, 12L);
+    }
+
     public JSONObject toJsonObject() {
         JSONObject obj = new JSONObject();
         try {
@@ -474,6 +489,9 @@ public class RemoteSwitches {
             obj.put(KEY_SURGES_ENABLED, isSurgesEnabled());
             obj.put(KEY_SURGES_STEP, getSurgesStep());
             obj.put(KEY_SURGES_BOMB_MOVES, getSurgesBombMoves());
+
+            obj.put(KEY_TIDE_ENABLED, isTideEnabled());
+            obj.put(KEY_TIDE_EVERY_MOVES, getTideEveryMoves());
         } catch (JSONException e) {
             Log.w(TAG, "Error serializing RemoteSwitches", e);
         }

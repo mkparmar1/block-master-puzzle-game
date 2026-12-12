@@ -5,8 +5,9 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { BoardStyleId, DEFAULT_BOARD_STYLE, FREE_BOARD_STYLES } from '../lib/boardStyles';
 
-export type BlockSkin = 'aztec_bevel' | 'gold_aztec' | 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold';
+export type BlockSkin = 'aztec_bevel' | 'gold_aztec' | 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold' | 'gem_art';
 
 export const getSkinUnlockLevel = (skin: BlockSkin): number => {
   switch (skin) {
@@ -72,6 +73,9 @@ interface PlayerState {
   refreshCharges: number;
   unlockedThemes: string[];
   unlockedSkins: BlockSkin[];
+  /** Board look (frame and empty cells), unlocked with stars like block skins */
+  boardStyle: BoardStyleId;
+  unlockedBoards: BoardStyleId[];
   dailyClaimedDay: number;
   lastDailyClaimDate: string | null;
   lastSpinAt: number | null;
@@ -83,6 +87,8 @@ interface PlayerState {
   consumeRefreshCharge: () => boolean;
   unlockThemeWithStars: (themeId: string, cost: number) => boolean;
   unlockSkinWithStars: (skin: BlockSkin, cost: number) => boolean;
+  unlockBoardWithStars: (board: BoardStyleId, cost: number) => boolean;
+  setBoardStyle: (board: BoardStyleId) => void;
   claimDailyBlessing: (day: number, starsReward: number) => boolean;
   recordSpinReward: (rewardStars: number, rewardCharges: number) => void;
   purchaseItem: (id: 'hammer', cost: number) => boolean;
@@ -120,6 +126,8 @@ export const usePlayerStore = create<PlayerState>()(
       refreshCharges: 3,
       unlockedThemes: ['aztlan_classic', 'emerald_jungle'],
       unlockedSkins: ['aztec_bevel', 'classic'],
+      boardStyle: DEFAULT_BOARD_STYLE,
+      unlockedBoards: [...FREE_BOARD_STYLES],
       dailyClaimedDay: 0,
       lastDailyClaimDate: null,
       lastSpinAt: null,
@@ -154,6 +162,19 @@ export const usePlayerStore = create<PlayerState>()(
           blockSkin: skin,
         });
         return true;
+      },
+      unlockBoardWithStars: (board, cost) => {
+        const s = get();
+        if (s.unlockedBoards.includes(board)) {
+          set({ boardStyle: board });
+          return true;
+        }
+        if (s.stars < cost) return false;
+        set({ stars: s.stars - cost, unlockedBoards: [...s.unlockedBoards, board], boardStyle: board });
+        return true;
+      },
+      setBoardStyle: (board) => {
+        if (get().unlockedBoards.includes(board)) set({ boardStyle: board });
       },
       claimDailyBlessing: (day, starsReward) => {
         const today = new Date().toISOString().split('T')[0];
@@ -271,6 +292,8 @@ export const usePlayerStore = create<PlayerState>()(
         refreshCharges: 3,
         unlockedThemes: ['aztlan_classic', 'emerald_jungle'],
         unlockedSkins: ['aztec_bevel', 'classic'],
+        boardStyle: DEFAULT_BOARD_STYLE,
+        unlockedBoards: [...FREE_BOARD_STYLES],
         dailyClaimedDay: 0,
         lastDailyClaimDate: null,
         lastSpinAt: null,
@@ -308,6 +331,8 @@ export const usePlayerStore = create<PlayerState>()(
         refreshCharges: state.refreshCharges,
         unlockedThemes: state.unlockedThemes,
         unlockedSkins: state.unlockedSkins,
+        boardStyle: state.boardStyle,
+        unlockedBoards: state.unlockedBoards,
         dailyClaimedDay: state.dailyClaimedDay,
         lastDailyClaimDate: state.lastDailyClaimDate,
         lastSpinAt: state.lastSpinAt,

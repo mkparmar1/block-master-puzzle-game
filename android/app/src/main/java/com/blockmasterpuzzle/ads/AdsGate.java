@@ -216,7 +216,22 @@ public class AdsGate {
 
     @VisibleForTesting
     static boolean isScreenAllowedForBanner(@NonNull String screen) {
-        return "home".equals(screen) || "level-selection".equals(screen);
+        // Every app screen shows the bottom banner, except the tutorial (no ads during onboarding).
+        // An empty screen name means splash or Game Over, which has its own native ad.
+        switch (screen) {
+            case "home":
+            case "level-selection":
+            case "modes":
+            case "game":
+            case "settings":
+            case "leaderboard":
+            case "daily":
+            case "quests":
+            case "journey":
+                return true;
+            default:
+                return false;
+        }
     }
 
     @VisibleForTesting

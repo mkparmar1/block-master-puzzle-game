@@ -132,4 +132,13 @@
         <key>surges_bomb_moves</key>
         <value>8</value>
     </entry>
+    <!-- Rising Tide -->
+    <entry>
+        <key>tide_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>tide_every_moves</key>
+        <value>12</value>
+    </entry>
 </defaultsMap>

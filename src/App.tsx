@@ -60,7 +60,10 @@ export default function App() {
     applyCurrentTheme();
   }, [applyCurrentTheme]);
 
-  // Log screen views and update banner placement (Home & Level Selection only)
+  // Screens end just above the bottom banner (with a small gap), so the ad never covers the board or controls
+  const screenBottomPx = bannerHeightDp > 0 ? bannerHeightDp + 8 : 0;
+
+  // Log screen views and update banner placement (every screen except the tutorial; hidden on Game Over)
   useEffect(() => {
     if (!isSplashVisible) {
       void logScreenView(currentScreen);
@@ -233,7 +236,7 @@ export default function App() {
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'home' && (
-          <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <HomeScreen
               onContinue={() => setCurrentScreen('game')}
               onQuickPlay={() => {
@@ -248,17 +251,16 @@ export default function App() {
               onQuests={handleQuests}
               onJourney={handleJourney}
               onGuide={() => setCurrentScreen('tutorial')}
-              bannerPaddingPx={bannerHeightDp}
             />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'level-selection' && (
-          <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
-            <LevelSelectionScreen onBack={() => setCurrentScreen('modes')} onStart={handleStartGame} bannerPaddingPx={bannerHeightDp} />
+          <motion.div key="selection" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <LevelSelectionScreen onBack={() => setCurrentScreen('modes')} onStart={handleStartGame} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'modes' && (
-          <motion.div key="modes" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="modes" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <ModesScreen
               onBack={handleHome}
               onBlockSudoku={() => {
@@ -274,12 +276,11 @@ export default function App() {
                 setCurrentScreen('game');
               }}
               onCustom={handleGoToSelection}
-              bannerPaddingPx={bannerHeightDp}
             />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'game' && (
-          <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <GameScreen onHome={handleHome} />
             {isGameOver && (
               <GameOverScreen
@@ -293,27 +294,27 @@ export default function App() {
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'settings' && (
-          <motion.div key="settings" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="settings" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <SettingsScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'leaderboard' && (
-          <motion.div key="leaderboard" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="leaderboard" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <LeaderboardScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'daily' && (
-          <motion.div key="daily" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="daily" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <DailyChallengeScreen onBack={handleHome} onStart={handleStartGame} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'quests' && (
-          <motion.div key="quests" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="quests" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <QuestsScreen onBack={handleHome} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'journey' && (
-          <motion.div key="journey" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518' }}>
+          <motion.div key="journey" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <JourneyScreen onBack={handleHome} onSelectLevel={handleStartJourneyLevel} />
           </motion.div>
         )}

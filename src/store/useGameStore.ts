@@ -25,8 +25,14 @@ import {
   CHEST,
   DEFAULT_BOMB_MOVES,
   DEFAULT_SURGE_STEP,
+  DRY_SPELL_MOVES,
+  FEVER_MOVES,
   GOLD,
   HARD_MIX_FROM_SCORE,
+  MYSTERY,
+  RESCUE_COOLDOWN,
+  RESCUE_FILL,
+  rollMysteryPrize,
   PowerKind,
   SURGE_INFO,
   SURGE_SEQUENCE,
@@ -41,6 +47,7 @@ import {
   specialsInLines,
   tickBombs,
 } from '../game/surges';
+import { DEFAULT_TIDE_EVERY, applyTide, tideDirection } from '../game/tide';
 
 /** classic: rows and columns clear. sudoku: 9×9 board where 3×3 squares clear too */
 /** zen: no game over, a stuck board clears two rows. bomb: Bomb Rush, ticking bombs keep coming */
@@ -55,6 +62,12 @@ export interface SurgeEvent {
   /** Analytics: which surprise arrived, or what happened to a bomb */
   log: 'surge_reached' | 'bomb_defused' | 'bomb_exploded' | null;
   kind: string;
+  /** Visual effect to play on the board: an explosion, or a rainbow beam along a row and column */
+  fx?: 'blast' | 'beam' | 'tide';
+  /** Board cell the effect is centred on */
+  at?: { row: number; col: number };
+  /** Effect only, no banner */
+  silent?: boolean;
 }
 
 export interface ScoreRecord {
@@ -146,7 +159,18 @@ interface GameState {
   surgeEvent: SurgeEvent | null;
   /** Bombs defused in this run (Bomb Rush shows it) */
   bombsDefused: number;
-  setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number }) => void;
+  /** Everything the last move triggered, shown as banners one after another */
+  surgeEvents: SurgeEvent[];
+  /** Moves of double points left */
+  feverMoves: number;
+  movesSinceClear: number;
+  lastRescueAt: number;
+  /** Rising Tide (default play): a new row pushes in every tideEvery moves */
+  tideEnabled: boolean;
+  tideEvery: number;
+  movesUntilTide: number;
+  tideCount: number;
+  setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number; tideEnabled?: boolean; tideEvery?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
   recordCurrentRun: () => void;
@@ -230,14 +254,26 @@ export const useGameStore = create<GameState>()(
       surgeCount: 0,
       surgeEvent: null,
       bombsDefused: 0,
+      surgeEvents: [],
+      feverMoves: 0,
+      movesSinceClear: 0,
+      lastRescueAt: -99,
+      tideEnabled: true,
+      tideEvery: DEFAULT_TIDE_EVERY,
+      movesUntilTide: DEFAULT_TIDE_EVERY,
+      tideCount: 0,
 
-      setSurgeConfig: ({ enabled, step, bombMoves }) => {
+      setSurgeConfig: ({ enabled, step, bombMoves, tideEnabled, tideEvery }) => {
         const state = get();
+        const newTideEvery = tideEvery && tideEvery >= 4 ? Math.round(tideEvery) : state.tideEvery;
         const newStep = step && step >= 100 ? Math.round(step) : state.surgeStep;
         set({
           surgesEnabled: enabled ?? state.surgesEnabled,
           surgeStep: newStep,
           surgeBombMoves: bombMoves && bombMoves >= 2 ? Math.round(bombMoves) : state.surgeBombMoves,
+          tideEnabled: tideEnabled ?? state.tideEnabled,
+          tideEvery: newTideEvery,
+          movesUntilTide: Math.min(state.movesUntilTide, newTideEvery),
           // Keep the next milestone on the new spacing without skipping past the current score
           nextSurgeAt: newStep !== state.surgeStep
             ? (Math.floor(state.score / newStep) + 1) * newStep
@@ -282,6 +318,12 @@ export const useGameStore = create<GameState>()(
           surgeCount: 0,
           surgeEvent: null,
           bombsDefused: 0,
+          surgeEvents: [],
+          feverMoves: 0,
+          movesSinceClear: 0,
+          lastRescueAt: -99,
+          movesUntilTide: get().tideEvery,
+          tideCount: 0,
         });
       },
 
@@ -362,28 +404,46 @@ export const useGameStore = create<GameState>()(
         
         if (newCombo >= 3 && !encouragement) encouragement = 'UNSTOPPABLE!';
 
-        // Temple Surges: payouts, bomb countdown, then the next surprise
+        // Temple Surges: payouts, bomb countdown, reactions to how you play, then the next milestone
         let surgeBonus = 0;
         let refreshBonus = 0;
-        let surgeEvent: SurgeEvent | null = null;
         let nextSurgeAt = state.nextSurgeAt;
         let surgeCount = state.surgeCount;
-        let pendingPower: PowerKind | null = null;
+        let feverMoves = state.feverMoves;
+        let movesSinceClear = clearedLines > 0 ? 0 : state.movesSinceClear + 1;
+        let lastRescueAt = state.lastRescueAt;
+        const pendingPowers: PowerKind[] = [];
+        const events: SurgeEvent[] = [];
         const eventId = Date.now();
+        const addEvent = (e: Omit<SurgeEvent, 'id'>) => { events.push({ id: eventId + events.length, ...e }); };
+        const giveStars = (n: number) => usePlayerStore.getState().addStars(n);
+        if (block.power) {
+          addEvent({ icon: '', title: '', text: '', log: null, kind: block.power, fx: block.power === 'bomb' ? 'blast' : 'beam', at: { row, col }, silent: true });
+        }
+
         const golds = specialsHit.filter((c) => c === GOLD).length;
         const chests = specialsHit.filter((c) => c === CHEST).length;
+        const mysteries = specialsHit.filter((c) => c === MYSTERY).length;
         const defused = specialsHit.filter((c) => c.startsWith('sp:bomb:')).length;
         if (golds > 0) {
-          usePlayerStore.getState().addStars(10 * golds);
-          surgeEvent = { id: eventId, icon: '🪙', title: `+${10 * golds} Stars!`, text: 'Gold block cleared', log: null, kind: 'gold' };
+          giveStars(10 * golds);
+          addEvent({ icon: '🪙', title: `+${10 * golds} Stars!`, text: 'Gold block cleared', log: null, kind: 'gold' });
         }
         if (chests > 0) {
           refreshBonus += chests;
-          surgeEvent = { id: eventId, icon: '🎁', title: 'Free Refresh!', text: 'Treasure chest opened', log: null, kind: 'chest' };
+          addEvent({ icon: '🎁', title: 'Free Refresh!', text: 'Treasure chest opened', log: null, kind: 'chest' });
+        }
+        for (let i = 0; i < mysteries; i++) {
+          const prize = rollMysteryPrize();
+          if (prize === 'stars') giveStars(20);
+          else if (prize === 'refresh') refreshBonus += 1;
+          else pendingPowers.push(prize);
+          const label = { stars: '+20 Stars', refresh: 'Free Refresh', rainbow: 'Rainbow Piece', bomb: 'Bomb Piece' }[prize];
+          addEvent({ icon: '❓', title: `Mystery: ${label}!`, text: 'Mystery box opened', log: null, kind: 'mystery' });
         }
         if (defused > 0) {
           surgeBonus += BOMB_DEFUSE_POINTS * defused;
-          surgeEvent = { id: eventId, icon: '✅', title: `Defused! +${BOMB_DEFUSE_POINTS * defused}`, text: 'Bomb cleared in time', log: 'bomb_defused', kind: 'tickingBomb' };
+          addEvent({ icon: '✅', title: `Defused! +${BOMB_DEFUSE_POINTS * defused}`, text: 'Bomb cleared in time', log: 'bomb_defused', kind: 'tickingBomb' });
         }
         let bombRushOver = false;
         if (surgesOn || bombRush) {
@@ -391,21 +451,61 @@ export const useGameStore = create<GameState>()(
           clearedGrid = ticked.grid;
           if (ticked.exploded > 0) {
             bombRushOver = bombRush;
-            surgeEvent = bombRush
-              ? { id: eventId, icon: '💥', title: 'Boom!', text: 'A bomb went off. Run over!', log: 'bomb_exploded', kind: 'bombRush' }
-              : { id: eventId, icon: '💥', title: 'Boom!', text: 'The bomb left stone blocks', log: 'bomb_exploded', kind: 'tickingBomb' };
+            for (const [r, c] of ticked.explodedAt) {
+              addEvent({ icon: '', title: '', text: '', log: null, kind: 'explosion', fx: 'blast', at: { row: r, col: c }, silent: true });
+            }
+            addEvent(bombRush
+              ? { icon: '💥', title: 'Boom!', text: 'A bomb went off. Run over!', log: 'bomb_exploded', kind: 'bombRush' }
+              : { icon: '💥', title: 'Boom!', text: 'The bomb left stone blocks', log: 'bomb_exploded', kind: 'tickingBomb' });
           }
         }
 
-        const newScore = state.score + placementPoints + linePoints + surgeBonus;
+        // Reactions to how you play (Classic, Custom, Block Sudoku)
+        if (surgesOn) {
+          const naturalClears = lineResult.clearedLines; // rainbow clears don't count as a double clear
+          if (newCombo === 3) {
+            pendingPowers.push('rainbow');
+            addEvent({ icon: '🌈', title: 'Combo x3!', text: 'Free rainbow piece', log: 'surge_reached', kind: 'combo3' });
+          }
+          if (newCombo === 5) {
+            giveStars(15);
+            addEvent({ icon: '⭐', title: 'Combo x5! +15 Stars', text: 'Keep the streak going', log: 'surge_reached', kind: 'combo5' });
+          }
+          if (naturalClears >= 3) {
+            pendingPowers.push('bomb');
+            addEvent({ icon: '💣', title: 'Triple Clear!', text: 'Free bomb piece', log: 'surge_reached', kind: 'triple' });
+          } else if (naturalClears === 2) {
+            giveStars(5);
+            addEvent({ icon: '⭐', title: 'Double Clear! +5 Stars', text: 'Two lines at once', log: 'surge_reached', kind: 'double' });
+          }
+          if (newBoardClears > state.boardClears) {
+            giveStars(25);
+            addEvent({ icon: '🌟', title: 'Perfect! +25 Stars', text: 'Whole board cleared', log: 'surge_reached', kind: 'perfect' });
+          }
+          if (movesSinceClear >= DRY_SPELL_MOVES) {
+            pendingPowers.push('rainbow');
+            movesSinceClear = 0;
+            addEvent({ icon: '🍀', title: 'Lucky Break!', text: 'A rainbow piece to get you clearing', log: 'surge_reached', kind: 'lucky' });
+          }
+        }
+
+        // Fever doubles everything scored this move
+        const multiplier = surgesOn && feverMoves > 0 ? 2 : 1;
+        if (multiplier > 1) feverMoves -= 1;
+        const newScore = state.score + (placementPoints + linePoints + surgeBonus) * multiplier;
 
         if (surgesOn && newScore >= nextSurgeAt) {
           const kind: SurgeKind = SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length];
           let arrived = true;
           if (kind === 'bombPiece' || kind === 'rainbow') {
-            pendingPower = kind === 'bombPiece' ? 'bomb' : 'rainbow';
+            pendingPowers.push(kind === 'bombPiece' ? 'bomb' : 'rainbow');
+          } else if (kind === 'fever') {
+            feverMoves = FEVER_MOVES;
           } else {
-            const cell = kind === 'gold' ? GOLD : kind === 'chest' ? CHEST : bombCell(bombMovesFor(surgeCount, state.surgeBombMoves));
+            const cell = kind === 'gold' ? GOLD
+              : kind === 'chest' ? CHEST
+              : kind === 'mystery' ? MYSTERY
+              : bombCell(bombMovesFor(surgeCount, state.surgeBombMoves));
             const spawned = spawnSpecialCell(clearedGrid, cell);
             if (spawned) clearedGrid = spawned;
             else arrived = false; // no safe spot this time: the surprise is skipped
@@ -413,7 +513,18 @@ export const useGameStore = create<GameState>()(
           surgeCount += 1;
           nextSurgeAt = (Math.floor(newScore / state.surgeStep) + 1) * state.surgeStep;
           if (arrived) {
-            surgeEvent = { id: eventId, ...SURGE_INFO[kind], log: 'surge_reached', kind };
+            addEvent({ ...SURGE_INFO[kind], log: 'surge_reached', kind });
+          }
+        }
+
+        // Rescue: a nearly full board gets a bomb piece (not too often)
+        if (surgesOn) {
+          const cells = clearedGrid.length * clearedGrid.length;
+          const filled = clearedGrid.flat().filter((c) => c !== null).length;
+          if (filled / cells >= RESCUE_FILL && newBlocksPlaced - lastRescueAt >= RESCUE_COOLDOWN) {
+            pendingPowers.push('bomb');
+            lastRescueAt = newBlocksPlaced;
+            addEvent({ icon: '🛟', title: 'Rescue!', text: 'Board is getting full. Free bomb piece', log: 'surge_reached', kind: 'rescue' });
           }
         }
         const newHighScore = Math.max(newScore, state.highScore);
@@ -431,10 +542,31 @@ export const useGameStore = create<GameState>()(
             const spawned = spawnSpecialCell(clearedGrid, bombCell(moves));
             if (spawned) {
               clearedGrid = spawned;
-              if (!surgeEvent) {
-                surgeEvent = { id: eventId, icon: '💣', title: 'Bomb incoming!', text: `Clear its line within ${moves} moves`, log: null, kind: 'bombRush' };
+              if (events.length === 0) {
+                addEvent({ icon: '💣', title: 'Bomb incoming!', text: `Clear its line within ${moves} moves`, log: null, kind: 'bombRush' });
               }
             }
+          }
+        }
+
+        // Rising Tide (default play): a new row pushes in from the bottom, every third time from the top
+        let movesUntilTide = state.movesUntilTide;
+        let tideCount = state.tideCount;
+        const tideOn = state.tideEnabled && !state.journeyLevel && !state.isDailyChallenge
+          && state.gameMode !== 'zen' && state.gameMode !== 'bomb';
+        if (tideOn && !bombRushOver) {
+          movesUntilTide -= 1;
+          if (movesUntilTide <= 0) {
+            const direction = tideDirection(tideCount);
+            const tide = applyTide(clearedGrid, direction);
+            if (tide) {
+              clearedGrid = tide.grid;
+              tideCount += 1;
+              addEvent(direction === 'up'
+                ? { icon: '⬆️', title: 'Rising Tide!', text: 'A new row pushed up from below', log: 'surge_reached', kind: 'tide', fx: 'tide' }
+                : { icon: '⬇️', title: 'Sky Fall!', text: 'A new row dropped in from above', log: 'surge_reached', kind: 'tide', fx: 'tide' });
+            }
+            movesUntilTide = state.tideEvery;
           }
         }
 
@@ -443,10 +575,11 @@ export const useGameStore = create<GameState>()(
         let finalAvailableBlocks = newAvailableBlocks.length === 0
           ? dealPlayableBlocks(clearedGrid, state.difficulty, 3, hardMix)
           : newAvailableBlocks;
-        // A power piece surprise takes one tray slot
-        if (pendingPower) {
-          const slot = Math.floor(Math.random() * finalAvailableBlocks.length);
-          finalAvailableBlocks[slot] = makePowerPiece(pendingPower);
+        // Each power piece takes a tray slot that doesn't already hold one
+        for (const power of pendingPowers) {
+          const free = finalAvailableBlocks.map((b, i) => (b.power ? -1 : i)).filter((i) => i >= 0);
+          if (free.length === 0) break;
+          finalAvailableBlocks[free[Math.floor(Math.random() * free.length)]] = makePowerPiece(power);
         }
 
         // Zen: never stuck. Clear the two fullest rows and deal fresh pieces
@@ -454,7 +587,7 @@ export const useGameStore = create<GameState>()(
         if (zen && isTrueDeadlock(clearedGrid, finalAvailableBlocks)) {
           clearedGrid = relieveBoard(clearedGrid);
           finalAvailableBlocks = dealPlayableBlocks(clearedGrid, state.difficulty, 3);
-          surgeEvent = { id: eventId, icon: '🍃', title: 'Breathe', text: 'Two rows cleared to keep you going', log: null, kind: 'zen' };
+          addEvent({ icon: '🍃', title: 'Breathe', text: 'Two rows cleared to keep you going', log: null, kind: 'zen' });
         }
 
         // Check for game over (only count Undo if in Journey mode where Undo is available)
@@ -530,8 +663,14 @@ export const useGameStore = create<GameState>()(
           refreshCharges: state.refreshCharges + refreshBonus,
           nextSurgeAt,
           surgeCount,
-          surgeEvent: surgeEvent ?? state.surgeEvent,
+          surgeEvent: events.length > 0 ? events[events.length - 1] : state.surgeEvent,
+          surgeEvents: events.length > 0 ? events : state.surgeEvents,
           bombsDefused: state.bombsDefused + defused,
+          feverMoves,
+          movesSinceClear,
+          lastRescueAt,
+          movesUntilTide,
+          tideCount,
         });
 
         if (encouragement) {
@@ -627,6 +766,12 @@ export const useGameStore = create<GameState>()(
           surgeCount: 0,
           surgeEvent: null,
           bombsDefused: 0,
+          surgeEvents: [],
+          feverMoves: 0,
+          movesSinceClear: 0,
+          lastRescueAt: -99,
+          movesUntilTide: get().tideEvery,
+          tideCount: 0,
         });
       },
 
@@ -830,6 +975,11 @@ export const useGameStore = create<GameState>()(
         journeyLevel: state.journeyLevel,
         gameMode: state.gameMode,
         bombsDefused: state.bombsDefused,
+        feverMoves: state.feverMoves,
+        movesSinceClear: state.movesSinceClear,
+        lastRescueAt: state.lastRescueAt,
+        movesUntilTide: state.movesUntilTide,
+        tideCount: state.tideCount,
         nextSurgeAt: state.nextSurgeAt,
         surgeCount: state.surgeCount,
       }),

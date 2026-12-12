@@ -80,11 +80,11 @@ public class RemoteSwitchesTest {
     }
 
     @Test
-    public void toJsonObjectContainsAll30Keys() {
+    public void toJsonObjectContainsAll32Keys() {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         JSONObject json = switches.toJsonObject();
 
-        assertEquals(30, json.length());
+        assertEquals(32, json.length());
         assertTrue(json.has(RemoteSwitches.KEY_ADS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_ANALYTICS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_UPDATE_MIN_VERSION_CODE));
@@ -93,6 +93,8 @@ public class RemoteSwitchesTest {
         assertTrue(json.has(RemoteSwitches.KEY_SURGES_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_SURGES_STEP));
         assertTrue(json.has(RemoteSwitches.KEY_SURGES_BOMB_MOVES));
+        assertTrue(json.has(RemoteSwitches.KEY_TIDE_ENABLED));
+        assertTrue(json.has(RemoteSwitches.KEY_TIDE_EVERY_MOVES));
     }
 
     @Test

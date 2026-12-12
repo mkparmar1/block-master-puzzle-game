@@ -8,6 +8,9 @@ import { Grid as GridType } from '../game/gridLogic';
 import { Cell } from './Cell';
 import { displayColor } from '../game/surges';
 import { HintSparkle } from './ParticleEffect';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { getBoardStyle } from '../lib/boardStyles';
+import { ArtName, artUrl } from '../lib/gameArt';
 
 function cn(...classes: any[]) {
   return classes.filter(Boolean).filter(c => typeof c === 'string').join(' ');
@@ -30,6 +33,9 @@ interface GridProps {
 
 export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCell, onCellClick, sudokuBoxes = false }) => {
   const size = grid.length;
+  const board = getBoardStyle(usePlayerStore((s) => s.boardStyle));
+  // A board image in src/assets/art (board_<style>) replaces the drawn texture
+  const boardArt = artUrl(`board_${board.id}` as ArtName);
 
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
   const clearingRows = new Set<number>();
@@ -86,18 +92,10 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
     <div
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
       style={{
-        background:
-          'radial-gradient(ellipse at 50% 0%, rgba(245,196,67,0.12) 0%, transparent 62%), linear-gradient(180deg, rgba(22,10,44,0.98) 0%, rgba(12,5,24,0.99) 100%)',
-        border: '2px solid rgba(245, 196, 67, 0.36)',
+        ...board.frame,
+        ...(boardArt ? { background: `url("${boardArt}") center / cover no-repeat` } : {}),
         borderRadius: '1.5rem',
         padding: '8px',
-        boxShadow: `
-          0 0 0 2px rgba(245,196,67,0.12),
-          0 22px 60px rgba(0,0,0,0.72),
-          inset 0 2px 6px rgba(255,255,255,0.08),
-          inset 0 -6px 18px rgba(0,0,0,0.65),
-          0 0 38px rgba(139,92,246,0.16)
-        `,
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
         gridTemplateRows: `repeat(${size}, 1fr)`,

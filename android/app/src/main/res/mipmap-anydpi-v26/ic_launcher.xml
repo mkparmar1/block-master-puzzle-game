@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: the Aztec emblem artwork. The emblem sits in the middle 86dp of the 108dp
+     background layer, so every launcher mask (circle, squircle, rounded square) shows it whole. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background>
         <bitmap android:src="@mipmap/ic_launcher_background" />
     </background>
     <foreground>
-        <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
+        <color android:color="@android:color/transparent" />
     </foreground>
 </adaptive-icon>

@@ -15,6 +15,16 @@ import { useThemeStore } from '../store/useThemeStore';
 import { canPlaceBlock, isTrueDeadlock } from '../game/gridLogic';
 import { useBackHandler } from '../lib/backHandlers';
 import { SURGE_INFO, SURGE_SEQUENCE } from '../game/surges';
+import { BlastFx, BeamFx } from '../components/BoardFx';
+import { ArtName, GameArt } from '../lib/gameArt';
+
+/** Banner art slot for each surprise kind (falls back to the emoji icon) */
+const SURGE_ART: Record<string, ArtName> = {
+  gold: 'surge_gold', bombPiece: 'surge_bombPiece', tickingBomb: 'surge_tickingBomb', rainbow: 'surge_rainbow',
+  fever: 'surge_fever', chest: 'surge_chest', mystery: 'surge_mystery', combo3: 'surge_combo', combo5: 'surge_combo',
+  double: 'surge_combo', triple: 'surge_combo', lucky: 'surge_lucky', rescue: 'surge_rescue', perfect: 'surge_perfect',
+  tide: 'surge_tide', bombRush: 'surge_tickingBomb',
+};
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
@@ -189,27 +199,93 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   // Temple Surges: spacing, bomb countdown and on/off come from Remote Config
   useEffect(() => {
     void getRemoteSwitches().then((sw) =>
-      setSurgeConfig({ enabled: sw.surges_enabled, step: sw.surges_step, bombMoves: sw.surges_bomb_moves })
+      setSurgeConfig({
+        enabled: sw.surges_enabled, step: sw.surges_step, bombMoves: sw.surges_bomb_moves,
+        tideEnabled: sw.tide_enabled, tideEvery: sw.tide_every_moves,
+      })
     );
   }, [setSurgeConfig]);
 
   const surgesActive = surgesEnabled && !journeyLevel && !isDailyChallenge && gameMode !== 'zen' && gameMode !== 'bomb';
   const bombsDefused = useGameStore((s) => s.bombsDefused);
   const nextSurge = SURGE_INFO[SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length]];
+  // Rising Tide countdown (default play)
+  const tideEnabled = useGameStore((s) => s.tideEnabled);
+  const movesUntilTide = useGameStore((s) => s.movesUntilTide);
+  const tideCount = useGameStore((s) => s.tideCount);
+  const tideActive = tideEnabled && !journeyLevel && !isDailyChallenge && gameMode !== 'zen' && gameMode !== 'bomb';
+  const tideWarning = tideActive && movesUntilTide <= 3;
+  const nextTideDown = (tideCount + 1) % 3 === 0;
+  const [tideAnim, setTideAnim] = useState<'up' | 'down' | null>(null);
+  const playTideFx = (direction: 'up' | 'down') => {
+    setTideAnim(direction);
+    setTimeout(() => setTideAnim(null), 380);
+    vibrate([30, 30, 60]);
+    playSynthTone(direction === 'up' ? 160 : 420, direction === 'up' ? 420 : 140, 0.32, 'triangle', soundVolume * 0.8);
+  };
+
   const surgeProgressPct = Math.max(0, Math.min(100, Math.round(((score - (nextSurgeAt - surgeStep)) / surgeStep) * 100)));
 
-  // Banner for the latest surprise (and analytics for it)
+  // Banners for surprises, one after another when a move triggers several (and analytics for each)
+  const surgeEvents = useGameStore((s) => s.surgeEvents);
+  const feverMoves = useGameStore((s) => s.feverMoves);
   const [surgeBanner, setSurgeBanner] = useState<typeof surgeEvent>(null);
-  const shownSurgeId = useRef<number | null>(surgeEvent?.id ?? null);
+
+  // Explosions and rainbow beams on the board, placed from the grid's position on screen
+  type BoardFxItem = { id: number; type: 'blast' | 'beam'; x: number; y: number; cell: number; rect: { left: number; top: number; width: number; height: number } };
+  const [boardFx, setBoardFx] = useState<BoardFxItem[]>([]);
+  const playBoardFx = (type: 'blast' | 'beam', row: number, col: number) => {
+    const el = gridRef.current;
+    if (!el) return;
+    const board = (el.querySelector(".gs-grid") as HTMLElement | null) ?? el;
+    const r = board.getBoundingClientRect();
+    const size = grid.length;
+    // Measure the real cell on screen (border, padding and gaps included)
+    const cellEl = board.children[row * size + col] as HTMLElement | undefined;
+    const c = cellEl?.getBoundingClientRect();
+    const cell = c ? c.width : r.width / size;
+    const x = c ? c.left + c.width / 2 : r.left + (col + 0.5) * cell;
+    const y = c ? c.top + c.height / 2 : r.top + (row + 0.5) * cell;
+    const id = Date.now() + Math.random();
+    setBoardFx((list) => [...list, { id, type, x, y, cell, rect: { left: r.left, top: r.top, width: r.width, height: r.height } }]);
+    setTimeout(() => setBoardFx((list) => list.filter((f) => f.id !== id)), 1000);
+    if (type === 'blast') {
+      setBoardShake(true);
+      setTimeout(() => setBoardShake(false), 320);
+      vibrate([60, 30, 140]);
+      playSynthTone(150, 38, 0.38, 'sawtooth', soundVolume);
+      playSynthTone(90, 30, 0.45, 'square', soundVolume * 0.6);
+    } else {
+      vibrate(40);
+      playSynthTone(520, 1250, 0.3, 'sine', soundVolume * 0.8);
+    }
+  };
+  const [bannerQueue, setBannerQueue] = useState<NonNullable<typeof surgeEvent>[]>([]);
+  const seenSurgeIds = useRef<Set<number>>(new Set(surgeEvents.map((e) => e.id)));
   useEffect(() => {
-    if (!surgeEvent || surgeEvent.id === shownSurgeId.current) return;
-    shownSurgeId.current = surgeEvent.id;
-    setSurgeBanner(surgeEvent);
-    if (surgeEvent.log) void logProductEvent(surgeEvent.log, { kind: surgeEvent.kind, score });
-    const t = setTimeout(() => setSurgeBanner(null), 2800);
+    const fresh = surgeEvents.filter((e) => !seenSurgeIds.current.has(e.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((e) => {
+      seenSurgeIds.current.add(e.id);
+      if (e.log) void logProductEvent(e.log, { kind: e.kind, score });
+      if (e.fx === 'tide') playTideFx(e.icon === '⬇️' ? 'down' : 'up');
+      else if (e.fx && e.at) playBoardFx(e.fx, e.at.row, e.at.col);
+    });
+    const banners = fresh.filter((e) => !e.silent);
+    if (banners.length > 0) setBannerQueue((q) => [...q, ...banners].slice(-4));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surgeEvents]);
+  useEffect(() => {
+    if (surgeBanner || bannerQueue.length === 0) return;
+    setSurgeBanner(bannerQueue[0]);
+    setBannerQueue((q) => q.slice(1));
+  }, [surgeBanner, bannerQueue]);
+  useEffect(() => {
+    if (!surgeBanner) return;
+    const t = setTimeout(() => setSurgeBanner(null), bannerQueue.length > 0 ? 1600 : 2600);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surgeEvent]);
+  }, [surgeBanner]);
 
   const { currentTheme } = useThemeStore();
   const { addXP, addStats, syncRank, advanceQuest, syncQuests, unlockLevel, stars, addStars, consumeItem, inventory } = usePlayerStore();
@@ -689,9 +765,25 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               />
             </div>
             <span className="text-[10px] font-black text-amber-200 whitespace-nowrap tabular-nums">
-              {nextSurge.icon} {nextSurge.title.replace('!', '')} at {nextSurgeAt.toLocaleString()}
+              {feverMoves > 0
+                ? `🔥 x2 points · ${feverMoves} move${feverMoves === 1 ? '' : 's'}`
+                : `${nextSurge.icon} ${nextSurge.title.replace('!', '')} at ${nextSurgeAt.toLocaleString()}`}
             </span>
           </div>
+        )}
+
+        {/* Rising Tide warning: the last 3 moves before a new row pushes in */}
+        {tideWarning && (
+          <motion.div
+            key={`tide-${movesUntilTide}`}
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.14em] border ${
+              movesUntilTide <= 1 ? 'bg-red-500/25 border-red-400 text-red-200 animate-pulse' : 'bg-sky-500/15 border-sky-300/50 text-sky-200'
+            }`}
+          >
+            {nextTideDown ? '⬇️ Row drops from above' : '⬆️ Row rises from below'} in {movesUntilTide} move{movesUntilTide === 1 ? '' : 's'}
+          </motion.div>
         )}
 
         {/* Surprise banner */}
@@ -706,7 +798,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-40 pointer-events-none w-[min(92vw,22rem)]"
             >
               <div className="aztlan-card-gold rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
-                <span className="text-2xl leading-none">{surgeBanner.icon}</span>
+                <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center">
+                  {(() => {
+                    const art: ArtName | undefined =
+                      surgeBanner.log === 'bomb_defused' ? 'surge_defused'
+                      : surgeBanner.log === 'bomb_exploded' ? 'surge_boom'
+                      : SURGE_ART[surgeBanner.kind];
+                    const emoji = <span className="text-2xl leading-none">{surgeBanner.icon}</span>;
+                    return art ? <GameArt name={art} fallback={emoji} className="w-9 h-9 object-contain" /> : emoji;
+                  })()}
+                </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-amber-200 leading-tight">{surgeBanner.title}</p>
                   <p className="text-[11px] font-semibold text-slate-200 leading-tight">{surgeBanner.text}</p>
@@ -820,7 +921,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
         <motion.div
           ref={gridRef}
-          animate={boardShake ? { x: [0, -5, 5, -4, 4, 0], y: [0, 2, -2, 1, 0] } : { x: 0, y: 0 }}
+          animate={
+            boardShake ? { x: [0, -5, 5, -4, 4, 0], y: [0, 2, -2, 1, 0] }
+            : tideAnim ? { x: 0, y: tideAnim === 'up' ? [18, -4, 0] : [-18, 4, 0] }
+            : { x: 0, y: 0 }
+          }
           transition={{ duration: 0.28 }}
           className={cn("w-full max-w-[min(88vw,48dvh)] sm:max-w-[min(28rem,56dvh)]", isHammerActive && "cursor-crosshair")}
         >
@@ -849,7 +954,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </button>
 
         <div
-          className="w-full grid grid-cols-3 items-center rounded-[1.6rem] py-2.5 sm:py-3 px-1 overflow-hidden"
+          // No overflow clipping here: a dragged piece must stay visible over the board and outside the tray
+          className="w-full grid grid-cols-3 items-center rounded-[1.6rem] py-2.5 sm:py-3 px-1"
           style={{
             minHeight: '5.2rem',
             background: 'rgba(18, 8, 35, 0.9)',
@@ -1045,6 +1151,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       />
       <StarShop isOpen={showShop} onClose={() => setShowShop(false)} />
       <HammerSmash active={hammerSmashData.active} x={hammerSmashData.x} y={hammerSmashData.y} />
+      {boardFx.map((f) =>
+        f.type === 'blast'
+          ? <BlastFx key={f.id} x={f.x} y={f.y} cell={f.cell} />
+          : <BeamFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />
+      )}
       </div>
     </AztlanBackdrop>
   );

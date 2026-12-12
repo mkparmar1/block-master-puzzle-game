@@ -18,19 +18,35 @@
 import { Grid, canPlaceBlock, fullBoxes } from './gridLogic';
 import { BlockTemplate, Shape } from './blockShapes';
 
-export type SurgeKind = 'gold' | 'bombPiece' | 'tickingBomb' | 'rainbow' | 'chest';
+export type SurgeKind = 'gold' | 'bombPiece' | 'tickingBomb' | 'rainbow' | 'fever' | 'chest' | 'mystery';
 export type PowerKind = 'bomb' | 'rainbow';
 
 /** The order surprises arrive in: rewards and helpers alternate with the one challenge */
-export const SURGE_SEQUENCE: SurgeKind[] = ['gold', 'bombPiece', 'tickingBomb', 'rainbow', 'chest'];
+export const SURGE_SEQUENCE: SurgeKind[] = ['gold', 'bombPiece', 'tickingBomb', 'rainbow', 'fever', 'chest', 'mystery'];
 
 export const SURGE_INFO: Record<SurgeKind, { title: string; text: string; icon: string }> = {
   gold: { title: 'Gold Block!', text: 'Clear its row or column for +10 stars', icon: '🪙' },
   bombPiece: { title: 'Bomb Piece!', text: 'Drop it anywhere to blast a 3×3 area', icon: '💣' },
   tickingBomb: { title: 'Ticking Bomb!', text: 'Clear its line before the countdown ends', icon: '⏳' },
   rainbow: { title: 'Rainbow Piece!', text: 'Fits any gap and clears its row and column', icon: '🌈' },
+  fever: { title: 'Fever!', text: 'Double points for the next 5 moves', icon: '🔥' },
   chest: { title: 'Treasure Chest!', text: 'Clear its line to win a free refresh', icon: '🎁' },
+  mystery: { title: 'Mystery Box!', text: 'Clear its line for a random prize', icon: '❓' },
 };
+
+/** Fever lasts this many moves, at double points */
+export const FEVER_MOVES = 5;
+/** Moves without any clear before a Lucky Break helper arrives */
+export const DRY_SPELL_MOVES = 7;
+/** Board this full (share of cells) brings a Rescue bomb piece, at most once every RESCUE_COOLDOWN moves */
+export const RESCUE_FILL = 0.7;
+export const RESCUE_COOLDOWN = 10;
+
+export type MysteryPrize = 'stars' | 'refresh' | 'rainbow' | 'bomb';
+export function rollMysteryPrize(random: () => number = Math.random): MysteryPrize {
+  const prizes: MysteryPrize[] = ['stars', 'refresh', 'rainbow', 'bomb'];
+  return prizes[Math.floor(random() * prizes.length)];
+}
 
 export const DEFAULT_SURGE_STEP = 1000;
 export const DEFAULT_BOMB_MOVES = 8;
@@ -43,6 +59,7 @@ export const HARD_MIX_FROM_SCORE = 6000;
 export const GOLD = 'sp:gold';
 export const CHEST = 'sp:chest';
 export const STONE = 'sp:stone';
+export const MYSTERY = 'sp:mystery';
 export const bombCell = (moves: number) => `sp:bomb:${moves}`;
 
 export const isSpecial = (cell: string | null): cell is string => !!cell && cell.startsWith('sp:');
@@ -188,10 +205,14 @@ export function spawnSpecialCell(grid: Grid, cell: string, random: () => number 
  * One move passes for every ticking bomb. A bomb that reaches 0 turns into stone and drops
  * up to 2 more stones on empty neighbours (never completing a line).
  */
-export function tickBombs(grid: Grid, random: () => number = Math.random): { grid: Grid; exploded: number } {
+export function tickBombs(
+  grid: Grid,
+  random: () => number = Math.random,
+): { grid: Grid; exploded: number; explodedAt: [number, number][] } {
   const size = grid.length;
   const g = grid.map((row) => [...row]);
   let exploded = 0;
+  const explodedAt: [number, number][] = [];
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
       const left = bombMovesLeft(g[r][c]);
@@ -201,6 +222,7 @@ export function tickBombs(grid: Grid, random: () => number = Math.random): { gri
         continue;
       }
       exploded++;
+      explodedAt.push([r, c]);
       g[r][c] = STONE;
       const neighbours: [number, number][] = [];
       for (let dr = -1; dr <= 1; dr++) {
@@ -222,5 +244,5 @@ export function tickBombs(grid: Grid, random: () => number = Math.random): { gri
       }
     }
   }
-  return { grid: g, exploded };
+  return { grid: g, exploded, explodedAt };
 }

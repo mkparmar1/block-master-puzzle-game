@@ -12,14 +12,15 @@ import java.util.concurrent.TimeUnit;
 public class AdsGateTest {
 
     @Test
-    public void bannerOnlyAllowedOnHomeAndLevelSelection() {
-        assertTrue(AdsGate.isScreenAllowedForBanner("home"));
-        assertTrue(AdsGate.isScreenAllowedForBanner("level-selection"));
+    public void bannerOnEveryScreenExceptTutorialAndGameOver() {
+        for (String screen : new String[]{"home", "level-selection", "modes", "game", "settings",
+                "leaderboard", "daily", "quests", "journey"}) {
+            assertTrue(screen, AdsGate.isScreenAllowedForBanner(screen));
+        }
 
-        assertFalse(AdsGate.isScreenAllowedForBanner("game"));
         assertFalse(AdsGate.isScreenAllowedForBanner("tutorial"));
-        assertFalse(AdsGate.isScreenAllowedForBanner("settings"));
         assertFalse(AdsGate.isScreenAllowedForBanner("game_over"));
+        assertFalse(AdsGate.isScreenAllowedForBanner(""));
     }
 
     @Test

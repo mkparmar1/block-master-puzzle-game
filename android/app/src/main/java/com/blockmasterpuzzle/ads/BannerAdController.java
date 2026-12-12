@@ -17,7 +17,8 @@ import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.LoadAdError;
 
 /**
- * Controls bottom banner ads on allowed screens (Home and Level Selection only).
+ * Controls the bottom banner ad on allowed screens (every screen except the tutorial; see AdsGate).
+ * The web layer shrinks each screen to end above the banner, so it never covers the board or controls.
  */
 public class BannerAdController {
     private static final String TAG = "BannerAdController";
