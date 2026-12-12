@@ -124,7 +124,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 border-2 border-amber-400 bg-[#0C0518] shadow-[0_0_26px_rgba(245,196,67,0.32)] mb-3.5 overflow-hidden">
               <img
-                src="/assets/game/emblem.jpg"
+                src="/logo.jpg"
                 alt="Block Master"
                 className="w-full h-full object-cover rounded-xl"
               />

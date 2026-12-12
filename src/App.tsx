@@ -265,6 +265,14 @@ export default function App() {
                 useGameStore.getState().startGame(9, 'medium', false, 'sudoku');
                 setCurrentScreen('game');
               }}
+              onZen={() => {
+                useGameStore.getState().startGame(8, 'medium', false, 'zen');
+                setCurrentScreen('game');
+              }}
+              onBombRush={() => {
+                useGameStore.getState().startGame(8, 'medium', false, 'bomb');
+                setCurrentScreen('game');
+              }}
               onCustom={handleGoToSelection}
               bannerPaddingPx={bannerHeightDp}
             />
@@ -379,23 +387,33 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
             transition={{ duration: 0.5 }}
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-            style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 50%, #0C0519 100%)' }}
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden"
+            style={{ background: '#0C0518' }}
           >
+            <img
+              src="/assets/bg/golden-palace.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none"
+            />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: 'radial-gradient(circle at 50% 48%, rgba(12,5,24,0.22) 0%, rgba(12,5,24,0.62) 100%)' }}
+            />
             <motion.div
               initial={{ scale: 0.6, opacity: 0 }}
               animate={{ scale: [0.6, 1.08, 1], opacity: 1 }}
               transition={{ duration: 0.9, times: [0, 0.7, 1], ease: "easeOut" }}
-              className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl p-2 border-2 border-amber-400 shadow-[0_0_40px_rgba(245,196,67,0.35)] bg-[#030C28] relative"
+              className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl p-1.5 border-2 border-amber-400 shadow-[0_0_40px_rgba(245,196,67,0.45)] bg-[#0C0518] relative z-10 overflow-hidden"
             >
-               <img src="/logo.png" alt="Logo" className="w-full h-full object-contain rounded-2xl" />
+               <img src="/logo.jpg" alt="Logo" className="w-full h-full object-cover rounded-2xl" />
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7 }}
-              className="mt-7 text-center"
+              className="mt-7 text-center relative z-10"
             >
                <h1 className="text-3xl font-black tracking-[0.14em] mb-2 uppercase">
                  <span className="text-amber-300">BLOCK</span>

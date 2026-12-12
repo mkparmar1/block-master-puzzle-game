@@ -144,7 +144,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
           <div className="w-full flex items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
               <img
-                src="/assets/game/emblem.jpg"
+                src="/logo.jpg"
                 alt="Block Master"
                 className="w-8 h-8 rounded-xl border border-amber-400/70 object-cover"
               />
@@ -178,7 +178,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete }) =>
           >
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl aztlan-card-gold mb-2.5 shadow-[0_0_24px_rgba(245,196,67,0.3)]">
               {step === 0 ? (
-                <img src="/assets/game/emblem.jpg" alt="" className="w-10 h-10 rounded-xl object-cover" />
+                <img src="/logo.jpg" alt="" className="w-10 h-10 rounded-xl object-cover" />
               ) : step === 1 ? (
                 <IconFlame3D size={32} />
               ) : (

@@ -59,6 +59,16 @@ export const placeBlock = (
   return newGrid;
 };
 
+/** Zen mode: empties the two fullest rows so a stuck board can keep going */
+export const relieveBoard = (grid: Grid): Grid => {
+  const fullest = grid
+    .map((row, r) => ({ r, filled: row.filter((c) => c !== null).length }))
+    .sort((a, b) => b.filled - a.filled)
+    .slice(0, 2)
+    .map((x) => x.r);
+  return grid.map((row, r) => (fullest.includes(r) ? row.map(() => null) : [...row]));
+};
+
 /** Full 3×3 squares (Block Sudoku), as [boxRow, boxCol] in square units */
 export const fullBoxes = (grid: Grid): [number, number][] => {
   const size = grid.length;

@@ -193,7 +193,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     );
   }, [setSurgeConfig]);
 
-  const surgesActive = surgesEnabled && !journeyLevel && !isDailyChallenge;
+  const surgesActive = surgesEnabled && !journeyLevel && !isDailyChallenge && gameMode !== 'zen' && gameMode !== 'bomb';
+  const bombsDefused = useGameStore((s) => s.bombsDefused);
   const nextSurge = SURGE_INFO[SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length]];
   const surgeProgressPct = Math.max(0, Math.min(100, Math.round(((score - (nextSurgeAt - surgeStep)) / surgeStep) * 100)));
 
@@ -670,6 +671,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <IconPause3D size={20} />
           </TempleIconBtn>
         </div>
+
+        {/* Zen and Bomb Rush: one line saying what this mode is about */}
+        {!journeyLevel && !isDailyChallenge && (gameMode === 'zen' || gameMode === 'bomb') && (
+          <div className="w-full flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">
+            {gameMode === 'zen' ? '🍃 Zen · no game over' : `💣 Bomb Rush · defused ${bombsDefused}`}
+          </div>
+        )}
 
         {/* Temple Surges: what comes next and how close it is (Classic) */}
         {surgesActive && (

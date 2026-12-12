@@ -82,7 +82,7 @@ const CornerLeafSvg: React.FC<{
 );
 
 const BG_IMAGE_MAP: Record<string, string> = {
-  aztlan_classic: '/assets/bg/aztec-temple.jpg',
+  aztlan_classic: '/assets/bg/golden-palace.jpg',
   emerald_jungle: '/assets/bg/emerald-jungle.jpg',
   volcano_caldera: '/assets/bg/volcano-lava.jpg',
   inferno: '/assets/bg/volcano-lava.jpg',

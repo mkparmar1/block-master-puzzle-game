@@ -12,7 +12,8 @@ import {
   placeBlock, 
   checkLines, 
   isGameOver,
-  isTrueDeadlock
+  isTrueDeadlock,
+  relieveBoard
 } from '../game/gridLogic';
 import { BlockTemplate, getRandomBlocks, Difficulty, rotateBlock } from '../game/blockShapes';
 import { Achievement, checkAchievements } from '../lib/achievements';
@@ -42,7 +43,8 @@ import {
 } from '../game/surges';
 
 /** classic: rows and columns clear. sudoku: 9×9 board where 3×3 squares clear too */
-export type GameMode = 'classic' | 'sudoku';
+/** zen: no game over, a stuck board clears two rows. bomb: Bomb Rush, ticking bombs keep coming */
+export type GameMode = 'classic' | 'sudoku' | 'zen' | 'bomb';
 
 /** Something a Temple Surge did, shown as a banner and logged by the game screen */
 export interface SurgeEvent {
@@ -142,6 +144,8 @@ interface GameState {
   nextSurgeAt: number;
   surgeCount: number;
   surgeEvent: SurgeEvent | null;
+  /** Bombs defused in this run (Bomb Rush shows it) */
+  bombsDefused: number;
   setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
@@ -225,6 +229,7 @@ export const useGameStore = create<GameState>()(
       nextSurgeAt: DEFAULT_SURGE_STEP,
       surgeCount: 0,
       surgeEvent: null,
+      bombsDefused: 0,
 
       setSurgeConfig: ({ enabled, step, bombMoves }) => {
         const state = get();
@@ -276,6 +281,7 @@ export const useGameStore = create<GameState>()(
           nextSurgeAt: get().surgeStep,
           surgeCount: 0,
           surgeEvent: null,
+          bombsDefused: 0,
         });
       },
 
@@ -287,7 +293,10 @@ export const useGameStore = create<GameState>()(
         const block = state.availableBlocks[blockIndex];
         const blockShape = shape || block.shape;
         if (!canPlacePiece(state.grid, { shape: blockShape, power: block.power }, row, col)) return false;
-        const surgesOn = state.surgesEnabled && !state.journeyLevel && !state.isDailyChallenge;
+        // Surprises run in Classic, Custom and Block Sudoku; Zen stays calm and Bomb Rush has its own bombs
+        const surgesOn = state.surgesEnabled && !state.journeyLevel && !state.isDailyChallenge
+          && state.gameMode !== 'zen' && state.gameMode !== 'bomb';
+        const bombRush = state.gameMode === 'bomb' && !state.journeyLevel && !state.isDailyChallenge;
 
         // Save history snapshot before placing
         const snapshot: HistorySnapshot = {
@@ -376,11 +385,15 @@ export const useGameStore = create<GameState>()(
           surgeBonus += BOMB_DEFUSE_POINTS * defused;
           surgeEvent = { id: eventId, icon: '✅', title: `Defused! +${BOMB_DEFUSE_POINTS * defused}`, text: 'Bomb cleared in time', log: 'bomb_defused', kind: 'tickingBomb' };
         }
-        if (surgesOn) {
+        let bombRushOver = false;
+        if (surgesOn || bombRush) {
           const ticked = tickBombs(clearedGrid);
           clearedGrid = ticked.grid;
           if (ticked.exploded > 0) {
-            surgeEvent = { id: eventId, icon: '💥', title: 'Boom!', text: 'The bomb left stone blocks', log: 'bomb_exploded', kind: 'tickingBomb' };
+            bombRushOver = bombRush;
+            surgeEvent = bombRush
+              ? { id: eventId, icon: '💥', title: 'Boom!', text: 'A bomb went off. Run over!', log: 'bomb_exploded', kind: 'bombRush' }
+              : { id: eventId, icon: '💥', title: 'Boom!', text: 'The bomb left stone blocks', log: 'bomb_exploded', kind: 'tickingBomb' };
           }
         }
 
@@ -410,9 +423,24 @@ export const useGameStore = create<GameState>()(
         const newAvailableBlocks = [...state.availableBlocks];
         newAvailableBlocks.splice(blockIndex, 1);
 
+        // Bomb Rush: a new bomb every 4 moves (at most 2 on the board); countdowns shrink as the run goes on
+        if (bombRush && !bombRushOver && newBlocksPlaced % 4 === 0) {
+          const bombsOnBoard = clearedGrid.flat().filter((c) => c !== null && c.startsWith('sp:bomb:')).length;
+          if (bombsOnBoard < 2) {
+            const moves = Math.max(5, 10 - Math.floor(newBlocksPlaced / 30));
+            const spawned = spawnSpecialCell(clearedGrid, bombCell(moves));
+            if (spawned) {
+              clearedGrid = spawned;
+              if (!surgeEvent) {
+                surgeEvent = { id: eventId, icon: '💣', title: 'Bomb incoming!', text: `Clear its line within ${moves} moves`, log: null, kind: 'bombRush' };
+              }
+            }
+          }
+        }
+
         // If no blocks left, deal a smart playable set (bigger pieces mix in late in a Classic run)
         const hardMix = surgesOn && newScore >= HARD_MIX_FROM_SCORE && state.difficulty !== 'hard' ? 0.25 : 0;
-        const finalAvailableBlocks = newAvailableBlocks.length === 0
+        let finalAvailableBlocks = newAvailableBlocks.length === 0
           ? dealPlayableBlocks(clearedGrid, state.difficulty, 3, hardMix)
           : newAvailableBlocks;
         // A power piece surprise takes one tray slot
@@ -421,11 +449,21 @@ export const useGameStore = create<GameState>()(
           finalAvailableBlocks[slot] = makePowerPiece(pendingPower);
         }
 
+        // Zen: never stuck. Clear the two fullest rows and deal fresh pieces
+        const zen = state.gameMode === 'zen' && !state.journeyLevel && !state.isDailyChallenge;
+        if (zen && isTrueDeadlock(clearedGrid, finalAvailableBlocks)) {
+          clearedGrid = relieveBoard(clearedGrid);
+          finalAvailableBlocks = dealPlayableBlocks(clearedGrid, state.difficulty, 3);
+          surgeEvent = { id: eventId, icon: '🍃', title: 'Breathe', text: 'Two rows cleared to keep you going', log: null, kind: 'zen' };
+        }
+
         // Check for game over (only count Undo if in Journey mode where Undo is available)
         const noMoves = isGameOver(clearedGrid, finalAvailableBlocks);
         const trueDeadlock = noMoves && isTrueDeadlock(clearedGrid, finalAvailableBlocks);
         const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
-        const gameOver = trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable;
+        const gameOver = !zen && (
+          (trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable) || bombRushOver
+        );
 
         // Check achievements
         const newlyEarned = checkAchievements({
@@ -493,6 +531,7 @@ export const useGameStore = create<GameState>()(
           nextSurgeAt,
           surgeCount,
           surgeEvent: surgeEvent ?? state.surgeEvent,
+          bombsDefused: state.bombsDefused + defused,
         });
 
         if (encouragement) {
@@ -511,7 +550,7 @@ export const useGameStore = create<GameState>()(
         const trueDeadlock = noMoves && isTrueDeadlock(state.grid, newBlocks);
         const newCharges = state.refreshCharges - 1;
         const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
-        const gameOver = trueDeadlock && newCharges === 0 && !hasUndoAvailable;
+        const gameOver = state.gameMode !== 'zen' && trueDeadlock && newCharges === 0 && !hasUndoAvailable;
 
         let newLeaderboard = state.leaderboard;
         if (gameOver && state.score > 0) {
@@ -587,6 +626,7 @@ export const useGameStore = create<GameState>()(
           nextSurgeAt: state.surgeStep,
           surgeCount: 0,
           surgeEvent: null,
+          bombsDefused: 0,
         });
       },
 
@@ -789,6 +829,7 @@ export const useGameStore = create<GameState>()(
         isStageCleared: state.isStageCleared,
         journeyLevel: state.journeyLevel,
         gameMode: state.gameMode,
+        bombsDefused: state.bombsDefused,
         nextSurgeAt: state.nextSurgeAt,
         surgeCount: state.surgeCount,
       }),
