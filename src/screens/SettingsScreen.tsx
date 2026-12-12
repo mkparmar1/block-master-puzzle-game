@@ -39,6 +39,7 @@ import { useThemeStore } from '../store/useThemeStore';
 import { RankBadgeShield } from '../assets/GameIconsPack';
 import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
 import { ThemePicker } from '../components/ThemePicker';
+import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 
 // Local utility for tailwind class merging
 function cn(...classes: any[]) {
@@ -151,39 +152,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="screen-scroll safe-area-inset" style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}>
-      {/* Ambient orbs (fixed so they don't scroll) */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[90px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-0" />
+    <AztlanBackdrop>
+      <div className="screen-scroll safe-area-inset">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md mx-auto relative z-10 px-5 pt-5 pb-safe">
 
-      {/* Glowing dots background */}
-      <div className="fixed inset-0 pointer-events-none opacity-20 z-0" style={{
-        backgroundImage: 'radial-gradient(circle at 20px 20px, rgba(255,255,255,0.15) 2px, transparent 0)',
-        backgroundSize: '80px 80px'
-      }} />
-
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md mx-auto relative z-10 px-5 pt-5 pb-safe">
-
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8 mt-2 w-full">
-           <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={onBack}
-            aria-label="Back"
-            className="p-3 rounded-full flex items-center justify-center"
-            style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-            }}
-          >
-            <ChevronLeft size={24} className="text-white drop-shadow-md" />
-          </motion.button>
-          <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">SETTINGS</h1>
-          <div className="w-12 h-12" /> {/* Spacer to center title */}
-        </div>
+          {/* Header */}
+          <div className="flex items-center justify-between mb-8 mt-2 w-full">
+            <TempleIconBtn onClick={onBack} ariaLabel="Back">
+              <ChevronLeft size={22} className="text-amber-300" />
+            </TempleIconBtn>
+            <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">SETTINGS</h1>
+            <div className="w-11 h-11" /> {/* Spacer to center title */}
+          </div>
 
         {/* Player Progression Card */}
         <div className="relative p-5 rounded-[2rem] border backdrop-blur-xl bg-slate-800/40 border-slate-600/40 shadow-[0_8px_32px_rgba(0,0,0,0.3)] mb-8 overflow-hidden">
@@ -641,7 +621,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </AztlanBackdrop>
   );
 };
 

@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, Target, CheckCircle, Lock, Star, Zap } from 'lucide-react';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
+import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 
 const getResetTime = () => {
   const now = new Date();
@@ -44,39 +45,19 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-hidden" style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}>
-      {/* Ambient orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[80px] pointer-events-none z-[-1]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-[-1]" />
-      
-      {/* Glowing dots background */}
-      <div className="absolute inset-0 pointer-events-none opacity-20 z-[-1]" style={{
-        backgroundImage: 'radial-gradient(circle at 20px 20px, rgba(255,255,255,0.15) 2px, transparent 0)',
-        backgroundSize: '80px 80px'
-      }} />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md mx-auto relative z-10 flex flex-col h-full"
-      >
-        {/* Header */}
-        <div className="flex flex-col mb-8 mt-2">
-          <div className="flex justify-between items-center w-full mb-4">
-             <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={onBack}
-              className="p-3 rounded-full flex items-center justify-center"
-              style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-              }}
-            >
-              <ChevronLeft size={24} className="text-white drop-shadow-md" />
-            </motion.button>
+    <AztlanBackdrop>
+      <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-md mx-auto relative z-10 flex flex-col h-full"
+        >
+          {/* Header */}
+          <div className="flex flex-col mb-8 mt-2">
+            <div className="flex justify-between items-center w-full mb-4">
+              <TempleIconBtn onClick={onBack} ariaLabel="Back">
+                <ChevronLeft size={22} className="text-amber-300" />
+              </TempleIconBtn>
             <div className="px-4 py-2 rounded-full bg-slate-900/60 border border-slate-700/80 backdrop-blur-md flex items-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
               <Zap size={14} className="text-amber-400" />
               <span className="text-xs font-black tracking-wide text-slate-300">Resets in {resetTime}</span>
@@ -211,6 +192,7 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+      </div>
+    </AztlanBackdrop>
   );
 };
