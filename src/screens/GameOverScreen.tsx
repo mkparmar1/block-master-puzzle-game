@@ -6,7 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw, Home, Share2, Star, Zap, Target, LayoutGrid, Play, ShieldOff } from 'lucide-react';
-import { MagicSunburstRays } from '../components/GameVectors';
+import { SuccessModalHeader } from '../components/SuccessModalStyles';
 import { useGameStore } from '../store/useGameStore';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { useThemeStore } from '../store/useThemeStore';
@@ -226,28 +226,11 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
         className="aztlan-card-gold w-full max-w-[92vw] sm:max-w-sm rounded-[2.2rem] overflow-hidden"
       >
         <div className="p-6 text-center relative overflow-hidden">
-          {isNewBest && (
-            <div className="absolute -top-14 left-1/2 -translate-x-1/2 opacity-80 pointer-events-none">
-              <MagicSunburstRays size={260} />
-            </div>
-          )}
-          {/* Trophy / Crown icon */}
-          <motion.div
-            initial={{ y: -20, opacity: 0, scale: 0 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            transition={{ delay: 0.15, type: 'spring', stiffness: 300 }}
-            className="relative z-10 inline-flex p-1.5 rounded-full mb-2 border-2 border-amber-400/70 bg-amber-500/15"
-          >
-            <img
-              src={isNewBest ? '/assets/game/crown.jpg' : '/assets/game/trophy.jpg'}
-              alt={isNewBest ? 'New Best Crown' : 'Trophy'}
-              className="w-16 h-16 rounded-full object-cover"
-            />
-          </motion.div>
-
-          <h2 className="relative z-10 text-3xl font-black italic text-amber-300 mb-1 tracking-tight">
-            {isNewBest ? 'NEW BEST!' : 'GAME OVER'}
-          </h2>
+          <SuccessModalHeader
+            variant={isNewBest ? 'newbest' : 'victory'}
+            title={isNewBest ? 'NEW BEST!' : 'GAME OVER'}
+            subtitle={isNewBest ? 'New High Score' : undefined}
+          />
 
           {/* Star Rating */}
           <motion.div

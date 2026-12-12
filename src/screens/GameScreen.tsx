@@ -19,6 +19,7 @@ import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
+import { SuccessModalHeader } from '../components/SuccessModalStyles';
 import { ComboWordArtBanner } from '../assets/GameVfxPack';
 import { IconBolt3D, IconHintBulb3D, IconHome3D, IconPause3D, IconRestart3D, IconSound3D, IconUndo3D } from '../assets/GameIconsPack';
 import { Star, Home, RefreshCw, RotateCcw, Play } from 'lucide-react';
@@ -624,23 +625,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             onClick={() => setNewRankCelebration(null)}
             className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-900/70 backdrop-blur-sm cursor-pointer"
           >
-            <div className="aztlan-card-gold rounded-[3rem] p-8 text-center relative overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center opacity-85 pointer-events-none">
-                <MagicSunburstRays size={260} />
-              </div>
-              <motion.div
-                animate={{ rotate: [0, -8, 8, -6, 6, 0], scale: [0.95, 1.12, 1] }}
-                transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-                className="relative z-10 flex justify-center mb-3"
-              >
-                <img src="/assets/game/crown.jpg" alt="Rank Crown" className="w-20 h-20 rounded-full object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(250,204,21,0.65)]" />
-              </motion.div>
-              <h2 className="relative z-10 text-sm font-black text-amber-400 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
-              <p className="relative z-10 text-3xl font-black text-white tracking-tighter mb-3">
-                {newRankCelebration}
-              </p>
-              <div className="relative z-10 h-1 w-24 mx-auto bg-amber-400 rounded-full mb-2" />
-              <p className="relative z-10 text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+            <div className="aztlan-card-gold rounded-[3rem] p-7 text-center relative overflow-hidden">
+              <SuccessModalHeader variant="rank" title="RANK UP!" subtitle={newRankCelebration} />
+              <div className="relative z-10 h-1 w-24 mx-auto bg-purple-400 rounded-full my-2" />
+              <p className="relative z-10 text-[10px] font-bold uppercase tracking-widest text-amber-200/75">
                 Tap anywhere to continue
               </p>
             </div>
@@ -996,22 +984,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div
               initial={{ scale: 0.8, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              className="aztlan-card-gold w-full max-w-sm rounded-[2.5rem] p-8 text-center relative overflow-hidden"
+              className="aztlan-card-gold w-full max-w-sm rounded-[2.5rem] p-7 text-center relative overflow-hidden"
             >
-              <div className="absolute -top-12 left-1/2 -translate-x-1/2 opacity-85 pointer-events-none">
-                <MagicSunburstRays size={260} />
-              </div>
-              <motion.div
-                animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.12, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="relative z-10 flex justify-center mb-3"
-              >
-                <img src="/assets/game/trophy.jpg" alt="Victory Trophy" className="w-20 h-20 rounded-full object-cover border-2 border-amber-300 shadow-[0_0_28px_rgba(250,204,21,0.65)]" />
-              </motion.div>
-              <h2 className="relative z-10 text-4xl font-black text-amber-300 mb-2 tracking-tighter">STAGE CLEAR!</h2>
-              <p className="relative z-10 font-bold mb-6 uppercase tracking-widest text-xs text-slate-300">Level {journeyLevel.id} Complete</p>
+              <SuccessModalHeader
+                variant="victory"
+                title="STAGE CLEAR!"
+                subtitle={`Level ${journeyLevel.id} Complete`}
+              />
 
-              <div className="relative z-10 aztlan-card rounded-3xl p-4 mb-6">
+              <div className="relative z-10 aztlan-card rounded-3xl p-4 mb-6 mt-2">
                  <div className="flex flex-col items-center gap-1">
                   <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Stage Reward</p>
                   <div className="flex items-center gap-2 mb-4">

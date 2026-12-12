@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, Compass, Star, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
 import { IconCheck3D, IconCloseX3D, IconSpinWheel3D } from '../assets/GameIconsPack';
 import { SpinWheelPointer } from '../assets/GameVfxPack';
+import { SuccessModalHeader } from './SuccessModalStyles';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
 import { useThemeStore } from '../store/useThemeStore';
@@ -510,9 +511,9 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                 </motion.button>
 
                 {claimMessage && (
-                  <p className="text-xs font-black text-emerald-400 tracking-wide uppercase">
-                    {claimMessage}
-                  </p>
+                  <div className="aztlan-card-gold rounded-3xl p-3 overflow-hidden">
+                    <SuccessModalHeader variant="chest" title="CLAIMED!" subtitle={claimMessage} />
+                  </div>
                 )}
               </div>
             )}
