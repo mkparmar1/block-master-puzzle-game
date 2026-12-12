@@ -17,8 +17,8 @@ import { useBackHandler } from '../lib/backHandlers';
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
-import { CrownVector, MagicSunburstRays, StarCoinVector, TrophyVector } from '../components/GameVectors';
-import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Trophy, Pause, Play } from 'lucide-react';
+import { ComboWordArt, HomeVector, MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
+import { Star, Hammer as HammerIcon, Home, Undo2, RefreshCw, RotateCcw, Volume2, VolumeX, Zap, Lightbulb, Pause, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BlockTemplate } from '../game/blockShapes';
 import {
@@ -598,7 +598,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                 transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
                 className="relative z-10 flex justify-center mb-3"
               >
-                <CrownVector size={72} />
+                <img src="/assets/game/crown.jpg" alt="Rank Crown" className="w-20 h-20 rounded-full object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(250,204,21,0.65)]" />
               </motion.div>
               <h2 className="relative z-10 text-sm font-black text-amber-400 uppercase tracking-[0.3em] mb-1">Rank Promoted!</h2>
               <p className="relative z-10 text-3xl font-black text-white tracking-tighter mb-3">
@@ -617,13 +617,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
         <div className="w-full flex items-center justify-between gap-2">
           <TempleIconBtn onClick={leaveToHome} ariaLabel="Home">
-            <Home size={18} className="text-amber-300" />
+            <HomeVector size={20} />
           </TempleIconBtn>
 
           <div className="flex-1 grid grid-cols-2 gap-2">
             <div className="aztlan-card-gold rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center">
               <div className="flex items-center gap-1.5">
-                <Trophy size={13} className="text-amber-300" />
+                <img src="/assets/game/trophy.jpg" alt="Best" className="w-4 h-4 rounded-full object-cover border border-amber-300/70" />
                 <span className="text-base font-black text-amber-200 tabular-nums leading-none">
                   {highScore.toLocaleString()}
                 </span>
@@ -743,8 +743,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <motion.div key={`enc-${encouragementMessage}`}
               initial={{ scale: 0, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 1.2, opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none px-4">
-              <div className="aztlan-btn-red px-6 py-3 rounded-2xl font-black text-2xl sm:text-4xl tracking-tighter italic text-center max-w-[80vw] text-white">
-                {encouragementMessage}
+              <div className="inline-block">
+                <ComboWordArt text={encouragementMessage} />
               </div>
             </motion.div>
           )}
@@ -934,7 +934,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                 transition={{ duration: 2, repeat: Infinity }}
                 className="relative z-10 flex justify-center mb-3"
               >
-                <TrophyVector size={72} />
+                <img src="/assets/game/trophy.jpg" alt="Victory Trophy" className="w-20 h-20 rounded-full object-cover border-2 border-amber-300 shadow-[0_0_28px_rgba(250,204,21,0.65)]" />
               </motion.div>
               <h2 className="relative z-10 text-4xl font-black text-amber-300 mb-2 tracking-tighter">STAGE CLEAR!</h2>
               <p className="relative z-10 font-bold mb-6 uppercase tracking-widest text-xs text-slate-300">Level {journeyLevel.id} Complete</p>

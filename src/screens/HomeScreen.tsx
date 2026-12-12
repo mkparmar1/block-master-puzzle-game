@@ -7,13 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Play,
-  Trophy,
-  Settings,
-  Calendar,
   Map,
-  Star,
-  Gift,
-  ShoppingBag,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
@@ -21,6 +15,7 @@ import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
 import { AppInfo, getAppInfo } from '../lib/appServices';
 import { AztlanBackdrop } from '../components/AztlanBackdrop';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
+import { CalendarVector, GearVector, GiftVector, RankShieldVector, ShopVector } from '../components/GameVectors';
 
 interface HomeScreenProps {
   onContinue?: () => void;
@@ -64,10 +59,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const rank = getRankForXP(xp);
 
   const bottomActions = [
-    { id: 'home-daily-btn', label: 'DAILY', icon: Calendar, onClick: onDaily },
-    { id: 'home-rewards-btn', label: 'REWARDS', icon: Gift, onClick: () => setExplorerTab('calendar') },
-    { id: 'home-shop-btn', label: 'THEMES', icon: ShoppingBag, onClick: () => setExplorerTab('collections') },
-    { id: 'home-settings-btn', label: 'OPTIONS', icon: Settings, onClick: onSettings },
+    { id: 'home-daily-btn', label: 'DAILY', renderIcon: () => <CalendarVector size={22} />, onClick: onDaily },
+    { id: 'home-rewards-btn', label: 'REWARDS', renderIcon: () => <GiftVector size={22} />, onClick: () => setExplorerTab('calendar') },
+    { id: 'home-shop-btn', label: 'THEMES', renderIcon: () => <ShopVector size={22} />, onClick: () => setExplorerTab('collections') },
+    { id: 'home-settings-btn', label: 'OPTIONS', renderIcon: () => <GearVector size={22} />, onClick: onSettings },
   ];
 
   return (
@@ -90,8 +85,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => setExplorerTab('collections')}
             className="aztlan-card-gold rounded-full py-1.5 pl-2 pr-3.5 flex items-center gap-2 text-left"
           >
-            <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-base flex-shrink-0">
-              {rank.emoji}
+            <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/70 flex items-center justify-center flex-shrink-0">
+              <RankShieldVector size={24} level={level} />
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-black tracking-wide text-white uppercase">
@@ -106,9 +101,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <motion.button
             whileTap={{ scale: 0.94 }}
             onClick={() => setExplorerTab('collections')}
-            className="aztlan-card-gold rounded-full px-3.5 py-2 flex items-center gap-1.5"
+            className="aztlan-card-gold rounded-full px-3 py-1.5 flex items-center gap-1.5"
           >
-            <Star size={14} fill="#F5C443" className="text-amber-300" />
+            <img src="/assets/game/star-coin.jpg" alt="Stars" className="w-5 h-5 rounded-full object-cover border border-amber-300" />
             <span className="text-sm font-black text-white">{stars}</span>
           </motion.button>
         </motion.div>
@@ -121,11 +116,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             transition={{ type: 'spring', stiffness: 200 }}
             className="flex flex-col items-center mb-6"
           >
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 border-2 border-amber-400 bg-[#030C28] shadow-[0_0_26px_rgba(245,196,67,0.28)] mb-3.5">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 border-2 border-amber-400 bg-[#0C0518] shadow-[0_0_26px_rgba(245,196,67,0.32)] mb-3.5 overflow-hidden">
               <img
-                src="/logo.png"
+                src="/assets/game/emblem.jpg"
                 alt="Block Master"
-                className="w-full h-full object-contain rounded-xl"
+                className="w-full h-full object-cover rounded-xl"
               />
             </div>
 
@@ -152,7 +147,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             id="home-best-score-card"
             className="aztlan-card-gold px-6 py-3 rounded-full flex items-center gap-3 mb-6"
           >
-            <Trophy size={18} className="text-amber-300" />
+            <img src="/assets/game/trophy.jpg" alt="Best" className="w-6 h-6 rounded-full object-cover border border-amber-300" />
             <span className="text-[10px] font-black italic uppercase tracking-[0.16em] text-amber-300/85">
               BEST
             </span>
@@ -221,7 +216,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 className="flex flex-col items-center gap-1"
               >
                 <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-amber-400 bg-[#170A2C] flex items-center justify-center shadow-[0_0_14px_rgba(245,196,67,0.18)]">
-                  <act.icon size={17} className="text-amber-300" />
+                  {act.renderIcon()}
                 </div>
                 <span className="text-[9px] font-black uppercase tracking-wider text-amber-200/85">
                   {act.label}

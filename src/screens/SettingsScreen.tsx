@@ -36,6 +36,7 @@ import {
 import { HouseAdCard } from '../components/HouseAdCard';
 import { useGameStore } from '../store/useGameStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { RankShieldVector } from '../components/GameVectors';
 import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
 import { ThemePicker } from '../components/ThemePicker';
 
@@ -190,8 +191,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mix-blend-overlay pointer-events-none" />
           
           <div className="flex items-center gap-4 mb-5 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-slate-900/60 border border-slate-700 shadow-inner flex items-center justify-center relative">
-              <span className="text-4xl drop-shadow-md relative z-10">{rank.emoji}</span>
+            <div className="w-16 h-16 rounded-2xl bg-slate-900/60 border border-amber-400/40 shadow-inner flex items-center justify-center relative">
+              <RankShieldVector size={42} level={highestLevel} />
               <div className="absolute inset-0 bg-amber-400/20 blur-xl rounded-full" />
             </div>
             <div>

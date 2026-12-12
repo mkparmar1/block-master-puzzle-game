@@ -6,7 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw, Home, Share2, Star, Zap, Target, LayoutGrid, Play, ShieldOff } from 'lucide-react';
-import { CrownVector, MagicSunburstRays, TrophyVector } from '../components/GameVectors';
+import { MagicSunburstRays } from '../components/GameVectors';
 import { useGameStore } from '../store/useGameStore';
 import confetti from 'canvas-confetti';
 import { useThemeStore } from '../store/useThemeStore';
@@ -236,9 +236,13 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
             initial={{ y: -20, opacity: 0, scale: 0 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             transition={{ delay: 0.15, type: 'spring', stiffness: 300 }}
-            className="relative z-10 inline-flex p-3 rounded-full mb-2 border border-amber-400/50 bg-amber-500/15"
+            className="relative z-10 inline-flex p-1.5 rounded-full mb-2 border-2 border-amber-400/70 bg-amber-500/15"
           >
-            {isNewBest ? <CrownVector size={44} /> : <TrophyVector size={44} />}
+            <img
+              src={isNewBest ? '/assets/game/crown.jpg' : '/assets/game/trophy.jpg'}
+              alt={isNewBest ? 'New Best Crown' : 'Trophy'}
+              className="w-16 h-16 rounded-full object-cover"
+            />
           </motion.div>
 
           <h2 className="relative z-10 text-3xl font-black italic text-amber-300 mb-1 tracking-tight">
