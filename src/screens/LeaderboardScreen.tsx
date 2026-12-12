@@ -8,6 +8,7 @@ import { motion, animate } from 'motion/react';
 import { ChevronLeft, Trophy, Medal, Crown, Play, Target, Zap, LayoutGrid, Layers, Award, Star } from 'lucide-react';
 import { useGameStore, ScoreRecord } from '../store/useGameStore';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { cn } from '../lib/utils';
 
 interface LeaderboardScreenProps {
@@ -115,7 +116,8 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
   const estimatedLines = Math.floor(totalBlocks / 4);
 
   return (
-    <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-y-auto overflow-x-hidden no-scrollbar" style={{ background: 'linear-gradient(170deg, #0C0518 0%, #17092E 48%, #0C0519 100%)', isolation: 'isolate' }}>
+    <AztlanBackdrop>
+      <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-y-auto overflow-x-hidden no-scrollbar">
       {/* Ambient orbs */}
       <div className="absolute top-[10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-[-1]" />
       <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[80px] pointer-events-none z-[-1]" />
@@ -133,23 +135,11 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-8 mt-2 w-full">
-           <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={onBack}
-            aria-label="Back"
-            className="p-3 rounded-full flex items-center justify-center"
-            style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-            }}
-          >
-            <ChevronLeft size={24} className="text-white drop-shadow-md" />
-          </motion.button>
+          <TempleIconBtn onClick={onBack} ariaLabel="Back">
+            <ChevronLeft size={22} className="text-amber-300" />
+          </TempleIconBtn>
           <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">RECORDS</h1>
-          <div className="w-12 h-12" /> {/* Spacer to center title */}
+          <div className="w-11 h-11" /> {/* Spacer to center title */}
         </div>
 
         {!hasPlayed ? (
@@ -292,7 +282,8 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
           </>
         )}
       </motion.div>
-    </div>
+      </div>
+    </AztlanBackdrop>
   );
 };
 
