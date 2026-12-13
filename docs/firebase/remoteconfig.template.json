@@ -187,12 +187,12 @@
         "tide_enabled": {
           "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
-          "description": "Default play (Classic, Custom, Block Sudoku): a new row with gaps pushes in every tide_every_moves moves."
+          "description": "Rising Tide mode: a row with gaps pushes in every few moves; blocks pushed off the board end the run."
         },
         "tide_every_moves": {
-          "defaultValue": { "value": "12" },
+          "defaultValue": { "value": "10" },
           "valueType": "NUMBER",
-          "description": "Moves between tides. Every third tide drops from the top. Minimum 4."
+          "description": "Moves before the first tide; 1 fewer every 2 tides, never below 5. Every third tide drops from the top. Minimum 4."
         }
       }
     }

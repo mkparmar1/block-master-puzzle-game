@@ -57,6 +57,26 @@ public class BannerAdController {
         int nextSizeWidthDp = Math.round(widthPixels / density);
         int nextSizeHeightDp = adSize.getHeight();
 
+        // An AdView's size can only be set once (setAdSize again throws IllegalStateException).
+        // When the size changes (rotation, resize), replace the AdView with a new one.
+        if (adView != null) {
+            AdSize currentSize = adView.getAdSize();
+            boolean sizeChanged = currentSize == null
+                    || currentSize.getWidth() != adSize.getWidth()
+                    || currentSize.getHeight() != adSize.getHeight()
+                    || adSizeWidthDp != nextSizeWidthDp
+                    || adSizeHeightDp != nextSizeHeightDp;
+            if (sizeChanged) {
+                if (container != null) {
+                    container.removeView(adView);
+                    container.setVisibility(View.GONE);
+                }
+                adView.destroy();
+                adView = null;
+                adLoaded = false;
+            }
+        }
+
         if (adView == null) {
             adLoaded = false;
             adView = new AdView(activity);
@@ -94,19 +114,6 @@ public class BannerAdController {
             container.setVisibility(View.GONE);
             adView.loadAd(new AdRequest.Builder().build());
         } else {
-            AdSize currentSize = adView.getAdSize();
-            if (currentSize == null ||
-                    currentSize.getWidth() != adSize.getWidth() ||
-                    currentSize.getHeight() != adSize.getHeight() ||
-                    adSizeWidthDp != nextSizeWidthDp ||
-                    adSizeHeightDp != nextSizeHeightDp) {
-                adLoaded = false;
-                adView.setAdSize(adSize);
-                adSizeWidthDp = nextSizeWidthDp;
-                adSizeHeightDp = nextSizeHeightDp;
-                container.setVisibility(View.GONE);
-                adView.loadAd(new AdRequest.Builder().build());
-            }
             if (adLoaded) {
                 container.setVisibility(View.VISIBLE);
                 adView.resume();

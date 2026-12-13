@@ -245,6 +245,14 @@ export default function App() {
               }}
               onStart={handleGoToSelection}
               onModes={() => setCurrentScreen('modes')}
+              onTide={() => {
+                useGameStore.getState().startGame(8, 'medium', false, 'tide');
+                setCurrentScreen('game');
+              }}
+              onSudoku={() => {
+                useGameStore.getState().startGame(9, 'medium', false, 'sudoku');
+                setCurrentScreen('game');
+              }}
               onSettings={handleSettings}
               onLeaderboard={handleLeaderboard}
               onDaily={handleDaily}
@@ -269,6 +277,10 @@ export default function App() {
               }}
               onZen={() => {
                 useGameStore.getState().startGame(8, 'medium', false, 'zen');
+                setCurrentScreen('game');
+              }}
+              onTide={() => {
+                useGameStore.getState().startGame(8, 'medium', false, 'tide');
                 setCurrentScreen('game');
               }}
               onBombRush={() => {

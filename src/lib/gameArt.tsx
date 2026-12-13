@@ -20,7 +20,7 @@ export type ArtName =
   // board styles: texture shown inside the board frame
   | 'board_temple' | 'board_stone' | 'board_wood' | 'board_ice' | 'board_lava' | 'board_neon' | 'board_jade' | 'board_royal'
   // More Modes cards
-  | 'mode_sudoku' | 'mode_bomb_rush' | 'mode_zen' | 'mode_custom' | 'mode_puzzles'
+  | 'mode_tide' | 'mode_sudoku' | 'mode_bomb_rush' | 'mode_zen' | 'mode_custom' | 'mode_puzzles'
   // surprise banner icons
   | 'surge_gold' | 'surge_bombPiece' | 'surge_tickingBomb' | 'surge_rainbow' | 'surge_fever' | 'surge_chest' | 'surge_mystery'
   | 'surge_combo' | 'surge_lucky' | 'surge_rescue' | 'surge_perfect' | 'surge_tide' | 'surge_defused' | 'surge_boom';

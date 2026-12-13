@@ -53,10 +53,11 @@ Shown inside the board frame behind the cells. Keep the middle calm and fairly d
 | `board_jade.png` | Green jade with gold trim |
 | `board_royal.png` | Royal purple velvet with gold pattern |
 
-## 4. More Modes cards (5 images) — 256 × 256
+## 4. More Modes cards (6 images) — 256 × 256
 
 | File | Mode |
 |---|---|
+| `mode_tide.png` | Wave of blocks rising (Rising Tide) |
 | `mode_sudoku.png` | 9×9 grid with glowing 3×3 squares |
 | `mode_bomb_rush.png` | Several lit bombs |
 | `mode_zen.png` | Calm leaf / lotus, soft green glow |

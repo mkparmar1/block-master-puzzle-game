@@ -77,7 +77,7 @@ public class RemoteSwitches {
     public static final String KEY_SURGES_STEP = "surges_step";
     public static final String KEY_SURGES_BOMB_MOVES = "surges_bomb_moves";
 
-    // Rising Tide (a new row pushes in every N moves in default play)
+    // Rising Tide mode (a new row pushes in every N moves, faster over the run)
     public static final String KEY_TIDE_ENABLED = "tide_enabled";
     public static final String KEY_TIDE_EVERY_MOVES = "tide_every_moves";
 
@@ -138,7 +138,7 @@ public class RemoteSwitches {
             map.put(KEY_SURGES_BOMB_MOVES, 8L);
 
             map.put(KEY_TIDE_ENABLED, true);
-            map.put(KEY_TIDE_EVERY_MOVES, 12L);
+            map.put(KEY_TIDE_EVERY_MOVES, 10L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -447,7 +447,7 @@ public class RemoteSwitches {
     }
 
     public long getTideEveryMoves() {
-        return source.getLong(KEY_TIDE_EVERY_MOVES, 12L);
+        return source.getLong(KEY_TIDE_EVERY_MOVES, 10L);
     }
 
     public JSONObject toJsonObject() {

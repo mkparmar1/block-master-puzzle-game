@@ -47,11 +47,12 @@ import {
   specialsInLines,
   tickBombs,
 } from '../game/surges';
-import { DEFAULT_TIDE_EVERY, applyTide, tideDirection } from '../game/tide';
+import { DEFAULT_TIDE_EVERY, applyTide, tideDirection, tideInterval } from '../game/tide';
 
 /** classic: rows and columns clear. sudoku: 9×9 board where 3×3 squares clear too */
-/** zen: no game over, a stuck board clears two rows. bomb: Bomb Rush, ticking bombs keep coming */
-export type GameMode = 'classic' | 'sudoku' | 'zen' | 'bomb';
+/** zen: no game over, a stuck board clears two rows. bomb: Bomb Rush, ticking bombs keep coming.
+ *  tide: Rising Tide, rows keep pushing in and an overflow ends the run */
+export type GameMode = 'classic' | 'sudoku' | 'zen' | 'bomb' | 'tide';
 
 /** Something a Temple Surge did, shown as a banner and logged by the game screen */
 export interface SurgeEvent {
@@ -165,11 +166,13 @@ interface GameState {
   feverMoves: number;
   movesSinceClear: number;
   lastRescueAt: number;
-  /** Rising Tide (default play): a new row pushes in every tideEvery moves */
+  /** Rising Tide mode: a new row pushes in every few moves, faster as the run goes on */
   tideEnabled: boolean;
   tideEvery: number;
   movesUntilTide: number;
   tideCount: number;
+  /** Best score in Rising Tide (shown on Home) */
+  tideBest: number;
   setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number; tideEnabled?: boolean; tideEvery?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
@@ -262,6 +265,7 @@ export const useGameStore = create<GameState>()(
       tideEvery: DEFAULT_TIDE_EVERY,
       movesUntilTide: DEFAULT_TIDE_EVERY,
       tideCount: 0,
+      tideBest: 0,
 
       setSurgeConfig: ({ enabled, step, bombMoves, tideEnabled, tideEvery }) => {
         const state = get();
@@ -549,24 +553,28 @@ export const useGameStore = create<GameState>()(
           }
         }
 
-        // Rising Tide (default play): a new row pushes in from the bottom, every third time from the top
+        // Rising Tide mode: a new row pushes in from the bottom (every third from the top).
+        // Blocks pushed off the edge = overflow = the run ends. Tides come faster over the run.
         let movesUntilTide = state.movesUntilTide;
         let tideCount = state.tideCount;
-        const tideOn = state.tideEnabled && !state.journeyLevel && !state.isDailyChallenge
-          && state.gameMode !== 'zen' && state.gameMode !== 'bomb';
-        if (tideOn && !bombRushOver) {
+        let tideOverflow = false;
+        const tideOn = state.tideEnabled && state.gameMode === 'tide' && !state.journeyLevel && !state.isDailyChallenge;
+        if (tideOn) {
           movesUntilTide -= 1;
           if (movesUntilTide <= 0) {
             const direction = tideDirection(tideCount);
             const tide = applyTide(clearedGrid, direction);
-            if (tide) {
+            if (tide.overflow) {
+              tideOverflow = true;
+              addEvent({ icon: '🌊', title: 'Overflow!', text: direction === 'up' ? 'Blocks were pushed off the top' : 'Blocks were pushed off the bottom', log: 'surge_reached', kind: 'tideOverflow', fx: 'tide' });
+            } else {
               clearedGrid = tide.grid;
               tideCount += 1;
               addEvent(direction === 'up'
                 ? { icon: '⬆️', title: 'Rising Tide!', text: 'A new row pushed up from below', log: 'surge_reached', kind: 'tide', fx: 'tide' }
                 : { icon: '⬇️', title: 'Sky Fall!', text: 'A new row dropped in from above', log: 'surge_reached', kind: 'tide', fx: 'tide' });
             }
-            movesUntilTide = state.tideEvery;
+            movesUntilTide = tideInterval(state.tideEvery, tideCount);
           }
         }
 
@@ -595,7 +603,7 @@ export const useGameStore = create<GameState>()(
         const trueDeadlock = noMoves && isTrueDeadlock(clearedGrid, finalAvailableBlocks);
         const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
         const gameOver = !zen && (
-          (trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable) || bombRushOver
+          (trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable) || bombRushOver || tideOverflow
         );
 
         // Check achievements
@@ -671,6 +679,7 @@ export const useGameStore = create<GameState>()(
           lastRescueAt,
           movesUntilTide,
           tideCount,
+          tideBest: state.gameMode === 'tide' ? Math.max(state.tideBest, newScore) : state.tideBest,
         });
 
         if (encouragement) {
@@ -980,6 +989,7 @@ export const useGameStore = create<GameState>()(
         lastRescueAt: state.lastRescueAt,
         movesUntilTide: state.movesUntilTide,
         tideCount: state.tideCount,
+        tideBest: state.tideBest,
         nextSurgeAt: state.nextSurgeAt,
         surgeCount: state.surgeCount,
       }),

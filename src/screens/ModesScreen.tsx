@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Lock } from 'lucide-react';
+import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Lock, Waves } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArtName, GameArt } from '../lib/gameArt';
 
@@ -14,6 +14,7 @@ interface ModesScreenProps {
   onBlockSudoku: () => void;
   onZen: () => void;
   onBombRush: () => void;
+  onTide: () => void;
   onCustom: () => void;
   bannerPaddingPx?: number;
 }
@@ -49,7 +50,7 @@ const ModeCard: React.FC<{ id: string; title: string; text: string; icon: React.
   </motion.button>
 );
 
-export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onCustom, bannerPaddingPx = 0 }) => (
+export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onTide, onCustom, bannerPaddingPx = 0 }) => (
   <AztlanBackdrop>
     <div
       className="flex-1 flex flex-col items-center justify-start px-5 pt-safe overflow-y-auto overflow-x-hidden"
@@ -62,6 +63,8 @@ export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku,
           </TempleIconBtn>
           <h1 className="text-3xl font-black italic tracking-tight text-amber-300 uppercase">More Modes</h1>
         </div>
+
+        <ModeCard id="modes-rising-tide" title="Rising Tide · Daily Pick" text="Rows keep pushing in from below and above. If they push your blocks off the board, the run ends." icon={Waves} art="mode_tide" onClick={onTide} isNew />
 
         {/* Block Sudoku */}
         <motion.button

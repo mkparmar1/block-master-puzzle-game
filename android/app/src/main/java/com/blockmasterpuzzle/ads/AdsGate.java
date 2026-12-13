@@ -113,12 +113,14 @@ public class AdsGate {
             return false;
         }
         RemoteSwitches switches = RemoteSwitches.getInstance(appContext);
+        // The bottom banner shows from the first day: the new-install grace period only holds
+        // back the intrusive formats (interstitial, app open) and the Game Over native ad.
         return canShowPassiveAd(
                 canRequestAds(),
                 switches.isBannerEnabled(),
                 !AdConfig.getBannerUnitId().isEmpty(),
                 isForceTestAdsEnabled(),
-                isWithinGracePeriod(switches.getAdsGracePeriodDays()),
+                false,
                 isAdFreeActive()
         );
     }

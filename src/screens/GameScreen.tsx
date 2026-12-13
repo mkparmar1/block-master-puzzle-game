@@ -209,13 +209,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const surgesActive = surgesEnabled && !journeyLevel && !isDailyChallenge && gameMode !== 'zen' && gameMode !== 'bomb';
   const bombsDefused = useGameStore((s) => s.bombsDefused);
   const nextSurge = SURGE_INFO[SURGE_SEQUENCE[surgeCount % SURGE_SEQUENCE.length]];
-  // Rising Tide countdown (default play)
+  // Rising Tide mode countdown
   const tideEnabled = useGameStore((s) => s.tideEnabled);
   const movesUntilTide = useGameStore((s) => s.movesUntilTide);
   const tideCount = useGameStore((s) => s.tideCount);
-  const tideActive = tideEnabled && !journeyLevel && !isDailyChallenge && gameMode !== 'zen' && gameMode !== 'bomb';
-  const tideWarning = tideActive && movesUntilTide <= 3;
+  // Only the Rising Tide mode has tides; every other mode is unchanged
+  const tideActive = tideEnabled && gameMode === 'tide' && !journeyLevel && !isDailyChallenge;
   const nextTideDown = (tideCount + 1) % 3 === 0;
+  // The row the next tide pushes toward: blocks there would overflow and end the run
+  const edgeRow = nextTideDown ? grid[grid.length - 1] : grid[0];
+  const edgeInDanger = tideActive && Boolean(edgeRow?.some((c) => c !== null));
   const [tideAnim, setTideAnim] = useState<'up' | 'down' | null>(null);
   const playTideFx = (direction: 'up' | 'down') => {
     setTideAnim(direction);
@@ -749,9 +752,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </div>
 
         {/* Zen and Bomb Rush: one line saying what this mode is about */}
-        {!journeyLevel && !isDailyChallenge && (gameMode === 'zen' || gameMode === 'bomb') && (
+        {!journeyLevel && !isDailyChallenge && (gameMode === 'zen' || gameMode === 'bomb' || gameMode === 'tide') && (
           <div className="w-full flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">
-            {gameMode === 'zen' ? '🍃 Zen · no game over' : `💣 Bomb Rush · defused ${bombsDefused}`}
+            {gameMode === 'zen' ? '🍃 Zen · no game over'
+              : gameMode === 'tide' ? `🌊 Rising Tide · rows pushed ${tideCount}`
+              : `💣 Bomb Rush · defused ${bombsDefused}`}
           </div>
         )}
 
@@ -772,17 +777,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           </div>
         )}
 
-        {/* Rising Tide warning: the last 3 moves before a new row pushes in */}
-        {tideWarning && (
+        {/* Rising Tide mode: always-visible countdown, and a warning when the edge row has blocks */}
+        {tideActive && (
           <motion.div
-            key={`tide-${movesUntilTide}`}
-            initial={{ scale: 0.85, opacity: 0 }}
+            key={`tide-${movesUntilTide}-${edgeInDanger}`}
+            initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.14em] border ${
-              movesUntilTide <= 1 ? 'bg-red-500/25 border-red-400 text-red-200 animate-pulse' : 'bg-sky-500/15 border-sky-300/50 text-sky-200'
+            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.12em] border text-center ${
+              edgeInDanger && movesUntilTide <= 2 ? 'bg-red-500/25 border-red-400 text-red-200 animate-pulse'
+              : edgeInDanger || movesUntilTide <= 1 ? 'bg-amber-500/20 border-amber-300 text-amber-100'
+              : 'bg-sky-500/15 border-sky-300/50 text-sky-200'
             }`}
           >
             {nextTideDown ? '⬇️ Row drops from above' : '⬆️ Row rises from below'} in {movesUntilTide} move{movesUntilTide === 1 ? '' : 's'}
+            {edgeInDanger && (nextTideDown ? ' · clear the bottom row!' : ' · clear the top row!')}
           </motion.div>
         )}
 

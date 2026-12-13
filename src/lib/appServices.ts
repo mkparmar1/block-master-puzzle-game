@@ -211,7 +211,7 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
   surges_step: 1000,
   surges_bomb_moves: 8,
   tide_enabled: true,
-  tide_every_moves: 12,
+  tide_every_moves: 10,
 };
 
 interface AppServicesPlugin {

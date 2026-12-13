@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Grid3x3 } from 'lucide-react';
+import { Grid3x3, LayoutGrid, Waves } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
 import { AppInfo, getAppInfo } from '../lib/appServices';
@@ -32,8 +32,39 @@ interface HomeScreenProps {
   onSettings: () => void;
   onGuide?: () => void;
   onModes?: () => void;
+  onTide?: () => void;
+  onSudoku?: () => void;
   bannerPaddingPx?: number;
 }
+
+/** A mode tile in the Home 2-column grid */
+const ModeTile: React.FC<{
+  id: string;
+  onClick?: () => void;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  badge?: { text: string; className: string };
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ id, onClick, icon, title, subtitle, badge, className = '', style }) => (
+  <motion.button
+    whileTap={{ scale: 0.95 }}
+    onClick={onClick}
+    id={id}
+    className={`relative rounded-2xl px-2.5 pt-3.5 pb-2.5 flex flex-col items-center justify-center gap-1 text-center min-h-[86px] ${className}`}
+    style={style}
+  >
+    {badge && (
+      <span className={`absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[8px] font-black tracking-[0.14em] whitespace-nowrap shadow ${badge.className}`}>
+        {badge.text}
+      </span>
+    )}
+    {icon}
+    <span className="text-[13px] font-black uppercase tracking-[0.08em] text-white leading-tight">{title}</span>
+    <span className="text-[10px] font-semibold text-white/75 leading-tight">{subtitle}</span>
+  </motion.button>
+);
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onContinue,
@@ -44,9 +75,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onDaily,
   onJourney,
   onModes,
+  onTide,
+  onSudoku,
   bannerPaddingPx = 0,
 }) => {
-  const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
+  const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel, tideBest } = useGameStore();
   // A classic or custom run left mid-game is kept on the board and can be resumed
   const canContinue =
     Boolean(onContinue) &&
@@ -162,54 +195,90 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </button>
 
-          {canContinue && (
+          {/* Play: Continue + New Game side by side when a run is saved, otherwise one wide Classic Play */}
+          {canContinue ? (
+            <div className="grid grid-cols-2 gap-2.5 w-full mb-2.5">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={onContinue}
+                id="home-continue-btn"
+                className="aztlan-btn-emerald py-3.5 px-3 rounded-2xl font-black uppercase flex flex-col items-center justify-center gap-0.5"
+              >
+                <span className="flex items-center gap-1.5 text-sm tracking-wider"><IconPlay3D size={16} />CONTINUE</span>
+                <span className="text-[11px] font-black tabular-nums opacity-80">{score.toLocaleString()} pts</span>
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={onQuickPlay ?? onStart}
+                id="home-play-btn"
+                className="aztlan-btn-red py-3.5 px-3 rounded-2xl font-black uppercase text-white flex flex-col items-center justify-center gap-0.5 shadow-[0_10px_28px_rgba(220,38,38,0.4)]"
+              >
+                <span className="flex items-center gap-1.5 text-sm tracking-wider"><IconPlay3D size={16} />NEW GAME</span>
+                <span className="text-[11px] font-black opacity-80 normal-case">Classic 8×8</span>
+              </motion.button>
+            </div>
+          ) : (
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
-              onClick={onContinue}
-              id="home-continue-btn"
-              className="aztlan-btn-emerald w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2.5 mb-2.5 sm:mb-3"
+              onClick={onQuickPlay ?? onStart}
+              id="home-play-btn"
+              className="aztlan-btn-red w-full py-3.5 sm:py-4.5 px-6 rounded-full font-black text-base sm:text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-2.5 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
             >
-              <IconPlay3D size={18} />
-              CONTINUE · {score.toLocaleString()}
+              <IconPlay3D size={20} />
+              CLASSIC PLAY
             </motion.button>
           )}
 
-          {/* Primary Hero 1: 1-Tap Classic Play */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={onQuickPlay ?? onStart}
-            id="home-play-btn"
-            className="aztlan-btn-red w-full py-3.5 sm:py-4.5 px-6 rounded-full font-black text-base sm:text-lg tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-2.5 sm:mb-3 shadow-[0_10px_28px_rgba(220,38,38,0.45)]"
-          >
-            <IconPlay3D size={20} />
-            {canContinue ? 'NEW GAME' : 'CLASSIC PLAY'}
-          </motion.button>
-
-          {/* Primary Hero 2: Adventure Mode */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={onJourney}
-            id="home-journey-btn"
-            className="aztlan-card-gold w-full py-3 sm:py-4 px-6 rounded-full font-black text-sm tracking-[0.14em] uppercase text-white flex items-center justify-center gap-2.5 mb-2 sm:mb-3"
-          >
-            <IconMap3D size={19} />
-            ADVENTURE
-          </motion.button>
-
-          {/* More Modes: Block Sudoku, Custom game, and future modes */}
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={onModes ?? onStart}
-            id="home-modes-btn"
-            className="relative px-5 py-2 rounded-full border border-amber-400/40 bg-white/5 text-[11px] font-black tracking-[0.14em] uppercase text-amber-200 flex items-center gap-2 transition-colors"
-          >
-            <Grid3x3 size={13} className="text-amber-300" />
-            More Modes
-            <span className="px-1.5 py-0.5 rounded-full bg-emerald-400 text-[#06281E] text-[8px] font-black tracking-wider">NEW</span>
-          </motion.button>
+          {/* Modes: 2 × 2 tiles */}
+          <div className="grid grid-cols-2 gap-2.5 w-full">
+            {onTide && (
+              <ModeTile
+                id="home-tide-btn"
+                onClick={onTide}
+                icon={<Waves size={24} className="text-sky-100" />}
+                title="Rising Tide"
+                subtitle={tideBest > 0 ? `Best ${tideBest.toLocaleString()}` : 'Rows push in'}
+                badge={{ text: 'DAILY PICK', className: 'bg-amber-300 text-[#1A0B2E]' }}
+                style={{
+                  background: 'linear-gradient(135deg, #0EA5E9 0%, #2563EB 55%, #4C1D95 100%)',
+                  border: '2px solid rgba(125,211,252,0.8)',
+                  boxShadow: '0 0 18px rgba(56,189,248,0.45), inset 0 2px 4px rgba(255,255,255,0.3)',
+                }}
+              />
+            )}
+            <ModeTile
+              id="home-journey-btn"
+              onClick={onJourney}
+              icon={<IconMap3D size={24} />}
+              title="Adventure"
+              subtitle="Temple chambers"
+              className="aztlan-card-gold"
+            />
+            {onSudoku && (
+              <ModeTile
+                id="home-sudoku-btn"
+                onClick={onSudoku}
+                icon={<Grid3x3 size={24} className="text-violet-100" />}
+                title="Block Sudoku"
+                subtitle="9×9 · squares clear"
+                style={{
+                  background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 55%, #2E1065 100%)',
+                  border: '2px solid rgba(196,181,253,0.7)',
+                  boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.25)',
+                }}
+              />
+            )}
+            <ModeTile
+              id="home-modes-btn"
+              onClick={onModes ?? onStart}
+              icon={<LayoutGrid size={24} className="text-amber-300" />}
+              title="More Modes"
+              subtitle="Bomb Rush · Zen · Custom"
+              badge={{ text: 'NEW', className: 'bg-emerald-400 text-[#06281E]' }}
+              className="border-2 border-amber-400/40 bg-white/5"
+            />
+          </div>
         </div>
 
         {/* Clean 4-Icon Bottom Bar + Version Footer */}
