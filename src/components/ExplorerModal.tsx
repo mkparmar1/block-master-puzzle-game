@@ -122,6 +122,10 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
     return () => clearInterval(t);
   }, [isOpen, tab]);
 
+  // Hooks must run on every render, so these stay above the early return
+  const boardStyle = usePlayerStore((s) => s.boardStyle);
+  const unlockedBoards = usePlayerStore((s) => s.unlockedBoards);
+
   if (!isOpen) return null;
 
   const today = new Date().toISOString().split('T')[0];
@@ -150,8 +154,6 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
     }
   };
 
-  const boardStyle = usePlayerStore((s) => s.boardStyle);
-  const unlockedBoards = usePlayerStore((s) => s.unlockedBoards);
   const handleSelectBoard = (board: BoardStyleId, cost: number) => {
     usePlayerStore.getState().unlockBoardWithStars(board, cost);
   };
