@@ -52,7 +52,7 @@ public class NotificationPrefs {
     }
 
     public boolean isUserDailyEnabled() {
-        return prefs.getBoolean(KEY_USER_DAILY_ENABLED, false);
+        return true;
     }
 
     public void setUserDailyEnabled(boolean enabled) {

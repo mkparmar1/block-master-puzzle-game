@@ -111,9 +111,46 @@ export default function App() {
     }
   }, [hasSeenTutorial]);
 
-  // Handle notification deep links (e.g. "daily")
+  // Handle notification deep links: continue active game or jump straight into a mode
   useEffect(() => {
     const navigateFromDeeplink = (link: string) => {
+      const normalized = link.trim().toLowerCase();
+      const store = useGameStore.getState();
+
+      if (normalized === 'continue' || normalized === 'game' || normalized === 'play') {
+        const hasSavedRun =
+          !store.isGameOver &&
+          !store.isDailyChallenge &&
+          !store.journeyLevel &&
+          store.grid.some((row) => row.some((cell) => cell !== null));
+        if (!hasSavedRun) {
+          store.startGame(8, 'medium', false, 'classic');
+        }
+        setCurrentScreen('game');
+        return;
+      }
+
+      if (normalized === 'tide') {
+        store.startGame(8, 'medium', false, 'tide');
+        setCurrentScreen('game');
+        return;
+      }
+      if (normalized === 'sudoku') {
+        store.startGame(9, 'medium', false, 'sudoku');
+        setCurrentScreen('game');
+        return;
+      }
+      if (normalized === 'bomb_rush' || normalized === 'bomb') {
+        store.startGame(8, 'medium', false, 'bomb');
+        setCurrentScreen('game');
+        return;
+      }
+      if (normalized === 'zen') {
+        store.startGame(8, 'medium', false, 'zen');
+        setCurrentScreen('game');
+        return;
+      }
+
       const validScreens: Screen[] = [
         'home',
         'level-selection',
@@ -122,11 +159,16 @@ export default function App() {
         'daily',
         'quests',
         'journey',
+        'modes',
       ];
-      if (validScreens.includes(link as Screen)) {
+      if (validScreens.includes(normalized as Screen)) {
         resetGame();
-        setCurrentScreen(link as Screen);
+        setCurrentScreen(normalized as Screen);
+        return;
       }
+
+      // Default fallback for any other notification tap: continue or start game
+      setCurrentScreen('game');
     };
 
     if (!isSplashVisible) {

@@ -67,7 +67,7 @@
     <!-- Notifications -->
     <entry>
         <key>notif_daily_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>notif_daily_hour</key>
@@ -87,7 +87,7 @@
     </entry>
     <entry>
         <key>notif_daily_messages</key>
-        <value>[{"title":"Your daily puzzle is ready","text":"A fresh 8x8 daily challenge awaits. Keep your streak going!","deeplink":"daily"},{"title":"Daily Challenge Awaits","text":"Your daily puzzle is ready — clear lines to earn bonus time!","deeplink":"daily"},{"title":"Keep Your Streak Alive","text":"Today's daily puzzle is ready to play in Block Master.","deeplink":"daily"}]</value>
+        <value>[{"title":"Rising Tide Awaits!","text":"Rows are pushing in — tap to jump right back into Block Master!","deeplink":"continue"},{"title":"Try Block Sudoku Today","text":"Clear rows, columns, and 3x3 squares on the 9x9 grid!","deeplink":"sudoku"},{"title":"Bomb Rush Challenge","text":"Defuse ticking bombs before they blow — tap to play now!","deeplink":"bomb_rush"},{"title":"Your Next Move Is Ready","text":"Continue your run and beat your high score in Block Master!","deeplink":"continue"},{"title":"Daily Challenge Ready","text":"A fresh puzzle and bonus rewards are waiting for you today!","deeplink":"daily"}]</value>
     </entry>
 
     <!-- House ads -->

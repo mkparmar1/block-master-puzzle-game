@@ -5,14 +5,13 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Bell, Clock, Grid, X, FileText } from 'lucide-react';
+import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Grid, X, FileText } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   AdsStateSnapshot,
   AppInfo,
   ConsentStatusSnapshot,
   HouseAdsStateSnapshot,
-  NotificationSettingsSnapshot,
   forceDebugNotification,
   forceDebugReview,
   forceTestCrash,
@@ -20,14 +19,12 @@ import {
   getAppInfo,
   getConsentStatus,
   getHouseAdsState,
-  getNotificationSettings,
   onAdsStateUpdated,
   onConsentStatusUpdated,
   onRemoteSwitchesUpdated,
   openRateApp,
   openPrivacyPolicy,
   sendFeedback,
-  setDailyReminderSettings,
   setDebugUpdateMode,
   setForceHouseAds,
   setForceTestAds,
@@ -106,7 +103,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [consentStatus, setConsentStatus] = useState<ConsentStatusSnapshot | null>(null);
   const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
-  const [notifSettings, setNotifSettings] = useState<NotificationSettingsSnapshot | null>(null);
   const [houseAdsState, setHouseAdsState] = useState<HouseAdsStateSnapshot | null>(null);
   const [showMoreApps, setShowMoreApps] = useState(false);
 
@@ -114,7 +110,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
     void getAppInfo().then(setAppInfo);
     void getConsentStatus().then(setConsentStatus);
     void getAdsState().then(setAdsState);
-    void getNotificationSettings().then(setNotifSettings);
     void getHouseAdsState().then(setHouseAdsState);
     let removeConsentListener: (() => void) | undefined;
     let removeAdsListener: (() => void) | undefined;
@@ -364,54 +359,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
             </motion.button>
           </div>
         )}
-
-        {/* Notifications Section */}
-        <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <Bell size={12} /> Notifications
-          </p>
-          <div className="flex flex-col gap-3">
-            <ToggleRow
-              icon={<Bell size={18} />}
-              label="Daily reminders"
-              sublabel="Remind me when today's daily puzzle is ready"
-              checked={Boolean(notifSettings?.enabled)}
-              onChange={() => {
-                const nextEnabled = !notifSettings?.enabled;
-                const hour = notifSettings?.hour ?? 19;
-                const minute = notifSettings?.minute ?? 0;
-                void setDailyReminderSettings(nextEnabled, hour, minute).then(setNotifSettings);
-              }}
-              color="text-blue-400"
-            />
-            {notifSettings?.enabled && (
-              <div className="flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-blue-400">
-                    <Clock size={18} />
-                  </div>
-                  <div>
-                    <p className="font-bold text-white text-sm tracking-wide">Reminder time</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Local time for daily challenge alert</p>
-                  </div>
-                </div>
-                <input
-                  type="time"
-                  value={`${String(notifSettings.hour).padStart(2, '0')}:${String(notifSettings.minute).padStart(2, '0')}`}
-                  onChange={(e) => {
-                    const [hStr, mStr] = e.target.value.split(':');
-                    const h = parseInt(hStr, 10);
-                    const m = parseInt(mStr, 10);
-                    if (!Number.isNaN(h) && !Number.isNaN(m)) {
-                      void setDailyReminderSettings(true, h, m).then(setNotifSettings);
-                    }
-                  }}
-                  className="bg-slate-900/80 text-white text-sm font-bold px-3 py-1.5 rounded-xl border border-slate-700 outline-none"
-                />
-              </div>
-            )}
-          </div>
-        </div>
 
         {/* Support & Feedback Section */}
         <div className="mb-8">

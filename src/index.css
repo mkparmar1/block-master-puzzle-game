@@ -108,6 +108,57 @@
     color: #06281E;
     box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35), inset 0 2px 3px rgba(255,255,255,0.55);
   }
+  .game-btn-play {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #FB7185 0%, #EF4444 48%, #B91C1C 100%);
+    border: 2px solid #FDE047;
+    box-shadow:
+      0 6px 0 #7F1D1D,
+      0 12px 28px rgba(220, 38, 38, 0.45),
+      inset 0 2px 4px rgba(255, 255, 255, 0.55);
+  }
+  .game-btn-play:active {
+    transform: translateY(3px);
+    box-shadow:
+      0 3px 0 #7F1D1D,
+      0 6px 16px rgba(220, 38, 38, 0.4),
+      inset 0 2px 4px rgba(255, 255, 255, 0.45);
+  }
+  .game-btn-continue {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #6EE7B7 0%, #10B981 48%, #047857 100%);
+    border: 2px solid #FDE047;
+    color: #052E16;
+    box-shadow:
+      0 6px 0 #064E3B,
+      0 12px 26px rgba(16, 185, 129, 0.4),
+      inset 0 2px 4px rgba(255, 255, 255, 0.65);
+  }
+  .game-btn-continue:active {
+    transform: translateY(3px);
+    box-shadow:
+      0 3px 0 #064E3B,
+      0 6px 14px rgba(16, 185, 129, 0.35),
+      inset 0 2px 4px rgba(255, 255, 255, 0.55);
+  }
+  .game-tile-adventure {
+    background: linear-gradient(180deg, #3B1D5E 0%, #240F3D 55%, #160727 100%);
+    border: 2px solid #E5B842;
+    box-shadow:
+      0 5px 0 #0E041A,
+      0 10px 22px rgba(0, 0, 0, 0.5),
+      inset 0 2px 3px rgba(253, 224, 71, 0.28);
+  }
+  .game-tile-modes {
+    background: linear-gradient(180deg, #1E3A8A 0%, #312E81 55%, #1E1B4B 100%);
+    border: 2px solid #7DD3FC;
+    box-shadow:
+      0 5px 0 #0F172A,
+      0 10px 22px rgba(56, 189, 248, 0.28),
+      inset 0 2px 3px rgba(186, 230, 253, 0.35);
+  }
   .aztlan-watch-ad-btn {
     position: relative;
     overflow: hidden;
