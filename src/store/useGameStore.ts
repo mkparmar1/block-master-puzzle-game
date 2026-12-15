@@ -962,6 +962,34 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'block-master-storage',
+      version: 2,
+      migrate: (persistedState: unknown) => {
+        if (!persistedState || typeof persistedState !== 'object') {
+          return persistedState as GameState;
+        }
+        const s = persistedState as Record<string, unknown>;
+        const gridSize = typeof s.gridSize === 'number' && s.gridSize >= 8 && s.gridSize <= 12 ? s.gridSize : 8;
+        const validGrid =
+          Array.isArray(s.grid) &&
+          s.grid.length === gridSize &&
+          s.grid.every((row) => Array.isArray(row) && row.length === gridSize);
+        const validBlocks = Array.isArray(s.availableBlocks);
+        return {
+          ...s,
+          gridSize,
+          grid: validGrid ? s.grid : createEmptyGrid(gridSize),
+          availableBlocks: validBlocks ? s.availableBlocks : [],
+          movesUntilTide: typeof s.movesUntilTide === 'number' ? s.movesUntilTide : 12,
+          tideCount: typeof s.tideCount === 'number' ? s.tideCount : 0,
+          tideBest: typeof s.tideBest === 'number' ? s.tideBest : 0,
+          nextSurgeAt: typeof s.nextSurgeAt === 'number' ? s.nextSurgeAt : 500,
+          surgeCount: typeof s.surgeCount === 'number' ? s.surgeCount : 0,
+          bombsDefused: typeof s.bombsDefused === 'number' ? s.bombsDefused : 0,
+          feverMoves: typeof s.feverMoves === 'number' ? s.feverMoves : 0,
+          movesSinceClear: typeof s.movesSinceClear === 'number' ? s.movesSinceClear : 0,
+          lastRescueAt: typeof s.lastRescueAt === 'number' ? s.lastRescueAt : 0,
+        } as unknown as GameState;
+      },
       partialize: (state) => ({ 
         highScore: state.highScore, 
         soundEnabled: state.soundEnabled,

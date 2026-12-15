@@ -29,7 +29,9 @@ import {
   getUpdateState,
   logScreenView,
   onBannerHeightChanged,
+  onConsentStatusUpdated,
   onDeepLinkReceived,
+  onRemoteSwitchesUpdated,
   onUpdateStateUpdated,
   setBannerPlacement,
   startFlexibleUpdate,
@@ -73,14 +75,30 @@ export default function App() {
   }, [isSplashVisible, currentScreen, isGameOver]);
 
   useEffect(() => {
-    let unsub: (() => void) | undefined;
+    let unsubBanner: (() => void) | undefined;
+    let unsubConsent: (() => void) | undefined;
+    let unsubSwitches: (() => void) | undefined;
+    const refreshPlacement = () => {
+      if (!isSplashVisible) {
+        const placement = !isGameOver ? currentScreen : '';
+        void setBannerPlacement(placement).then(setBannerHeightDp);
+      }
+    };
     void onBannerHeightChanged(setBannerHeightDp).then((fn) => {
-      unsub = fn;
+      unsubBanner = fn;
+    });
+    void onConsentStatusUpdated(refreshPlacement).then((fn) => {
+      unsubConsent = fn;
+    });
+    void onRemoteSwitchesUpdated(refreshPlacement).then((fn) => {
+      unsubSwitches = fn;
     });
     return () => {
-      unsub?.();
+      unsubBanner?.();
+      unsubConsent?.();
+      unsubSwitches?.();
     };
-  }, []);
+  }, [isSplashVisible, currentScreen, isGameOver]);
 
   // Native Android ad containers stay cached across orientation changes.
   // Refresh banner placement whenever the viewport is resized.

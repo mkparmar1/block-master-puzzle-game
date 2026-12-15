@@ -1,6 +1,7 @@
 package com.blockmasterpuzzle;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.RenderProcessGoneDetail;
@@ -24,6 +25,13 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             WebView webView = getBridge().getWebView();
             webView.setBackgroundColor(0xFF0C0518);
+            // Clear stale WebView HTTP cache once whenever the app updates to a new versionCode
+            SharedPreferences appPrefs = getSharedPreferences("block_master_app_meta", MODE_PRIVATE);
+            int lastVersionCode = appPrefs.getInt("last_version_code", -1);
+            if (lastVersionCode != BuildConfig.VERSION_CODE) {
+                webView.clearCache(true);
+                appPrefs.edit().putInt("last_version_code", BuildConfig.VERSION_CODE).apply();
+            }
             webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {

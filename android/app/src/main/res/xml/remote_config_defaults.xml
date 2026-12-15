@@ -3,27 +3,27 @@
     <!-- Ads -->
     <entry>
         <key>ads_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_banner_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_native_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_interstitial_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_rewarded_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_app_open_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>ads_interstitial_min_interval_sec</key>
@@ -39,7 +39,7 @@
     </entry>
     <entry>
         <key>ads_grace_period_days</key>
-        <value>2</value>
+        <value>0</value>
     </entry>
 
     <!-- Rating -->

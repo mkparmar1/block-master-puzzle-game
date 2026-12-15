@@ -22,6 +22,7 @@ import com.google.android.gms.ads.LoadAdError;
  */
 public class BannerAdController {
     private static final String TAG = "BannerAdController";
+    private static final long RETRY_COOLDOWN_MS = 30_000L;
 
     public interface HeightListener {
         void onBannerHeightDp(int heightDp);
@@ -30,6 +31,8 @@ public class BannerAdController {
     private FrameLayout container;
     private AdView adView;
     private boolean adLoaded = false;
+    private boolean isLoading = false;
+    private long lastLoadAttemptMs = 0L;
     private String currentScreen = "";
     private int lastReportedHeightDp = 0;
     private int adSizeWidthDp = 0;
@@ -89,6 +92,7 @@ public class BannerAdController {
             adView.setAdListener(new AdListener() {
                 @Override
                 public void onAdLoaded() {
+                    isLoading = false;
                     adLoaded = true;
                     if (AdsGate.getInstance(activity).canShowBanner(currentScreen)) {
                         if (container != null) {
@@ -103,6 +107,7 @@ public class BannerAdController {
 
                 @Override
                 public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                    isLoading = false;
                     adLoaded = false;
                     Log.w(TAG, "Banner failed to load: " + error.getMessage());
                     hide(listener);
@@ -112,6 +117,8 @@ public class BannerAdController {
             container.removeAllViews();
             container.addView(adView);
             container.setVisibility(View.GONE);
+            isLoading = true;
+            lastLoadAttemptMs = System.currentTimeMillis();
             adView.loadAd(new AdRequest.Builder().build());
         } else {
             if (adLoaded) {
@@ -122,6 +129,12 @@ public class BannerAdController {
             } else {
                 container.setVisibility(View.GONE);
                 reportHeight(0, listener);
+                long now = System.currentTimeMillis();
+                if (!isLoading && now - lastLoadAttemptMs >= RETRY_COOLDOWN_MS) {
+                    isLoading = true;
+                    lastLoadAttemptMs = now;
+                    adView.loadAd(new AdRequest.Builder().build());
+                }
             }
         }
     }

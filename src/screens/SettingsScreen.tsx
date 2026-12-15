@@ -47,6 +47,15 @@ interface SettingsScreenProps {
   onBack: () => void;
 }
 
+const SectionHeader: React.FC<{ icon: React.ReactNode; title: string }> = ({ icon, title }) => (
+  <div className="flex items-center gap-2.5 mb-3">
+    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-amber-300/90 flex items-center gap-1.5 whitespace-nowrap">
+      {icon} {title}
+    </span>
+    <div className="h-px flex-1 bg-amber-400/25" />
+  </div>
+);
+
 const ToggleRow: React.FC<{
   icon: React.ReactNode;
   label: string;
@@ -54,32 +63,32 @@ const ToggleRow: React.FC<{
   checked: boolean;
   onChange: () => void;
   color?: string;
-}> = ({ icon, label, sublabel, checked, onChange, color = 'text-blue-400' }) => (
+}> = ({ icon, label, sublabel, checked, onChange, color = 'text-amber-300' }) => (
   <motion.div
     whileTap={{ scale: 0.98 }}
-    className="flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+    className="aztlan-card-gold flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
   >
     <div className="flex items-center gap-4">
-      <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5', color)}>
+      <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner', color)}>
         {icon}
       </div>
       <div>
         <p className="font-bold text-white text-sm tracking-wide">{label}</p>
-        {sublabel && <p className="text-xs text-slate-400 mt-0.5">{sublabel}</p>}
+        {sublabel && <p className="text-xs text-amber-100/70 mt-0.5">{sublabel}</p>}
       </div>
     </div>
     <button
       onClick={onChange}
       className={cn(
         "relative w-12 h-6 rounded-full transition-all duration-300 focus:outline-none border",
-        checked ? "border-transparent shadow-[0_0_12px_rgba(59,130,246,0.6)]" : "bg-slate-900 border-slate-700 shadow-inner"
+        checked ? "border-amber-200/80 shadow-[0_0_12px_rgba(245,196,67,0.55)]" : "bg-[#120624] border-amber-400/35 shadow-inner"
       )}
-      style={checked ? { background: 'linear-gradient(90deg, #3b82f6, #8b5cf6)' } : {}}
+      style={checked ? { background: 'linear-gradient(90deg, #F59E0B, #FDE047)' } : {}}
     >
       <motion.div
         animate={{ x: checked ? 24 : 2 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-        className={cn("absolute top-1 w-4 h-4 rounded-full shadow-sm", checked ? "bg-white" : "bg-slate-500")}
+        className={cn("absolute top-1 w-4 h-4 rounded-full shadow-sm", checked ? "bg-[#1A0B2E]" : "bg-amber-200/50")}
       />
     </button>
   </motion.div>
@@ -161,42 +170,41 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </div>
 
         {/* Player Progression Card */}
-        <div className="relative p-5 rounded-[2rem] border backdrop-blur-xl bg-slate-800/40 border-slate-600/40 shadow-[0_8px_32px_rgba(0,0,0,0.3)] mb-8 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 pointer-events-none mix-blend-overlay" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mix-blend-overlay pointer-events-none" />
+        <div className="aztlan-card-gold relative p-5 rounded-3xl mb-8 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-purple-500/15 pointer-events-none" />
           
           <div className="flex items-center gap-4 mb-5 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-slate-900/60 border border-amber-400/40 shadow-inner flex items-center justify-center relative">
+            <div className="w-16 h-16 rounded-2xl bg-[#120624] border border-amber-400/60 shadow-inner flex items-center justify-center relative">
               <RankBadgeShield size={44} level={highestLevel} />
               <div className="absolute inset-0 bg-amber-400/20 blur-xl rounded-full" />
             </div>
             <div>
-              <p className="font-black text-2xl tracking-tight text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]">{rank.title}</p>
+              <p className="font-black text-2xl tracking-tight text-white drop-shadow-[0_2px_8px_rgba(245,196,67,0.35)]">{rank.title}</p>
               <div className="flex items-center gap-1.5 mt-1">
-                <Star size={12} className="text-amber-400 fill-amber-400" />
-                <p className="text-amber-400 font-bold text-xs tracking-wider" style={{ textShadow: '0 0 8px rgba(251,191,36,0.6)' }}>
-                  {xp.toLocaleString()} XP
+                <Star size={12} className="text-amber-300 fill-amber-300" />
+                <p className="text-amber-300 font-bold text-xs tracking-wider">
+                  LV.{highestLevel} · {xp.toLocaleString()} XP
                 </p>
               </div>
             </div>
           </div>
 
           <div className="relative z-10">
-             <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 px-1">
+             <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-amber-200/75 mb-2 px-1">
                 <span>Progress</span>
-                <span className="text-blue-300 drop-shadow-[0_0_4px_rgba(147,197,253,0.5)]">
+                <span className="text-amber-300">
                   {nextRank ? `${(nextRank.minXP - xp).toLocaleString()} to next` : 'MAX RANK'}
                 </span>
              </div>
-            <div className="h-3.5 w-full bg-slate-900/80 rounded-full border border-slate-700/60 shadow-inner overflow-hidden relative">
+            <div className="h-3.5 w-full bg-[#120624] rounded-full border border-amber-400/35 shadow-inner overflow-hidden relative">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: nextRank ? `${Math.min(100, ((xp - rank.minXP) / (nextRank.minXP - rank.minXP)) * 100)}%` : '100%' }}
                 transition={{ duration: 1.5, ease: 'easeOut', delay: 0.2 }}
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500 relative shadow-[0_0_12px_rgba(168,85,247,0.6)]"
+                className="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 relative shadow-[0_0_12px_rgba(245,196,67,0.65)]"
               >
                 <div className="absolute inset-0 w-full h-full" style={{
-                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)',
+                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
                   animation: 'glow-sweep 2.5s infinite ease-in-out'
                 }} />
               </motion.div>
@@ -206,12 +214,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
         {/* Audio & Feel Section */}
         <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <Volume2 size={12} /> Audio &amp; Feel
-          </p>
+          <SectionHeader icon={<Volume2 size={12} />} title="Audio & Feel" />
           <div className="flex flex-col gap-3">
             <ToggleRow icon={soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />} label="Sound Effects"
-              sublabel="Block place, clear, and UI sounds" checked={soundEnabled} onChange={toggleSound} color="text-purple-400" />
+              sublabel="Block place, clear, and UI sounds" checked={soundEnabled} onChange={toggleSound} color="text-amber-300" />
             
             <AnimatePresence>
               {soundEnabled && (
@@ -221,14 +227,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                   exit={{ height: 0, opacity: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="flex items-center gap-4 p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)] mt-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-purple-400 bg-slate-900/60 shadow-inner border border-white/5 flex-shrink-0">
+                  <div className="aztlan-card-gold flex items-center gap-4 p-4 rounded-2xl transition-all duration-300 mt-1">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-amber-300 bg-amber-400/15 border border-amber-400/40 shadow-inner flex-shrink-0">
                       <Volume1 size={18} />
                     </div>
                     <div className="flex-1 pr-2">
                       <div className="flex justify-between items-center mb-2">
                          <p className="font-bold text-white text-sm tracking-wide">Volume</p>
-                         <p className="text-xs font-bold text-purple-300">{Math.round(soundVolume * 100)}%</p>
+                         <p className="text-xs font-black text-amber-300">{Math.round(soundVolume * 100)}%</p>
                       </div>
                       <input
                         type="range"
@@ -238,7 +244,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                         value={soundVolume}
                         onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
                         className="w-full h-1.5 rounded-full appearance-none cursor-pointer outline-none"
-                        style={{ background: `linear-gradient(to right, #a855f7 ${soundVolume * 100}%, #1e293b ${soundVolume * 100}%)`, accentColor: '#a855f7' }}
+                        style={{ background: `linear-gradient(to right, #F59E0B ${soundVolume * 100}%, #120624 ${soundVolume * 100}%)`, accentColor: '#FDE047' }}
                       />
                     </div>
                   </div>
@@ -247,15 +253,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
             </AnimatePresence>
 
             <ToggleRow icon={<Vibrate size={18} />} label="Haptic Feedback"
-              sublabel="Vibration on block place & clear" checked={hapticEnabled} onChange={toggleHaptic} color="text-emerald-400" />
+              sublabel="Vibration on block place & clear" checked={hapticEnabled} onChange={toggleHaptic} color="text-emerald-300" />
           </div>
         </div>
 
         {/* Block Skin Section */}
         <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <Layers size={12} /> Block Style
-          </p>
+          <SectionHeader icon={<Layers size={12} />} title="Block Style" />
           <div className="grid grid-cols-3 gap-3">
             {SKINS.map((skin) => {
               const unlockLevel = getSkinUnlockLevel(skin.id);
@@ -264,11 +268,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
               let cardStyle = '';
               if (active) {
-                cardStyle = 'border-transparent shadow-[0_0_15px_rgba(59,130,246,0.5)] bg-slate-800/80';
+                cardStyle = 'border-amber-300 shadow-[0_0_18px_rgba(245,196,67,0.45)]';
               } else if (isUnlocked) {
-                cardStyle = 'border-slate-700/50 bg-slate-900/60 shadow-lg';
+                cardStyle = 'aztlan-card-gold';
               } else {
-                cardStyle = 'border-slate-800/50 bg-slate-900/40 opacity-70 grayscale-[0.3]';
+                cardStyle = 'border-amber-400/20 bg-[#120624]/80 opacity-75';
               }
 
               return (
@@ -278,23 +282,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                   whileTap={isUnlocked ? { scale: 0.95 } : { x: [-2, 2, -2, 2, 0] }}
                   onClick={() => isUnlocked && setBlockSkin(skin.id)}
                   className={cn(
-                    'relative flex flex-col items-center gap-1.5 p-3 rounded-2xl border transition-all overflow-hidden backdrop-blur-md',
+                    'relative flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 transition-all overflow-hidden',
                     cardStyle
                   )}
                   style={{
-                    background: active ? 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(147,51,234,0.1) 100%)' : undefined,
-                    borderColor: active ? 'rgba(59,130,246,0.6)' : undefined,
+                    background: active ? 'linear-gradient(135deg, rgba(245,158,11,0.32) 0%, rgba(124,58,237,0.28) 100%)' : undefined,
                   }}
                 >
-                  {active && (
-                    <div className="absolute inset-0 pointer-events-none rounded-2xl border-[1.5px] border-blue-400/80 mix-blend-overlay" />
-                  )}
-                  
                   <span className="text-2xl mt-1 drop-shadow-md">{skin.preview}</span>
                   <span
                     className={cn(
                       'text-[10px] font-black uppercase tracking-widest text-center leading-tight mt-1',
-                      active ? 'text-blue-200 drop-shadow-[0_0_4px_rgba(147,197,253,0.6)]' : 'text-slate-400'
+                      active ? 'text-amber-200' : 'text-amber-100/75'
                     )}
                   >
                     {skin.label}
@@ -306,10 +305,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                       <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-sm rounded-2xl gap-1.5 p-2 border border-slate-800"
+                        className="absolute inset-0 flex flex-col items-center justify-center bg-[#0D041A]/80 backdrop-blur-sm rounded-2xl gap-1.5 p-2 border border-amber-400/25"
                       >
-                        <Lock size={16} className="text-slate-400 drop-shadow-lg" />
-                        <span className="text-[9px] text-slate-300 text-center font-bold leading-tight tracking-wider">
+                        <Lock size={16} className="text-amber-300/80 drop-shadow-lg" />
+                        <span className="text-[9px] text-amber-200/85 text-center font-bold leading-tight tracking-wider">
                           {skin.id === 'gold_aztec' ? '120 ★ Shop' : `Level ${unlockLevel}`}
                         </span>
                       </motion.div>
@@ -323,13 +322,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
         {/* Appearance Section */}
         <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <Palette size={12} /> Appearance
-          </p>
-          {/* <div className="flex flex-col gap-3 mb-4">
-            <ToggleRow icon={isDark ? <Moon size={18} /> : <Sun size={18} />} label="Dark Mode"
-              sublabel="Switch between light and dark" checked={isDark} onChange={toggleDark} color="text-indigo-400" />
-          </div> */}
+          <SectionHeader icon={<Palette size={12} />} title="Appearance" />
           <div className="mt-2">
             <ThemePicker />
           </div>
@@ -338,121 +331,115 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         {/* Privacy Options (shown only when required by UMP) */}
         {consentStatus?.privacyOptionsRequired && (
           <div className="mb-8">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-              <ShieldCheck size={12} /> Privacy
-            </p>
+            <SectionHeader icon={<ShieldCheck size={12} />} title="Privacy" />
             <motion.button
               whileTap={{ scale: 0.98 }}
               onClick={() => void showPrivacyOptionsForm().then(setConsentStatus)}
-              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
             >
               <div className="flex items-center gap-4 text-left">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-blue-400">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-amber-300">
                   <ShieldCheck size={18} />
                 </div>
                 <div>
                   <p className="font-bold text-white text-sm tracking-wide">Privacy options</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Manage ad and analytics consent</p>
+                  <p className="text-xs text-amber-100/70 mt-0.5">Manage ad and analytics consent</p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-blue-300">Manage</span>
+              <span className="text-xs font-black text-amber-300">Manage</span>
             </motion.button>
           </div>
         )}
 
         {/* Support & Feedback Section */}
         <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <Star size={12} /> Support
-          </p>
+          <SectionHeader icon={<Star size={12} />} title="Support" />
           <div className="flex flex-col gap-3">
             <motion.button
               whileTap={{ scale: 0.98 }}
               onClick={() => void openRateApp()}
-              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
             >
               <div className="flex items-center gap-4 text-left">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-amber-400">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-amber-300">
                   <Star size={18} />
                 </div>
                 <div>
                   <p className="font-bold text-white text-sm tracking-wide">Rate app</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Rate Block Master Puzzle on Google Play</p>
+                  <p className="text-xs text-amber-100/70 mt-0.5">Rate Block Master Puzzle on Google Play</p>
                 </div>
               </div>
-              <ExternalLink size={16} className="text-slate-400" />
+              <ExternalLink size={16} className="text-amber-300/80" />
             </motion.button>
 
             <motion.button
               whileTap={{ scale: 0.98 }}
               onClick={() => void sendFeedback()}
-              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
             >
               <div className="flex items-center gap-4 text-left">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-cyan-400">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-cyan-300">
                   <Mail size={18} />
                 </div>
                 <div>
                   <p className="font-bold text-white text-sm tracking-wide">Send feedback</p>
-                  <p className="text-xs text-slate-400 mt-0.5">mkparmar.131@gmail.com</p>
+                  <p className="text-xs text-amber-100/70 mt-0.5">mkparmar.131@gmail.com</p>
                 </div>
               </div>
-              <ExternalLink size={16} className="text-slate-400" />
+              <ExternalLink size={16} className="text-amber-300/80" />
             </motion.button>
 
             {houseAdsState && houseAdsState.apps.length > 0 && (
               <motion.button
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setShowMoreApps(true)}
-                className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+                className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
               >
                 <div className="flex items-center gap-4 text-left">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-indigo-400">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-purple-300">
                     <Grid size={18} />
                   </div>
                   <div>
                     <p className="font-bold text-white text-sm tracking-wide">More apps</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-amber-100/70 mt-0.5">
                       {houseAdsState.apps.map((a) => a.title).join(', ')}
                     </p>
                   </div>
                 </div>
-                <ExternalLink size={16} className="text-slate-400" />
+                <ExternalLink size={16} className="text-amber-300/80" />
               </motion.button>
             )}
 
             <motion.button
               whileTap={{ scale: 0.98 }}
               onClick={() => void openPrivacyPolicy()}
-              className="w-full flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)]"
+              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
             >
               <div className="flex items-center gap-4 text-left">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900/60 shadow-inner border border-white/5 text-emerald-400">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-emerald-300">
                   <FileText size={18} />
                 </div>
                 <div>
                   <p className="font-bold text-white text-sm tracking-wide">Privacy policy</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Data, ads &amp; consent disclosures</p>
+                  <p className="text-xs text-amber-100/70 mt-0.5">Data, ads &amp; consent disclosures</p>
                 </div>
               </div>
-              <ExternalLink size={16} className="text-slate-400" />
+              <ExternalLink size={16} className="text-amber-300/80" />
             </motion.button>
           </div>
         </div>
 
         {/* Data Section */}
         <div className="mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md">
-            <RotateCcw size={12} /> Reset Data
-          </p>
+          <SectionHeader icon={<RotateCcw size={12} />} title="Reset Data" />
           <motion.button 
             whileTap={{ scale: 0.97 }} 
             onClick={handleReset}
             className={cn(
-              'w-full p-4 rounded-2xl border font-black tracking-wide text-sm transition-all backdrop-blur-md',
+              'w-full p-4 rounded-2xl font-black tracking-wide text-sm transition-all',
               showResetConfirm
-                ? 'bg-red-500/20 border-red-500/50 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.3)]'
-                : 'bg-slate-900/40 border-slate-700/50 text-slate-400 hover:bg-slate-800/60 hover:text-slate-300'
+                ? 'game-btn-play text-white'
+                : 'aztlan-card-gold text-rose-300'
             )}
           >
             {showResetConfirm ? '⚠️ Tap again to confirm reset' : 'RESET ALL PROGRESS'}
@@ -547,14 +534,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/70 p-5 shadow-2xl"
+              className="aztlan-card-gold w-full max-w-md rounded-3xl p-5 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-black text-white tracking-tight">More Apps</h2>
+                <h2 className="text-lg font-black text-amber-300 tracking-tight uppercase">More Apps</h2>
                 <button
                   type="button"
                   onClick={() => setShowMoreApps(false)}
-                  className="p-2 rounded-xl bg-slate-800 text-slate-300"
+                  className="p-2 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-200"
                 >
                   <X size={16} />
                 </button>
