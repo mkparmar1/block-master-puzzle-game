@@ -19,6 +19,7 @@ import { BlockTemplate, getRandomBlocks, Difficulty, rotateBlock } from '../game
 import { Achievement, checkAchievements } from '../lib/achievements';
 import { getTodayChallengeId } from '../lib/dailySeed';
 import { CampaignLevel } from '../lib/campaignLevels';
+import { PuzzleLevel } from '../lib/puzzles';
 import { usePlayerStore } from './usePlayerStore';
 import {
   BOMB_DEFUSE_POINTS,
@@ -128,6 +129,9 @@ interface GameState {
   isDailyChallenge: boolean;
   timeLeft: number | null; // Null if endless mode, >0 if time attack
   journeyLevel: CampaignLevel | null; // Tracks current campaign stage constraints
+  activePuzzleId: number | null;
+  gemsCollected: number;
+  movesRemaining: number | null;
   
   // Actions
   gameMode: GameMode;
@@ -144,6 +148,7 @@ interface GameState {
   completeDailyChallenge: () => void;
   resetProgress: () => void;
   setJourneyLevel: (level: CampaignLevel | null) => void;
+  startPuzzle: (puzzle: PuzzleLevel) => void;
   
   // Timer Actions
   decrementTime: () => void;
@@ -176,6 +181,7 @@ interface GameState {
   setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number; tideEnabled?: boolean; tideEvery?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
+  grantStarterPower: (power: 'bomb' | 'rainbow', cost: number) => boolean;
   recordCurrentRun: () => void;
   rotateTrayBlock: (blockId: string) => void;
 }
@@ -249,6 +255,9 @@ export const useGameStore = create<GameState>()(
       isDailyChallenge: false,
       timeLeft: null,
       journeyLevel: null,
+      activePuzzleId: null,
+      gemsCollected: 0,
+      movesRemaining: null,
       hasUsedAdContinue: false,
       surgesEnabled: true,
       surgeStep: DEFAULT_SURGE_STEP,
@@ -316,6 +325,9 @@ export const useGameStore = create<GameState>()(
           dailyChallengeId: isDaily ? getTodayChallengeId() : null,
           timeLeft: isDaily ? 120 : null,
           journeyLevel: null,
+          activePuzzleId: null,
+          gemsCollected: 0,
+          movesRemaining: null,
           hasUsedAdContinue: false,
           gameMode: mode,
           nextSurgeAt: get().surgeStep,
@@ -340,9 +352,9 @@ export const useGameStore = create<GameState>()(
         const blockShape = shape || block.shape;
         if (!canPlacePiece(state.grid, { shape: blockShape, power: block.power }, row, col)) return false;
         // Surprises run in Classic, Custom and Block Sudoku; Zen stays calm and Bomb Rush has its own bombs
-        const surgesOn = state.surgesEnabled && !state.journeyLevel && !state.isDailyChallenge
+        const surgesOn = state.surgesEnabled && !state.journeyLevel && !state.isDailyChallenge && state.activePuzzleId === null
           && state.gameMode !== 'zen' && state.gameMode !== 'bomb';
-        const bombRush = state.gameMode === 'bomb' && !state.journeyLevel && !state.isDailyChallenge;
+        const bombRush = state.gameMode === 'bomb' && !state.journeyLevel && !state.isDailyChallenge && state.activePuzzleId === null;
 
         // Save history snapshot before placing
         const snapshot: HistorySnapshot = {
@@ -388,6 +400,7 @@ export const useGameStore = create<GameState>()(
         let newBoardClears = state.boardClears;
         
         if (clearedLines > 0) {
+          usePlayerStore.getState().recordEventLines(clearedLines);
           newCombo += 1;
           linePoints = clearedLines * 100 * newCombo;
           
@@ -425,10 +438,23 @@ export const useGameStore = create<GameState>()(
           addEvent({ icon: '', title: '', text: '', log: null, kind: block.power, fx: block.power === 'bomb' ? 'blast' : 'beam', at: { row, col }, silent: true });
         }
 
+        const streakResult = usePlayerStore.getState().recordDailyPlay();
+        if (streakResult && streakResult.bonusStars > 0) {
+          addEvent({
+            icon: '🔥',
+            title: `${streakResult.streak}-Day Streak! +${streakResult.bonusStars}★`,
+            text: 'Daily play bonus',
+            log: null,
+            kind: 'perfect',
+          });
+        }
+
         const golds = specialsHit.filter((c) => c === GOLD).length;
         const chests = specialsHit.filter((c) => c === CHEST).length;
         const mysteries = specialsHit.filter((c) => c === MYSTERY).length;
         const defused = specialsHit.filter((c) => c.startsWith('sp:bomb:')).length;
+        const gemsHit = specialsHit.filter((c) => c === 'sp:gem').length;
+        const newGemsCollected = state.gemsCollected + gemsHit;
         if (golds > 0) {
           giveStars(10 * golds);
           addEvent({ icon: '🪙', title: `+${10 * golds} Stars!`, text: 'Gold block cleared', log: null, kind: 'gold' });
@@ -436,6 +462,16 @@ export const useGameStore = create<GameState>()(
         if (chests > 0) {
           refreshBonus += chests;
           addEvent({ icon: '🎁', title: 'Free Refresh!', text: 'Treasure chest opened', log: null, kind: 'chest' });
+          const drop = usePlayerStore.getState().unlockRandomRelic();
+          if (drop.isNew) {
+            addEvent({
+              icon: drop.relic.icon,
+              title: `Relic: ${drop.relic.name}!`,
+              text: drop.completedSet ? `${drop.completedSet.title} set complete!` : 'Added to Album',
+              log: null,
+              kind: 'chest',
+            });
+          }
         }
         for (let i = 0; i < mysteries; i++) {
           const prize = rollMysteryPrize();
@@ -444,6 +480,16 @@ export const useGameStore = create<GameState>()(
           else pendingPowers.push(prize);
           const label = { stars: '+20 Stars', refresh: 'Free Refresh', rainbow: 'Rainbow Piece', bomb: 'Bomb Piece' }[prize];
           addEvent({ icon: '❓', title: `Mystery: ${label}!`, text: 'Mystery box opened', log: null, kind: 'mystery' });
+          const drop = usePlayerStore.getState().unlockRandomRelic();
+          if (drop.isNew) {
+            addEvent({
+              icon: drop.relic.icon,
+              title: `Relic: ${drop.relic.name}!`,
+              text: drop.completedSet ? `${drop.completedSet.title} set complete!` : 'Added to Album',
+              log: null,
+              kind: 'mystery',
+            });
+          }
         }
         if (defused > 0) {
           surgeBonus += BOMB_DEFUSE_POINTS * defused;
@@ -558,7 +604,7 @@ export const useGameStore = create<GameState>()(
         let movesUntilTide = state.movesUntilTide;
         let tideCount = state.tideCount;
         let tideOverflow = false;
-        const tideOn = state.tideEnabled && state.gameMode === 'tide' && !state.journeyLevel && !state.isDailyChallenge;
+        const tideOn = state.tideEnabled && state.gameMode === 'tide' && !state.journeyLevel && !state.isDailyChallenge && state.activePuzzleId === null;
         if (tideOn) {
           movesUntilTide -= 1;
           if (movesUntilTide <= 0) {
@@ -578,11 +624,12 @@ export const useGameStore = create<GameState>()(
           }
         }
 
-        // If no blocks left, deal a smart playable set (bigger pieces mix in late in a Classic run)
+        // If no blocks left, deal a smart playable set (except in Puzzles mode, where pieces are fixed)
         const hardMix = surgesOn && newScore >= HARD_MIX_FROM_SCORE && state.difficulty !== 'hard' ? 0.25 : 0;
-        let finalAvailableBlocks = newAvailableBlocks.length === 0
-          ? dealPlayableBlocks(clearedGrid, state.difficulty, 3, hardMix)
-          : newAvailableBlocks;
+        let finalAvailableBlocks =
+          state.activePuzzleId === null && newAvailableBlocks.length === 0
+            ? dealPlayableBlocks(clearedGrid, state.difficulty, 3, hardMix)
+            : newAvailableBlocks;
         // Each power piece takes a tray slot that doesn't already hold one
         for (const power of pendingPowers) {
           const free = finalAvailableBlocks.map((b, i) => (b.power ? -1 : i)).filter((i) => i >= 0);
@@ -637,22 +684,37 @@ export const useGameStore = create<GameState>()(
           get().addTime(clearedLines * 5); // Time attack bonus!
         }
 
-        // Check Journey Mode Victory
+        // Check Journey Mode & Puzzle Mode Victory / Move Limit
         let stageCleared = state.isStageCleared;
         if (state.journeyLevel && !stageCleared) {
           const jl = state.journeyLevel;
           if (jl.targetScore && newScore >= jl.targetScore) stageCleared = true;
           if (jl.targetLines && newTotalLinesCleared >= jl.targetLines) stageCleared = true;
           if (jl.targetBlocks && newBlocksPlaced >= jl.targetBlocks) stageCleared = true;
+          if (jl.targetGems && newGemsCollected >= jl.targetGems) stageCleared = true;
         }
+        const isPuzzleCleared =
+          state.activePuzzleId !== null && clearedGrid.every((rowArr) => rowArr.every((c) => c === null));
+        if (isPuzzleCleared) {
+          stageCleared = true;
+        }
+        const puzzleFailed =
+          state.activePuzzleId !== null && !stageCleared && finalAvailableBlocks.length === 0;
+        const nextMovesRemaining =
+          state.journeyLevel && state.movesRemaining !== null
+            ? Math.max(0, state.movesRemaining - 1)
+            : state.movesRemaining;
+        const outOfMoves = Boolean(state.journeyLevel && !stageCleared && nextMovesRemaining === 0);
 
         set({
           grid: clearedGrid,
           score: newScore,
           highScore: newHighScore,
           availableBlocks: finalAvailableBlocks,
-          isGameOver: gameOver,
+          isGameOver: !stageCleared && (gameOver || outOfMoves || puzzleFailed),
           isStageCleared: stageCleared,
+          gemsCollected: newGemsCollected,
+          movesRemaining: nextMovesRemaining,
           lastClearedLines: clearedLines,
           noMovesLeft: noMoves,
           combo: newCombo,
@@ -820,7 +882,80 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-      setJourneyLevel: (level) => set({ journeyLevel: level }),
+      setJourneyLevel: (level) => {
+        if (!level) {
+          set({ journeyLevel: null, gemsCollected: 0, movesRemaining: null });
+          return;
+        }
+        const nextGrid = createEmptyGrid(level.gridSize);
+        if (level.obstacles) {
+          for (const obs of level.obstacles) {
+            if (obs.row >= 0 && obs.row < level.gridSize && obs.col >= 0 && obs.col < level.gridSize) {
+              nextGrid[obs.row][obs.col] = obs.kind;
+            }
+          }
+        }
+        set({
+          journeyLevel: level,
+          activePuzzleId: null,
+          grid: nextGrid,
+          gemsCollected: 0,
+          movesRemaining: level.maxMoves ?? null,
+        });
+      },
+      startPuzzle: (puzzle) => {
+        set({
+          grid: puzzle.grid.map((r) => [...r]),
+          gridSize: puzzle.grid.length,
+          difficulty: 'easy',
+          score: 0,
+          availableBlocks: puzzle.pieces.map((p, idx) => ({
+            id: `puzzle-${puzzle.id}-${idx}-${Date.now()}`,
+            shape: p.shape.map((r) => [...r]),
+            color: p.color,
+          })),
+          isGameOver: false,
+          isStageCleared: false,
+          lastClearedLines: 0,
+          refreshCharges: 0,
+          noMovesLeft: false,
+          combo: 0,
+          maxCombo: 0,
+          encouragementMessage: null,
+          lastInvalidAction: null,
+          history: [],
+          undoCharges: 0,
+          usedRefresh: false,
+          blocksPlaced: 0,
+          totalLinesCleared: 0,
+          boardClears: 0,
+          isDailyChallenge: false,
+          dailyChallengeId: null,
+          timeLeft: null,
+          journeyLevel: null,
+          activePuzzleId: puzzle.id,
+          gemsCollected: 0,
+          movesRemaining: null,
+          hasUsedAdContinue: false,
+          gameMode: 'classic',
+          surgeEvent: null,
+          surgeEvents: [],
+        });
+      },
+
+      grantStarterPower: (power, cost) => {
+        const state = get();
+        if (state.isGameOver || state.activePuzzleId !== null || state.availableBlocks.length === 0) return false;
+        const player = usePlayerStore.getState();
+        if (player.stars < cost) return false;
+        const slot = state.availableBlocks.findIndex((b) => !b.power);
+        if (slot === -1) return false;
+        usePlayerStore.setState({ stars: player.stars - cost });
+        const nextBlocks = [...state.availableBlocks];
+        nextBlocks[slot] = makePowerPiece(power);
+        set({ availableBlocks: nextBlocks });
+        return true;
+      },
       
       decrementTime: () => {
         const { timeLeft, isGameOver } = get();
@@ -854,6 +989,7 @@ export const useGameStore = create<GameState>()(
         let newCombo = state.combo;
 
         if (clearedLines > 0) {
+          usePlayerStore.getState().recordEventLines(clearedLines);
           newCombo += 1;
           newScore += clearedLines * 100 * newCombo;
           newTotalLines += clearedLines;
@@ -988,6 +1124,8 @@ export const useGameStore = create<GameState>()(
           feverMoves: typeof s.feverMoves === 'number' ? s.feverMoves : 0,
           movesSinceClear: typeof s.movesSinceClear === 'number' ? s.movesSinceClear : 0,
           lastRescueAt: typeof s.lastRescueAt === 'number' ? s.lastRescueAt : 0,
+          gemsCollected: typeof s.gemsCollected === 'number' ? s.gemsCollected : 0,
+          movesRemaining: typeof s.movesRemaining === 'number' ? s.movesRemaining : null,
         } as unknown as GameState;
       },
       partialize: (state) => ({ 
@@ -1010,6 +1148,8 @@ export const useGameStore = create<GameState>()(
         maxCombo: state.maxCombo,
         isStageCleared: state.isStageCleared,
         journeyLevel: state.journeyLevel,
+        gemsCollected: state.gemsCollected,
+        movesRemaining: state.movesRemaining,
         gameMode: state.gameMode,
         bombsDefused: state.bombsDefused,
         feverMoves: state.feverMoves,

@@ -57,7 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     !isDailyChallenge &&
     !journeyLevel &&
     grid.some((row) => row.some((cell) => cell !== null));
-  const { xp, level, stars } = usePlayerStore();
+  const { xp, level, stars, playStreak } = usePlayerStore();
   const [explorerTab, setExplorerTab] = useState<ExplorerTab | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
 
@@ -107,6 +107,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
+            {(playStreak ?? 0) > 0 && (
+              <motion.button
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setExplorerTab('calendar')}
+                className="aztlan-card-gold rounded-full px-2.5 py-1.5 flex items-center gap-1"
+                aria-label="Play Streak"
+              >
+                <span className="text-sm leading-none">🔥</span>
+                <span className="text-xs font-black text-amber-300 tabular-nums">{playStreak}d</span>
+              </motion.button>
+            )}
             <motion.button
               whileTap={{ scale: 0.94 }}
               onClick={() => setExplorerTab('collections')}

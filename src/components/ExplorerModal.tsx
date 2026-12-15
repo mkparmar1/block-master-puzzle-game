@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, Compass, Star, CheckCircle2, Zap, Hammer, Play } from 'lucide-react';
 import { IconCheck3D, IconCloseX3D, IconSpinWheel3D } from '../assets/GameIconsPack';
 import { SpinWheelPointer } from '../assets/GameVfxPack';
+import { RELIC_SETS } from '../lib/relics';
+import { getActiveSeasonalEvent } from '../lib/events';
 import { SuccessModalHeader } from './SuccessModalStyles';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
@@ -88,10 +90,18 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
     dailyClaimedDay,
     lastDailyClaimDate,
     lastSpinAt,
+    playStreak,
+    bestPlayStreak,
+    collectedRelics,
+    claimedRelicSets,
+    eventLinesCleared,
+    claimedEventIds,
     unlockThemeWithStars,
     unlockSkinWithStars,
     claimDailyBlessing,
     recordSpinReward,
+    claimRelicSetReward,
+    claimEventReward,
     purchaseItem,
     addRefreshCharges,
   } = usePlayerStore();
@@ -486,33 +496,153 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                   </div>
                 </div>
 
-                {/* SEASONAL EVENTS */}
-                <div className="space-y-2">
-                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
-                    SEASONAL EVENTS
-                  </p>
-                  <div className="aztlan-card p-3.5 rounded-2xl flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-purple-500/20 border border-purple-400/40 flex items-center justify-center flex-shrink-0">
-                        <Compass size={16} className="text-purple-300" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-black text-white truncate">NEXT UP: DIWALI LIGHT FESTIVAL</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase truncate">
-                          INCLUDES EXCLUSIVE FIREWORK PARTICLES
-                        </p>
-                      </div>
+                {/* Relic Album (drop from Chests & Mystery Boxes) */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">🏺</span>
+                      <span className="text-xs font-black uppercase tracking-[0.18em] text-amber-300">
+                        RELIC ALBUM
+                      </span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-amber-500/15 border border-amber-400/40 text-amber-300 flex-shrink-0">
-                      SCHEDULED
+                    <span className="text-[10px] font-black text-amber-200/80">
+                      {(collectedRelics ?? []).length} / {RELIC_SETS.reduce((acc, s) => acc + s.items.length, 0)} FOUND
                     </span>
                   </div>
+                  <div className="space-y-3">
+                    {RELIC_SETS.map((setDef) => {
+                      const owned = new Set(collectedRelics ?? []);
+                      const foundCount = setDef.items.filter((it) => owned.has(it.id)).length;
+                      const isComplete = foundCount === setDef.items.length;
+                      const isClaimed = (claimedRelicSets ?? []).includes(setDef.id);
+                      return (
+                        <div key={setDef.id} className="aztlan-card-gold rounded-2xl p-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-black text-white uppercase tracking-wide">{setDef.title}</p>
+                              <p className="text-[10px] font-bold text-amber-200/70">
+                                {foundCount} / {setDef.items.length} relics · Chests &amp; Mystery Boxes
+                              </p>
+                            </div>
+                            {isComplete && !isClaimed ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (claimRelicSetReward(setDef.id)) {
+                                    setClaimMessage(`+${setDef.rewardStars} Stars from ${setDef.title} set!`);
+                                  }
+                                }}
+                                className="aztlan-btn-gold px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider"
+                              >
+                                CLAIM +{setDef.rewardStars}★
+                              </button>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/10 text-amber-300">
+                                {isClaimed ? 'CLAIMED ✓' : `+${setDef.rewardStars}★`}
+                              </span>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-4 gap-2">
+                            {setDef.items.map((item) => {
+                              const has = owned.has(item.id);
+                              return (
+                                <div
+                                  key={item.id}
+                                  className={`rounded-xl p-2 flex flex-col items-center justify-center gap-1 border text-center ${
+                                    has
+                                      ? 'bg-amber-400/15 border-amber-400/60'
+                                      : 'bg-black/35 border-white/10 opacity-50'
+                                  }`}
+                                >
+                                  <span className="text-lg leading-none">{has ? item.icon : '❓'}</span>
+                                  <span className="text-[8px] font-black uppercase tracking-wider text-white/85 truncate w-full">
+                                    {has ? item.name : 'Locked'}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* SEASONAL EVENTS */}
+                {(() => {
+                  const ev = getActiveSeasonalEvent();
+                  const evProgress = Math.min(ev.targetLines, eventLinesCleared ?? 0);
+                  const evReady = evProgress >= ev.targetLines;
+                  const evClaimed = (claimedEventIds ?? []).includes(ev.id);
+                  const evPct = Math.round((evProgress / ev.targetLines) * 100);
+                  return (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-amber-300/85">
+                        LIVE SEASONAL EVENT
+                      </p>
+                      <div className="aztlan-card-gold p-3.5 rounded-2xl space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-full bg-amber-400/20 border border-amber-400/50 flex items-center justify-center flex-shrink-0 text-lg">
+                              {ev.icon}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-black text-white truncate uppercase">{ev.title}</p>
+                              <p className="text-[10px] font-semibold text-amber-100/75 truncate">
+                                {ev.subtitle}
+                              </p>
+                            </div>
+                          </div>
+                          {evReady && !evClaimed ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (claimEventReward(ev.id, ev.rewardStars)) {
+                                  setClaimMessage(`+${ev.rewardStars} Stars & Bonus Relic from ${ev.title}!`);
+                                }
+                              }}
+                              className="aztlan-btn-gold px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex-shrink-0"
+                            >
+                              CLAIM +{ev.rewardStars}★
+                            </button>
+                          ) : (
+                            <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-white/10 text-amber-300 flex-shrink-0">
+                              {evClaimed ? 'CLAIMED ✓' : `${evProgress}/${ev.targetLines}`}
+                            </span>
+                          )}
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
+                            style={{ width: `${evPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </>
             )}
 
             {tab === 'calendar' && (
               <div className="flex flex-col items-center text-center py-2 space-y-5">
+                <div className="aztlan-card-gold w-full rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-left">
+                    <span className="text-xl leading-none">🔥</span>
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-wider text-white">
+                        {playStreak ?? 0}-DAY PLAY STREAK
+                      </p>
+                      <p className="text-[10px] font-bold text-amber-200/75">
+                        Best: {bestPlayStreak ?? 0} days · Play daily for +5★ to +50★
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-[10px] font-black text-amber-300">
+                    ACTIVE
+                  </span>
+                </div>
+
                 <div className="px-3.5 py-1 rounded-full border border-amber-400/40 bg-amber-500/10 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
                   7-DAY REWARD PATH
                 </div>

@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { BoardStyleId, DEFAULT_BOARD_STYLE, FREE_BOARD_STYLES } from '../lib/boardStyles';
+import { ALL_RELICS, RELIC_SETS, RelicItem, RelicSet } from '../lib/relics';
 
 export type BlockSkin = 'aztec_bevel' | 'gold_aztec' | 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold' | 'gem_art';
 
@@ -79,6 +80,14 @@ interface PlayerState {
   dailyClaimedDay: number;
   lastDailyClaimDate: string | null;
   lastSpinAt: number | null;
+  playStreak: number;
+  bestPlayStreak: number;
+  lastPlayDate: string | null;
+  collectedRelics: string[];
+  claimedRelicSets: string[];
+  solvedPuzzleIds: number[];
+  eventLinesCleared: number;
+  claimedEventIds: string[];
   inventory: {
     hammer: number;
   };
@@ -91,6 +100,12 @@ interface PlayerState {
   setBoardStyle: (board: BoardStyleId) => void;
   claimDailyBlessing: (day: number, starsReward: number) => boolean;
   recordSpinReward: (rewardStars: number, rewardCharges: number) => void;
+  recordDailyPlay: () => { streak: number; bonusStars: number } | null;
+  unlockRandomRelic: () => { relic: RelicItem; isNew: boolean; completedSet?: RelicSet };
+  claimRelicSetReward: (setId: string) => boolean;
+  markPuzzleSolved: (puzzleId: number, rewardStars: number) => void;
+  recordEventLines: (lines: number) => void;
+  claimEventReward: (eventId: string, rewardStars: number) => boolean;
   purchaseItem: (id: 'hammer', cost: number) => boolean;
   consumeItem: (id: 'hammer') => boolean;
   addXP: (amount: number) => void;
@@ -131,6 +146,14 @@ export const usePlayerStore = create<PlayerState>()(
       dailyClaimedDay: 0,
       lastDailyClaimDate: null,
       lastSpinAt: null,
+      playStreak: 0,
+      bestPlayStreak: 0,
+      lastPlayDate: null,
+      collectedRelics: [],
+      claimedRelicSets: [],
+      solvedPuzzleIds: [],
+      eventLinesCleared: 0,
+      claimedEventIds: [],
       inventory: { hammer: 1 }, // Starting bonus
       addStars: (amount) => set((s) => ({ stars: s.stars + amount })),
       addRefreshCharges: (amount) => set((s) => ({ refreshCharges: (s.refreshCharges ?? 0) + amount })),
@@ -195,6 +218,83 @@ export const usePlayerStore = create<PlayerState>()(
           refreshCharges: (s.refreshCharges ?? 0) + rewardCharges,
           lastSpinAt: Date.now(),
         }));
+      },
+      recordDailyPlay: () => {
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const s = get();
+        if (s.lastPlayDate === today) return null;
+        const yest = new Date(now);
+        yest.setDate(now.getDate() - 1);
+        const yesterday = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+        const nextStreak = s.lastPlayDate === yesterday ? (s.playStreak ?? 0) + 1 : 1;
+        const bonusStars = nextStreak >= 2 ? Math.min(50, nextStreak * 5) : 0;
+        set({
+          playStreak: nextStreak,
+          bestPlayStreak: Math.max(s.bestPlayStreak ?? 0, nextStreak),
+          lastPlayDate: today,
+          stars: s.stars + bonusStars,
+        });
+        return { streak: nextStreak, bonusStars };
+      },
+      unlockRandomRelic: () => {
+        const s = get();
+        const owned = new Set(s.collectedRelics ?? []);
+        const missing = ALL_RELICS.filter((r) => !owned.has(r.id));
+        const pool = missing.length > 0 ? missing : ALL_RELICS;
+        const relic = pool[Math.floor(Math.random() * pool.length)];
+        const isNew = !owned.has(relic.id);
+        const nextCollected = isNew ? [...owned, relic.id] : [...owned];
+        const nextSet = new Set(nextCollected);
+        const completedSet = isNew
+          ? RELIC_SETS.find(
+              (setDef) =>
+                setDef.id === relic.setId &&
+                setDef.items.every((item) => nextSet.has(item.id))
+            )
+          : undefined;
+        set({
+          collectedRelics: nextCollected,
+          // Duplicate relic gives +10 bonus stars so every drop feels rewarding
+          stars: isNew ? s.stars : s.stars + 10,
+        });
+        return { relic, isNew, completedSet };
+      },
+      claimRelicSetReward: (setId) => {
+        const s = get();
+        const setDef = RELIC_SETS.find((r) => r.id === setId);
+        if (!setDef) return false;
+        if ((s.claimedRelicSets ?? []).includes(setId)) return false;
+        const owned = new Set(s.collectedRelics ?? []);
+        if (!setDef.items.every((item) => owned.has(item.id))) return false;
+        set({
+          claimedRelicSets: [...(s.claimedRelicSets ?? []), setId],
+          stars: s.stars + setDef.rewardStars,
+        });
+        return true;
+      },
+      markPuzzleSolved: (puzzleId, rewardStars) => {
+        const s = get();
+        const prev = s.solvedPuzzleIds ?? [];
+        const firstTime = !prev.includes(puzzleId);
+        set({
+          solvedPuzzleIds: firstTime ? [...prev, puzzleId] : prev,
+          stars: s.stars + (firstTime ? rewardStars : 5),
+        });
+      },
+      recordEventLines: (lines) => {
+        if (lines <= 0) return;
+        set((s) => ({ eventLinesCleared: (s.eventLinesCleared ?? 0) + lines }));
+      },
+      claimEventReward: (eventId, rewardStars) => {
+        const s = get();
+        if ((s.claimedEventIds ?? []).includes(eventId)) return false;
+        set({
+          claimedEventIds: [...(s.claimedEventIds ?? []), eventId],
+          stars: s.stars + rewardStars,
+        });
+        s.unlockRandomRelic();
+        return true;
       },
       purchaseItem: (id, cost) => {
         if (get().stars < cost) return false;
@@ -297,12 +397,20 @@ export const usePlayerStore = create<PlayerState>()(
         dailyClaimedDay: 0,
         lastDailyClaimDate: null,
         lastSpinAt: null,
+        playStreak: 0,
+        bestPlayStreak: 0,
+        lastPlayDate: null,
+        collectedRelics: [],
+        claimedRelicSets: [],
+        solvedPuzzleIds: [],
+        eventLinesCleared: 0,
+        claimedEventIds: [],
         inventory: { hammer: 1 },
       })
     }),
     { 
       name: 'block-master-player',
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown) => {
         const s = (persistedState && typeof persistedState === 'object' ? persistedState : {}) as Record<string, unknown>;
         return {
@@ -314,6 +422,14 @@ export const usePlayerStore = create<PlayerState>()(
           dailyClaimedDay: typeof s.dailyClaimedDay === 'number' ? s.dailyClaimedDay : 0,
           lastDailyClaimDate: typeof s.lastDailyClaimDate === 'string' ? s.lastDailyClaimDate : null,
           lastSpinAt: typeof s.lastSpinAt === 'number' ? s.lastSpinAt : null,
+          playStreak: typeof s.playStreak === 'number' ? s.playStreak : 0,
+          bestPlayStreak: typeof s.bestPlayStreak === 'number' ? s.bestPlayStreak : 0,
+          lastPlayDate: typeof s.lastPlayDate === 'string' ? s.lastPlayDate : null,
+          collectedRelics: Array.isArray(s.collectedRelics) ? s.collectedRelics : [],
+          claimedRelicSets: Array.isArray(s.claimedRelicSets) ? s.claimedRelicSets : [],
+          solvedPuzzleIds: Array.isArray(s.solvedPuzzleIds) ? s.solvedPuzzleIds : [],
+          eventLinesCleared: typeof s.eventLinesCleared === 'number' ? s.eventLinesCleared : 0,
+          claimedEventIds: Array.isArray(s.claimedEventIds) ? s.claimedEventIds : [],
         };
       },
       partialize: (state) => ({
@@ -336,6 +452,14 @@ export const usePlayerStore = create<PlayerState>()(
         dailyClaimedDay: state.dailyClaimedDay,
         lastDailyClaimDate: state.lastDailyClaimDate,
         lastSpinAt: state.lastSpinAt,
+        playStreak: state.playStreak,
+        bestPlayStreak: state.bestPlayStreak,
+        lastPlayDate: state.lastPlayDate,
+        collectedRelics: state.collectedRelics,
+        claimedRelicSets: state.claimedRelicSets,
+        solvedPuzzleIds: state.solvedPuzzleIds,
+        eventLinesCleared: state.eventLinesCleared,
+        claimedEventIds: state.claimedEventIds,
         inventory: state.inventory,
       })
     }

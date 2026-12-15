@@ -41,6 +41,42 @@ const SpecialCell: React.FC<{ kind: string }> = ({ kind }) => {
     SPECIAL_ART[kind] && artUrl(SPECIAL_ART[kind]) ? (
       <GameArt name={SPECIAL_ART[kind]} fallback={null} className="w-full h-full object-cover rounded-[6px]" />
     ) :
+    kind === 'sp:gem' ? (
+      <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.65)]">
+        <GameArt
+          name="block_cyan"
+          fallback={<div className="w-full h-full bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700" />}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="w-2.5 h-2.5 rotate-45 bg-white/85 shadow-[0_0_8px_#fff]" />
+        </div>
+      </div>
+    ) :
+    kind === 'sp:ice2' ? (
+      <div
+        className="w-full h-full rounded-[6px] border-2 border-cyan-100 relative overflow-hidden flex items-center justify-center"
+        style={{
+          background: 'linear-gradient(135deg, #E0F2FE 0%, #67E8F9 45%, #0284C7 100%)',
+          boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.85), inset 0 -3px 5px rgba(3,105,161,0.6)',
+        }}
+      >
+        <div className="w-3/4 h-3/4 rounded border border-white/60 bg-white/15" />
+      </div>
+    ) :
+    kind === 'sp:ice1' ? (
+      <div
+        className="w-full h-full rounded-[6px] border border-cyan-200/80 relative overflow-hidden"
+        style={{
+          background: 'linear-gradient(135deg, rgba(224,242,254,0.8) 0%, rgba(56,189,248,0.65) 100%)',
+          boxShadow: 'inset 0 1px 3px rgba(255,255,255,0.7)',
+        }}
+      >
+        <svg viewBox="0 0 24 24" className="w-full h-full stroke-white/90" fill="none" strokeWidth="1.8">
+          <path d="M4 5 L11 12 L8 19 M12 12 L19 9" />
+        </svg>
+      </div>
+    ) :
     kind === 'sp:gold' ? <GoldTile /> :
     kind === 'sp:chest' ? <ChestTile /> :
     kind === 'sp:mystery' ? <MysteryTile /> :

@@ -117,26 +117,28 @@ export const checkLines = (grid: Grid, boxes = false): { newGrid: Grid; clearedL
     }
   }
 
-  // Clear rows
+  const toClear = new Set<string>();
   rowsToClear.forEach((r) => {
-    for (let c = 0; c < size; c++) {
-      newGrid[r][c] = null;
-    }
+    for (let c = 0; c < size; c++) toClear.add(`${r}-${c}`);
   });
-
-  // Clear columns
   colsToClear.forEach((c) => {
-    for (let r = 0; r < size; r++) {
-      newGrid[r][c] = null;
-    }
+    for (let r = 0; r < size; r++) toClear.add(`${r}-${c}`);
   });
-
-  // Clear 3×3 squares
   boxesToClear.forEach(([br, bc]) => {
     for (let r = br * 3; r < br * 3 + 3; r++) {
-      for (let c = bc * 3; c < bc * 3 + 3; c++) {
-        newGrid[r][c] = null;
-      }
+      for (let c = bc * 3; c < bc * 3 + 3; c++) toClear.add(`${r}-${c}`);
+    }
+  });
+
+  // Clear marked cells (2-hit ice cracks to sp:ice1 on first clear, then disappears on second)
+  toClear.forEach((key) => {
+    const [rStr, cStr] = key.split('-');
+    const r = Number(rStr);
+    const c = Number(cStr);
+    if (newGrid[r][c] === 'sp:ice2') {
+      newGrid[r][c] = 'sp:ice1';
+    } else {
+      newGrid[r][c] = null;
     }
   });
 

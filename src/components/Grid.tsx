@@ -93,9 +93,14 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
       className="gs-grid aspect-square w-full max-w-md relative overflow-hidden"
       style={{
         ...board.frame,
-        ...(boardArt ? { background: `url("${boardArt}") center / cover no-repeat` } : {}),
+        ...(boardArt
+          ? {
+              background: `url("${boardArt}") center / cover no-repeat`,
+              border: 'none',
+            }
+          : {}),
         borderRadius: '1.5rem',
-        padding: '8px',
+        padding: boardArt ? '7%' : '8px',
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
         gridTemplateRows: `repeat(${size}, 1fr)`,

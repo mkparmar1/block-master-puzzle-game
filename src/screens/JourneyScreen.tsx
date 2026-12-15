@@ -26,13 +26,15 @@ const CHAPTER_TITLES = [
 ];
 
 const getTypeIcon = (lvl: CampaignLevel) => {
+  if (lvl.targetGems) return <span className="text-[10px] leading-none">💎</span>;
   if (lvl.targetScore) return <Zap size={10} className="text-amber-300" />;
   if (lvl.targetLines) return <Target size={10} className="text-sky-300" />;
   return <LayoutGrid size={10} className="text-emerald-300" />;
 };
 
 const getTypeLabel = (lvl: CampaignLevel) => {
-  if (lvl.targetScore) return `${(lvl.targetScore / 1000).toFixed(0)}k pts`;
+  if (lvl.targetGems) return `${lvl.targetGems} gems`;
+  if (lvl.targetScore) return `${lvl.targetScore >= 1000 ? `${(lvl.targetScore / 1000).toFixed(0)}k` : lvl.targetScore} pts`;
   if (lvl.targetLines) return `${lvl.targetLines} lines`;
   return `${lvl.targetBlocks} blks`;
 };

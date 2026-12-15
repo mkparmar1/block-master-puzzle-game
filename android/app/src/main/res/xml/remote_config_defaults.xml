@@ -45,15 +45,15 @@
     <!-- Rating -->
     <entry>
         <key>review_enabled</key>
-        <value>false</value>
+        <value>true</value>
     </entry>
     <entry>
         <key>review_min_days</key>
-        <value>3</value>
+        <value>1</value>
     </entry>
     <entry>
         <key>review_min_launches</key>
-        <value>5</value>
+        <value>3</value>
     </entry>
     <entry>
         <key>review_min_actions</key>

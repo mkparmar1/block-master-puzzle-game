@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Lock, Waves } from 'lucide-react';
+import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Waves } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArtName, GameArt } from '../lib/gameArt';
 
@@ -15,14 +15,10 @@ interface ModesScreenProps {
   onZen: () => void;
   onBombRush: () => void;
   onTide: () => void;
+  onPuzzles?: () => void;
   onCustom: () => void;
   bannerPaddingPx?: number;
 }
-
-/** Upcoming modes shown as "coming soon", so players know more is on the way */
-const COMING_SOON = [
-  { id: 'puzzles', title: 'Puzzles', text: 'Clear the board with set pieces', icon: Puzzle },
-];
 
 /** One playable mode card */
 const ModeCard: React.FC<{ id: string; title: string; text: string; icon: React.ElementType; art: ArtName; onClick: () => void; isNew?: boolean }> = ({
@@ -50,7 +46,7 @@ const ModeCard: React.FC<{ id: string; title: string; text: string; icon: React.
   </motion.button>
 );
 
-export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onTide, onCustom, bannerPaddingPx = 0 }) => (
+export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onTide, onPuzzles, onCustom, bannerPaddingPx = 0 }) => (
   <AztlanBackdrop>
     <div
       className="flex-1 flex flex-col items-center justify-start px-5 pt-safe overflow-y-auto overflow-x-hidden"
@@ -90,6 +86,9 @@ export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku,
 
         <ModeCard id="modes-bomb-rush" title="Bomb Rush" text="Bombs keep coming. Clear their line before they blow, or the run ends." icon={Bomb} art="mode_bomb_rush" onClick={onBombRush} isNew />
         <ModeCard id="modes-zen" title="Zen" text="No game over and no timer. When you're stuck, two rows clear." icon={Leaf} art="mode_zen" onClick={onZen} isNew />
+        {onPuzzles && (
+          <ModeCard id="modes-puzzles" title="Puzzles" text="Clear the entire board using only the exact pieces given." icon={Puzzle} art="mode_puzzles" onClick={onPuzzles} isNew />
+        )}
 
         {/* Custom grid & difficulty (moved here from Home) */}
         <motion.button
@@ -109,25 +108,6 @@ export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku,
             </p>
           </div>
         </motion.button>
-
-        <p className="text-[10px] font-black italic uppercase tracking-[0.2em] text-amber-300/80 mb-3">Coming soon</p>
-        <div className="grid grid-cols-1 gap-2.5">
-          {COMING_SOON.map((m) => (
-            <div
-              key={m.id}
-              className="rounded-2xl p-3 border border-white/10 bg-white/[0.04] flex flex-col items-center text-center gap-1.5 opacity-70"
-            >
-              <div className="relative">
-                <div className="w-9 h-9 flex items-center justify-center">
-                  <GameArt name="mode_puzzles" fallback={<m.icon size={22} className="text-slate-300" />} className="w-full h-full object-cover rounded-lg" />
-                </div>
-                <Lock size={11} className="absolute -bottom-1 -right-2 text-amber-300" />
-              </div>
-              <p className="text-xs font-black text-white leading-tight">{m.title}</p>
-              <p className="text-[10px] font-semibold text-slate-400 leading-tight">{m.text}</p>
-            </div>
-          ))}
-        </div>
       </motion.div>
     </div>
   </AztlanBackdrop>

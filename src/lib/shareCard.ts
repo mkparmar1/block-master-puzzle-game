@@ -143,10 +143,13 @@ function parseGradientColors(gradient: string): [string, string] {
   return ['#3b82f6', '#6366f1'];
 }
 
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.blockmasterpuzzle';
+
 /**
  * Attempt sharing as an image file; falls back to text share.
  */
 export async function shareScore(opts: ShareCardOptions): Promise<void> {
+  const shareText = `I scored ${opts.score.toLocaleString()} pts in Block Master! Can you beat me? 🎮\n${PLAY_STORE_URL}`;
   try {
     const dataUrl = await generateShareCard(opts);
     const blob = await (await fetch(dataUrl)).blob();
@@ -154,8 +157,9 @@ export async function shareScore(opts: ShareCardOptions): Promise<void> {
 
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({
-        title: 'Block Master Puzzle',
-        text: `I scored ${opts.score.toLocaleString()} pts! Can you beat me? 🎮`,
+        title: 'Block Master: Block Puzzle',
+        text: shareText,
+        url: PLAY_STORE_URL,
         files: [file],
       });
       return;
@@ -165,11 +169,12 @@ export async function shareScore(opts: ShareCardOptions): Promise<void> {
   }
 
   // Fallback: text only
-  const starStr = '⭐'.repeat(opts.stars);
+  const starStr = '⭐'.repeat(Math.min(5, Math.max(1, opts.stars)));
   if (navigator.share) {
     await navigator.share({
-      title: 'Block Master Puzzle',
-      text: `${starStr} I scored ${opts.score.toLocaleString()} pts in Block Master! Can you beat me?`,
+      title: 'Block Master: Block Puzzle',
+      text: `${starStr} ${shareText}`,
+      url: PLAY_STORE_URL,
     });
   }
 }

@@ -17,6 +17,7 @@ import { useBackHandler } from '../lib/backHandlers';
 import { SURGE_INFO, SURGE_SEQUENCE } from '../game/surges';
 import { BlastFx, BeamFx } from '../components/BoardFx';
 import { ArtName, GameArt } from '../lib/gameArt';
+import { PUZZLE_LEVELS } from '../lib/puzzles';
 
 /** Banner art slot for each surprise kind (falls back to the emoji icon) */
 const SURGE_ART: Record<string, ArtName> = {
@@ -657,8 +658,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     if (undoMove()) { vibrate(60); resetIdleTimer(); }
   };
 
-  const chamberTarget = journeyLevel?.targetScore ?? journeyLevel?.targetLines ?? journeyLevel?.targetBlocks ?? 0;
-  const chamberCurrent = journeyLevel?.targetScore
+  const gemsCollected = useGameStore((s) => s.gemsCollected);
+  const movesRemaining = useGameStore((s) => s.movesRemaining);
+  const activePuzzleId = useGameStore((s) => s.activePuzzleId);
+  const activePuzzle = activePuzzleId ? PUZZLE_LEVELS.find((p) => p.id === activePuzzleId) : undefined;
+  const markPuzzleSolved = usePlayerStore((s) => s.markPuzzleSolved);
+  const playerStars = usePlayerStore((s) => s.stars);
+  const grantStarterPower = useGameStore((s) => s.grantStarterPower);
+  const chamberTarget =
+    journeyLevel?.targetGems ??
+    journeyLevel?.targetScore ??
+    journeyLevel?.targetLines ??
+    journeyLevel?.targetBlocks ??
+    0;
+  const chamberCurrent = journeyLevel?.targetGems
+    ? gemsCollected
+    : journeyLevel?.targetScore
     ? score
     : journeyLevel?.targetLines
     ? totalLinesCleared
@@ -825,12 +840,35 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           )}
         </AnimatePresence>
 
-        {/* Chamber Objective strip (Journey mode) */}
+        {/* Chamber Objective strip (Journey mode) or Puzzle strip */}
+        {activePuzzle && (
+          <div className="aztlan-card-gold w-full rounded-2xl px-3.5 py-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.16em]">
+            <span className="text-amber-300">🧩 PUZZLE #{activePuzzle.id} · {activePuzzle.title}</span>
+            <span className="text-white">CLEAR BOARD</span>
+          </div>
+        )}
         {journeyLevel && (
           <div className="aztlan-card-gold w-full rounded-2xl px-3.5 py-2 space-y-1">
             <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-[0.16em]">
-              <span className="text-amber-300">CHAMBER {journeyLevel.id} OBJECTIVE</span>
-              <span className="text-white tabular-nums">{chamberCurrent} / {chamberTarget}</span>
+              <span className="text-amber-300">
+                {journeyLevel.targetGems ? '💎 COLLECT GEMS' : `CHAMBER ${journeyLevel.id}`}
+                {journeyLevel.chapter ? ` · ${journeyLevel.chapter}` : ''}
+              </span>
+              <div className="flex items-center gap-2">
+                {movesRemaining !== null && (
+                  <span
+                    className={cn(
+                      'px-2 py-0.5 rounded-full text-[9px] font-black tabular-nums',
+                      movesRemaining <= 3
+                        ? 'bg-red-500/80 text-white animate-pulse'
+                        : 'bg-white/10 text-amber-200'
+                    )}
+                  >
+                    {movesRemaining} moves
+                  </span>
+                )}
+                <span className="text-white tabular-nums">{chamberCurrent} / {chamberTarget}</span>
+              </div>
             </div>
             <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
               <div
@@ -991,6 +1029,30 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         </div>
       </div>
 
+      {/* Opening-move Boosters (Classic / Tide / Sudoku / Bomb Rush / Adventure, before first move) */}
+      {blocksPlaced === 0 && !activePuzzle && !isDailyChallenge && !isGameOver && (
+        <div className="flex items-center justify-center gap-2 w-full max-w-md py-1 z-10">
+          <button
+            type="button"
+            disabled={playerStars < 20 || availableBlocks.every((b) => Boolean(b.power))}
+            onClick={() => { if (grantStarterPower('bomb', 20)) vibrate(30); }}
+            className="aztlan-card-gold px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200 flex items-center gap-1 disabled:opacity-40"
+          >
+            <span>💣 Bomb</span>
+            <span className="text-amber-300">20★</span>
+          </button>
+          <button
+            type="button"
+            disabled={playerStars < 30 || availableBlocks.every((b) => Boolean(b.power))}
+            onClick={() => { if (grantStarterPower('rainbow', 30)) vibrate(30); }}
+            className="aztlan-card-gold px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200 flex items-center gap-1 disabled:opacity-40"
+          >
+            <span>🌈 Rainbow</span>
+            <span className="text-amber-300">30★</span>
+          </button>
+        </div>
+      )}
+
       {/* Adventure Utility Row (hidden in Classic mode for clean Block Blast-style HUD) */}
       {journeyLevel && (
         <div className="flex items-center justify-center gap-4 w-full max-w-md py-1 pb-safe z-10">
@@ -1097,7 +1159,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
 
       <AnimatePresence>
-        {isStageCleared && journeyLevel && (
+        {isStageCleared && (journeyLevel || activePuzzle) && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1110,16 +1172,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             >
               <SuccessModalHeader
                 variant="victory"
-                title="STAGE CLEAR!"
-                subtitle={`Level ${journeyLevel.id} Complete`}
+                title={activePuzzle ? 'PUZZLE SOLVED!' : 'STAGE CLEAR!'}
+                subtitle={activePuzzle ? `Puzzle #${activePuzzle.id} · ${activePuzzle.title}` : `Level ${journeyLevel!.id} Complete`}
               />
 
               <div className="relative z-10 aztlan-card rounded-3xl p-4 mb-6 mt-2">
                  <div className="flex flex-col items-center gap-1">
-                  <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Stage Reward</p>
+                  <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
+                    {activePuzzle ? 'Puzzle Reward' : 'Stage Reward'}
+                  </p>
                   <div className="flex items-center gap-2 mb-4">
                     <StarCoinVector size={24} />
-                    <p className="text-2xl font-black text-white">+10 Stars</p>
+                    <p className="text-2xl font-black text-white">
+                      +{activePuzzle ? activePuzzle.rewardStars : 10} Stars
+                    </p>
                   </div>
                   <div className="w-full h-2 rounded-full overflow-hidden bg-black/50">
                      <motion.div initial={{ width: 0 }} animate={{ width: '100%' }} className="h-full bg-amber-400" transition={{ delay: 0.5, duration: 1 }} />
@@ -1131,8 +1197,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
-                  addStars(10);
-                  unlockLevel(journeyLevel!.id + 1);
+                  if (activePuzzle) {
+                    markPuzzleSolved(activePuzzle.id, activePuzzle.rewardStars);
+                  } else if (journeyLevel) {
+                    addStars(10);
+                    unlockLevel(journeyLevel.id + 1);
+                  }
                   onHome();
                   resetGame();
                 }}

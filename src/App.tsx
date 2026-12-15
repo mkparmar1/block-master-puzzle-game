@@ -15,6 +15,7 @@ import { TutorialScreen } from './screens/TutorialScreen';
 import { QuestsScreen } from './screens/QuestsScreen';
 import { JourneyScreen } from './screens/JourneyScreen';
 import { ModesScreen } from './screens/ModesScreen';
+import { PuzzlesScreen } from './screens/PuzzlesScreen';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
 import { useThemeStore } from './store/useThemeStore';
@@ -37,7 +38,7 @@ import {
   startFlexibleUpdate,
 } from './lib/appServices';
 
-type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes';
+type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
@@ -178,6 +179,7 @@ export default function App() {
         'quests',
         'journey',
         'modes',
+        'puzzles',
       ];
       if (validScreens.includes(normalized as Screen)) {
         resetGame();
@@ -347,7 +349,19 @@ export default function App() {
                 useGameStore.getState().startGame(8, 'medium', false, 'bomb');
                 setCurrentScreen('game');
               }}
+              onPuzzles={() => setCurrentScreen('puzzles')}
               onCustom={handleGoToSelection}
+            />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'puzzles' && (
+          <motion.div key="puzzles" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <PuzzlesScreen
+              onBack={() => setCurrentScreen('modes')}
+              onSelectPuzzle={(puzzle) => {
+                useGameStore.getState().startPuzzle(puzzle);
+                setCurrentScreen('game');
+              }}
             />
           </motion.div>
         )}
