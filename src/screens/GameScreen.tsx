@@ -18,6 +18,7 @@ import { SURGE_INFO, SURGE_SEQUENCE } from '../game/surges';
 import { BlastFx, BeamFx } from '../components/BoardFx';
 import { ArtName, GameArt } from '../lib/gameArt';
 import { PUZZLE_LEVELS } from '../lib/puzzles';
+import { CAMPAIGN_LEVELS } from '../lib/campaignLevels';
 
 /** Banner art slot for each surprise kind (falls back to the emoji icon) */
 const SURGE_ART: Record<string, ArtName> = {
@@ -665,6 +666,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const markPuzzleSolved = usePlayerStore((s) => s.markPuzzleSolved);
   const playerStars = usePlayerStore((s) => s.stars);
   const grantStarterPower = useGameStore((s) => s.grantStarterPower);
+  const startGame = useGameStore((s) => s.startGame);
+  const setJourneyLevel = useGameStore((s) => s.setJourneyLevel);
+  const startPuzzle = useGameStore((s) => s.startPuzzle);
   const chamberTarget =
     journeyLevel?.targetGems ??
     journeyLevel?.targetScore ??
@@ -1193,10 +1197,15 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                </div>
               </div>
 
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => {
+              {(() => {
+                const nextPuzzle = activePuzzle
+                  ? PUZZLE_LEVELS.find((p) => p.id === activePuzzle.id + 1)
+                  : undefined;
+                const nextStage = journeyLevel
+                  ? CAMPAIGN_LEVELS.find((l) => l.id === journeyLevel.id + 1)
+                  : undefined;
+                const hasNext = Boolean(nextPuzzle || nextStage);
+                const claimAndExit = () => {
                   if (activePuzzle) {
                     markPuzzleSolved(activePuzzle.id, activePuzzle.rewardStars);
                   } else if (journeyLevel) {
@@ -1205,11 +1214,48 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                   }
                   onHome();
                   resetGame();
-                }}
-                className="aztlan-btn-gold w-full py-4 rounded-full font-black text-lg"
-              >
-                CLAIM & CONTINUE
-              </motion.button>
+                };
+                const claimAndNext = () => {
+                  if (activePuzzle && nextPuzzle) {
+                    markPuzzleSolved(activePuzzle.id, activePuzzle.rewardStars);
+                    startPuzzle(nextPuzzle);
+                    return;
+                  }
+                  if (journeyLevel && nextStage) {
+                    addStars(10);
+                    unlockLevel(journeyLevel.id + 1);
+                    startGame(nextStage.gridSize, nextStage.difficulty, false);
+                    setJourneyLevel(nextStage);
+                    return;
+                  }
+                  claimAndExit();
+                };
+                return (
+                  <div className="space-y-2.5">
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={claimAndNext}
+                      className="aztlan-btn-gold w-full py-4 rounded-full font-black text-lg"
+                    >
+                      {nextPuzzle
+                        ? `NEXT PUZZLE (#${nextPuzzle.id}) →`
+                        : nextStage
+                        ? `NEXT STAGE (${nextStage.id}) →`
+                        : 'CLAIM & FINISH'}
+                    </motion.button>
+                    {hasNext && (
+                      <button
+                        type="button"
+                        onClick={claimAndExit}
+                        className="w-full py-2 text-[11px] font-black uppercase tracking-widest text-amber-200/75"
+                      >
+                        Back to Main Menu
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </motion.div>
           </motion.div>
         )}

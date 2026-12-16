@@ -19,7 +19,7 @@ import { BlockTemplate, getRandomBlocks, Difficulty, rotateBlock } from '../game
 import { Achievement, checkAchievements } from '../lib/achievements';
 import { getTodayChallengeId } from '../lib/dailySeed';
 import { CampaignLevel } from '../lib/campaignLevels';
-import { PuzzleLevel } from '../lib/puzzles';
+import { PUZZLE_LEVELS, PuzzleLevel } from '../lib/puzzles';
 import { usePlayerStore } from './usePlayerStore';
 import {
   BOMB_DEFUSE_POINTS,
@@ -811,6 +811,14 @@ export const useGameStore = create<GameState>()(
       
       resetGame: () => {
         const state = get();
+        if (state.activePuzzleId !== null) {
+          const puzzle = PUZZLE_LEVELS.find((p) => p.id === state.activePuzzleId);
+          if (puzzle) {
+            get().startPuzzle(puzzle);
+            return;
+          }
+        }
+        const savedJourney = state.journeyLevel;
         set({
           grid: createEmptyGrid(state.gridSize),
           score: 0,
@@ -844,6 +852,9 @@ export const useGameStore = create<GameState>()(
           movesUntilTide: get().tideEvery,
           tideCount: 0,
         });
+        if (savedJourney) {
+          get().setJourneyLevel(savedJourney);
+        }
       },
 
       setInvalidAction: (type) => {
