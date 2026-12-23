@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, Moon, Sun, RotateCcw, Info, Palette, Layers, Lock, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Grid, X, FileText } from 'lucide-react';
+import { ChevronLeft, Volume2, VolumeX, Vibrate, RotateCcw, Info, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Grid, X, FileText } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   AdsStateSnapshot,
@@ -22,7 +22,7 @@ import {
   onAdsStateUpdated,
   onConsentStatusUpdated,
   onRemoteSwitchesUpdated,
-  openRateApp,
+  openRateAppWithVerification,
   openPrivacyPolicy,
   sendFeedback,
   setDebugUpdateMode,
@@ -32,11 +32,10 @@ import {
 } from '../lib/appServices';
 import { HouseAdCard } from '../components/HouseAdCard';
 import { useGameStore } from '../store/useGameStore';
-import { useThemeStore } from '../store/useThemeStore';
 import { RankBadgeShield } from '../assets/GameIconsPack';
-import { usePlayerStore, getRankForXP, getNextRank, BlockSkin, RANKS, getSkinUnlockLevel } from '../store/usePlayerStore';
-import { ThemePicker } from '../components/ThemePicker';
+import { usePlayerStore, getRankForXP, getNextRank, RANKS } from '../store/usePlayerStore';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { VfxPreviewModal } from '../components/VfxPreviewModal';
 
 // Local utility for tailwind class merging
 function cn(...classes: any[]) {
@@ -94,26 +93,17 @@ const ToggleRow: React.FC<{
   </motion.div>
 );
 
-const SKINS: { id: BlockSkin; label: string; sublabel: string; preview: string }[] = [
-  { id: 'aztec_bevel', label: 'Aztec Bevel', sublabel: 'Crystal Gold', preview: '🏛️' },
-  { id: 'gold_aztec', label: 'Gold Aztec', sublabel: 'Ancient Gold', preview: '🪙' },
-  { id: 'classic', label: 'Classic', sublabel: 'Bevel & Shine', preview: '🧊' },
-  { id: 'neon', label: 'Neon', sublabel: 'Glow Pulse', preview: '⚡' },
-  { id: 'crystal', label: 'Crystal', sublabel: 'Frosted Ice', preview: '💎' },
-  { id: 'matrix', label: 'Matrix', sublabel: 'Code Rain', preview: '📟' },
-  { id: 'gold', label: 'Gold', sublabel: 'Liquid Metal', preview: '👑' },
-];
-
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const { soundEnabled, hapticEnabled, toggleSound, toggleHaptic, resetProgress, soundVolume, setSoundVolume } = useGameStore();
-  const { isDark, toggleDark } = useThemeStore();
-  const { blockSkin, setBlockSkin, xp, resetPlayer, highestLevel, unlockedSkins } = usePlayerStore();
+  const { xp, resetPlayer, highestLevel, rateBonusClaimed, claimRateBonus } = usePlayerStore();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [consentStatus, setConsentStatus] = useState<ConsentStatusSnapshot | null>(null);
   const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
   const [houseAdsState, setHouseAdsState] = useState<HouseAdsStateSnapshot | null>(null);
   const [showMoreApps, setShowMoreApps] = useState(false);
+  const [rateHint, setRateHint] = useState<string | null>(null);
+  const [showVfxLab, setShowVfxLab] = useState(false);
 
   useEffect(() => {
     void getAppInfo().then(setAppInfo);
@@ -257,77 +247,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Block Skin Section */}
-        <div className="mb-8">
-          <SectionHeader icon={<Layers size={12} />} title="Block Style" />
-          <div className="grid grid-cols-3 gap-3">
-            {SKINS.map((skin) => {
-              const unlockLevel = getSkinUnlockLevel(skin.id);
-              const isUnlocked = unlockedSkins.includes(skin.id) || (skin.id !== 'gold_aztec' && highestLevel >= unlockLevel);
-              const active = blockSkin === skin.id;
-
-              let cardStyle = '';
-              if (active) {
-                cardStyle = 'border-amber-300 shadow-[0_0_18px_rgba(245,196,67,0.45)]';
-              } else if (isUnlocked) {
-                cardStyle = 'aztlan-card-gold';
-              } else {
-                cardStyle = 'border-amber-400/20 bg-[#120624]/80 opacity-75';
-              }
-
-              return (
-                <motion.button
-                  key={skin.id}
-                  whileHover={isUnlocked ? { scale: 1.05 } : {}}
-                  whileTap={isUnlocked ? { scale: 0.95 } : { x: [-2, 2, -2, 2, 0] }}
-                  onClick={() => isUnlocked && setBlockSkin(skin.id)}
-                  className={cn(
-                    'relative flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 transition-all overflow-hidden',
-                    cardStyle
-                  )}
-                  style={{
-                    background: active ? 'linear-gradient(135deg, rgba(245,158,11,0.32) 0%, rgba(124,58,237,0.28) 100%)' : undefined,
-                  }}
-                >
-                  <span className="text-2xl mt-1 drop-shadow-md">{skin.preview}</span>
-                  <span
-                    className={cn(
-                      'text-[10px] font-black uppercase tracking-widest text-center leading-tight mt-1',
-                      active ? 'text-amber-200' : 'text-amber-100/75'
-                    )}
-                  >
-                    {skin.label}
-                  </span>
-
-                  {/* Lock overlay */}
-                  <AnimatePresence>
-                    {!isUnlocked && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="absolute inset-0 flex flex-col items-center justify-center bg-[#0D041A]/80 backdrop-blur-sm rounded-2xl gap-1.5 p-2 border border-amber-400/25"
-                      >
-                        <Lock size={16} className="text-amber-300/80 drop-shadow-lg" />
-                        <span className="text-[9px] text-amber-200/85 text-center font-bold leading-tight tracking-wider">
-                          {skin.id === 'gold_aztec' ? '120 ★ Shop' : `Level ${unlockLevel}`}
-                        </span>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Appearance Section */}
-        <div className="mb-8">
-          <SectionHeader icon={<Palette size={12} />} title="Appearance" />
-          <div className="mt-2">
-            <ThemePicker />
-          </div>
-        </div>
-
         {/* Privacy Options (shown only when required by UMP) */}
         {consentStatus?.privacyOptionsRequired && (
           <div className="mb-8">
@@ -357,19 +276,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
           <div className="flex flex-col gap-3">
             <motion.button
               whileTap={{ scale: 0.98 }}
-              onClick={() => void openRateApp()}
-              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300"
+              onClick={() => {
+                setRateHint(null);
+                void openRateAppWithVerification((completed) => {
+                  if (completed) {
+                    claimRateBonus(50);
+                  } else {
+                    setRateHint('Complete your rating on Google Play, then return to claim +50 ★');
+                    setTimeout(() => setRateHint(null), 4500);
+                  }
+                });
+              }}
+              className="aztlan-card-gold w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300 border border-amber-400/50"
             >
               <div className="flex items-center gap-4 text-left">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/15 border border-amber-400/40 shadow-inner text-amber-300">
-                  <Star size={18} />
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-400/20 border border-amber-400/60 shadow-inner text-amber-300">
+                  <Star size={18} fill="currentColor" />
                 </div>
                 <div>
-                  <p className="font-bold text-white text-sm tracking-wide">Rate app</p>
-                  <p className="text-xs text-amber-100/70 mt-0.5">Rate Block Master Puzzle on Google Play</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-white text-sm tracking-wide">Rate &amp; Review</p>
+                    <span className="text-[10px] tracking-tight text-amber-300">★★★★★</span>
+                  </div>
+                  <p className="text-xs text-amber-100/75 mt-0.5">
+                    {rateHint ?? (rateBonusClaimed ? 'Thank you for supporting Block Master!' : 'Love the game? Leave a review on Google Play')}
+                  </p>
                 </div>
               </div>
-              <ExternalLink size={16} className="text-amber-300/80" />
+              {rateBonusClaimed ? (
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex-shrink-0">
+                  Thank You ✓
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] shadow-md flex-shrink-0">
+                  +50 ★
+                </span>
+              )}
             </motion.button>
 
             <motion.button
@@ -445,6 +387,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
             {showResetConfirm ? '⚠️ Tap again to confirm reset' : 'RESET ALL PROGRESS'}
           </motion.button>
         </div>
+
+        {/* Dev-only VFX Preview Lab (stripped in production builds) */}
+        {import.meta.env.DEV && (
+          <div className="mb-8">
+            <button
+              type="button"
+              onClick={() => setShowVfxLab(true)}
+              className="aztlan-card-gold w-full p-3.5 rounded-2xl font-black text-xs uppercase tracking-wider text-amber-300"
+            >
+              Open Dev VFX Preview Lab
+            </button>
+            <VfxPreviewModal isOpen={showVfxLab} onClose={() => setShowVfxLab(false)} />
+          </div>
+        )}
 
         {/* Debug-only tools (never visible in release builds) */}
         {appInfo?.isDebug && Capacitor.isNativePlatform() && (

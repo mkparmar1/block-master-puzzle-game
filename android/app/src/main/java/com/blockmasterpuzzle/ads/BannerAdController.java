@@ -9,6 +9,9 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdRequest;
@@ -35,6 +38,11 @@ public class BannerAdController {
     private long lastLoadAttemptMs = 0L;
     private String currentScreen = "";
     private int lastReportedHeightDp = 0;
+    private int bottomInsetPx = 0;
+    private int bottomInsetDp = 0;
+    private int lastBannerHeightDp = 0;
+    @Nullable
+    private HeightListener latestListener;
     private int adSizeWidthDp = 0;
     private int adSizeHeightDp = 0;
 
@@ -44,6 +52,7 @@ public class BannerAdController {
             @Nullable HeightListener listener
     ) {
         currentScreen = screen;
+        latestListener = listener;
         AdsGate gate = AdsGate.getInstance(activity);
         if (!gate.canShowBanner(screen)) {
             hide(listener);
@@ -123,6 +132,7 @@ public class BannerAdController {
         } else {
             if (adLoaded) {
                 container.setVisibility(View.VISIBLE);
+                ViewCompat.requestApplyInsets(container);
                 adView.resume();
                 AdSize size = adView.getAdSize();
                 reportHeight(size != null ? size.getHeight() : 50, listener);
@@ -192,16 +202,41 @@ public class BannerAdController {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
         );
+        params.bottomMargin = bottomInsetPx;
         container.setLayoutParams(params);
         container.setVisibility(View.GONE);
+        ViewCompat.setOnApplyWindowInsetsListener(container, (v, windowInsets) -> {
+            Insets nav = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            int nextBottomPx = nav.bottom;
+            if (nextBottomPx != bottomInsetPx) {
+                bottomInsetPx = nextBottomPx;
+                float density = v.getResources().getDisplayMetrics().density;
+                bottomInsetDp = density > 0f ? Math.round(nextBottomPx / density) : 0;
+                ViewGroup.LayoutParams rawLp = v.getLayoutParams();
+                if (rawLp instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+                    lp.bottomMargin = nextBottomPx;
+                    v.setLayoutParams(lp);
+                }
+                if (lastBannerHeightDp > 0) {
+                    reportHeight(lastBannerHeightDp, latestListener);
+                }
+            }
+            return windowInsets;
+        });
         root.addView(container);
+        ViewCompat.requestApplyInsets(container);
     }
 
     private void reportHeight(int heightDp, @Nullable HeightListener listener) {
-        if (lastReportedHeightDp != heightDp) {
-            lastReportedHeightDp = heightDp;
+        lastBannerHeightDp = heightDp;
+        int totalDp = heightDp > 0 ? heightDp + bottomInsetDp : 0;
+        if (lastReportedHeightDp != totalDp) {
+            lastReportedHeightDp = totalDp;
             if (listener != null) {
-                listener.onBannerHeightDp(heightDp);
+                listener.onBannerHeightDp(totalDp);
             }
         }
     }

@@ -8,7 +8,7 @@ import { motion } from 'motion/react';
 import { LayoutGrid } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
-import { AppInfo, getAppInfo } from '../lib/appServices';
+import { AppInfo, getAppInfo, openRateAppWithVerification } from '../lib/appServices';
 import { AztlanBackdrop } from '../components/AztlanBackdrop';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
 import { GameArt } from '../lib/gameArt';
@@ -57,9 +57,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     !isDailyChallenge &&
     !journeyLevel &&
     grid.some((row) => row.some((cell) => cell !== null));
-  const { xp, level, stars, playStreak } = usePlayerStore();
+  const { xp, level, stars, playStreak, rateBonusClaimed, claimRateBonus } = usePlayerStore();
   const [explorerTab, setExplorerTab] = useState<ExplorerTab | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [rateNotice, setRateNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void getAppInfo().then(setAppInfo);
@@ -304,6 +305,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* Carved Bottom Game Dock (3 Pedestals) + Version Footer */}
         <div className="w-full max-w-sm flex flex-col items-center gap-2 z-10 flex-shrink-0">
+          {!rateBonusClaimed && (
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                setRateNotice(null);
+                void openRateAppWithVerification((completed) => {
+                  if (completed) {
+                    claimRateBonus(50);
+                  } else {
+                    setRateNotice('Finish rating on Google Play first to get +50 ★');
+                    setTimeout(() => setRateNotice(null), 4000);
+                  }
+                });
+              }}
+              className="w-full px-4 py-2 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/20 via-purple-900/60 to-amber-500/20 flex items-center justify-between shadow-[0_4px_16px_rgba(245,158,11,0.2)]"
+            >
+              <div className="flex items-center gap-2 text-left">
+                <span className="text-amber-300 text-xs tracking-tighter">★★★★★</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-100">
+                  {rateNotice ?? 'Enjoying the game? Rate Us!'}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] flex-shrink-0">
+                +50 ★
+              </span>
+            </motion.button>
+          )}
           <div className="aztlan-card-gold w-full rounded-3xl px-4 py-2.5 grid grid-cols-3 gap-2">
             {dockActions.map((act) => (
               <motion.button

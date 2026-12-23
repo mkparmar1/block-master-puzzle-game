@@ -1,4 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { usePlayerStore } from '../store/usePlayerStore';
 
 export interface ConsentStatusSnapshot {
   canRequestAds: boolean;
@@ -458,7 +460,11 @@ export async function showRewardedAd(
     return { rewarded: false, adFreeUntilMs: 0 };
   }
   try {
-    return await NativeAppServices.showRewardedAd({ rewardType });
+    const res = await NativeAppServices.showRewardedAd({ rewardType });
+    if (res.rewarded) {
+      usePlayerStore.getState().recordRewardedAdWatched();
+    }
+    return res;
   } catch {
     return { rewarded: false, adFreeUntilMs: 0 };
   }
@@ -552,6 +558,73 @@ export async function openRateApp(): Promise<void> {
   } catch {
     // No-op fallback
   }
+}
+
+/**
+ * Opens Google Play for rating and only triggers `onResult(true)` if the user
+ * actually leaves the app and stays away for at least `minAwayMs` (default 8s),
+ * preventing instant tap-and-back farming.
+ * (Google Play does not expose a technical API to verify review submission.)
+ */
+export async function openRateAppWithVerification(
+  onResult: (completed: boolean) => void,
+  minAwayMs = 8000
+): Promise<void> {
+  const startedAt = Date.now();
+  let leftApp = false;
+  let settled = false;
+  let appListener: PluginListenerHandle | undefined;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  const cleanup = () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('focus', onFocus);
+    void appListener?.remove();
+    if (timeoutId) clearTimeout(timeoutId);
+  };
+
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    const awayMs = Date.now() - startedAt;
+    onResult(leftApp && awayMs >= minAwayMs);
+  };
+
+  const onVisibility = () => {
+    if (document.hidden) {
+      leftApp = true;
+    } else if (leftApp) {
+      finish();
+    }
+  };
+
+  const onFocus = () => {
+    if (leftApp && Date.now() - startedAt >= 1000) {
+      finish();
+    }
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('focus', onFocus);
+
+  if (isNativeAndroid()) {
+    try {
+      appListener = await CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) {
+          leftApp = true;
+        } else if (leftApp) {
+          finish();
+        }
+      });
+    } catch {
+      // Fall back to visibilitychange/focus listeners
+    }
+  }
+
+  // Fallback cleanup if user never returns within 3 minutes
+  timeoutId = setTimeout(cleanup, 180_000);
+  await openRateApp();
 }
 
 export const PRIVACY_POLICY_URL = 'https://block-master-puzzle-app.web.app/privacy-policy';

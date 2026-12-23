@@ -12,7 +12,8 @@ import { RELIC_SETS } from '../lib/relics';
 import { getActiveSeasonalEvent } from '../lib/events';
 import { SuccessModalHeader } from './SuccessModalStyles';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
-import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
+import { usePlayerStore, BlockSkin, getSkinUnlockLevel } from '../store/usePlayerStore';
+import { ThemePicker } from './ThemePicker';
 import { useThemeStore } from '../store/useThemeStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 import { useBackHandler } from '../lib/backHandlers';
@@ -60,6 +61,11 @@ const COLLECTION_THEMES = [
 const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
   { id: 'aztec_bevel', title: 'Aztec Bevel', subtitle: 'GLOSSY CRYSTAL', cost: 0 },
   { id: 'gold_aztec', title: 'Gold Aztec', subtitle: 'SOLID GOLD', cost: 120 },
+  { id: 'classic', title: 'Classic', subtitle: 'BEVEL & SHINE', cost: 0 },
+  { id: 'neon', title: 'Neon', subtitle: 'GLOW PULSE', cost: 0 },
+  { id: 'crystal', title: 'Crystal', subtitle: 'FROSTED ICE', cost: 0 },
+  { id: 'matrix', title: 'Matrix', subtitle: 'CODE RAIN', cost: 0 },
+  { id: 'gold', title: 'Gold', subtitle: 'LIQUID METAL', cost: 0 },
 ];
 
 export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab, onClose }) => {
@@ -87,6 +93,11 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
     refreshCharges,
     blockSkin,
     unlockedSkins,
+    highestLevel,
+    dailyAdsWatchedDate,
+    dailyAdsWatchedCount,
+    dailyAdUnlockTokens,
+    unlockAnyWithDailyAdToken,
     dailyClaimedDay,
     lastDailyClaimDate,
     lastSpinAt,
@@ -139,6 +150,8 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
   if (!isOpen) return null;
 
   const today = new Date().toISOString().split('T')[0];
+  const todayAdsWatched = dailyAdsWatchedDate === today ? (dailyAdsWatchedCount ?? 0) : 0;
+  const clampedDailyAds = Math.min(10, todayAdsWatched);
   const canClaimToday = lastDailyClaimDate !== today;
   const nextClaimDay = (dailyClaimedDay % 7) + 1;
 
@@ -158,6 +171,11 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
       setTheme(id);
       return;
     }
+    if (dailyAdUnlockTokens > 0 && unlockAnyWithDailyAdToken('theme', id)) {
+      setTheme(id);
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
+      return;
+    }
     if (unlockThemeWithStars(id, cost)) {
       setTheme(id);
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 }, disableForReducedMotion: true });
@@ -165,12 +183,20 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
   };
 
   const handleSelectBoard = (board: BoardStyleId, cost: number) => {
+    if (!unlockedBoards.includes(board) && dailyAdUnlockTokens > 0 && unlockAnyWithDailyAdToken('board', board)) {
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
+      return;
+    }
     usePlayerStore.getState().unlockBoardWithStars(board, cost);
   };
 
-  const handleSelectSkin = (skin: BlockSkin, cost: number) => {
-    if (unlockedSkins.includes(skin)) {
+  const handleSelectSkin = (skin: BlockSkin, cost: number, isLevelUnlocked = false) => {
+    if (unlockedSkins.includes(skin) || isLevelUnlocked) {
       usePlayerStore.getState().setBlockSkin(skin);
+      return;
+    }
+    if (dailyAdUnlockTokens > 0 && unlockAnyWithDailyAdToken('skin', skin)) {
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
       return;
     }
     if (unlockSkinWithStars(skin, cost)) {
@@ -194,8 +220,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
     }
   };
 
-  const handleSpin = () => {
-    if (!canSpin) return;
+  const runSpinAnimation = () => {
     setIsSpinning(true);
     setSpinMessage(null);
     const chosenIdx = Math.floor(Math.random() * SPIN_WEDGES.length);
@@ -218,6 +243,24 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
         disableForReducedMotion: true,
       });
     }, 3200);
+  };
+
+  const handleSpin = () => {
+    if (!canSpin) return;
+    runSpinAnimation();
+  };
+
+  const handleWatchAdSpin = async () => {
+    if (isSpinning || rewardAdBusy || !adsState?.canShowRewarded) return;
+    setRewardAdBusy(true);
+    try {
+      const { rewarded } = await showRewardedAd('extra_hint');
+      if (rewarded) {
+        runSpinAnimation();
+      }
+    } finally {
+      setRewardAdBusy(false);
+    }
   };
 
   return (
@@ -317,53 +360,78 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                   </button>
                 )}
 
+                {/* Daily 10-Ad Free Unlock Progress */}
+                <div className={`p-3.5 rounded-2xl border ${dailyAdUnlockTokens > 0 ? 'aztlan-card-gold border-emerald-400/70' : 'aztlan-card border-amber-400/35'}`}>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="text-xs font-black text-white">
+                      {dailyAdUnlockTokens > 0 ? '🎁 Free Unlock Ready!' : '🎬 Watch 10 Ads Today'}
+                    </p>
+                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${dailyAdUnlockTokens > 0 ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50' : 'bg-amber-400/15 text-amber-300 border border-amber-400/35'}`}>
+                      {dailyAdUnlockTokens > 0 ? `${dailyAdUnlockTokens} FREE UNLOCK` : `${clampedDailyAds} / 10`}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-semibold text-amber-100/80 mb-2">
+                    {dailyAdUnlockTokens > 0
+                      ? 'Tap any locked Theme, Block Skin, or Board Style below to unlock it FREE!'
+                      : 'Watch 10 ads in a day to unlock ANY Theme, Block Skin, or Board Style for free.'}
+                  </p>
+                  <div className="h-2 w-full rounded-full overflow-hidden bg-[#120624]/80 border border-amber-400/25">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 to-emerald-400"
+                      style={{ width: `${Math.min(100, (clampedDailyAds / 10) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+
                 {/* COSMIC THEMES */}
                 <div className="space-y-2.5">
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
                     BOARD THEMES
                   </p>
-                  {COLLECTION_THEMES.map((item) => {
-                    const unlocked = isUnlocked(item.id);
-                    const active = themeId === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        className={`p-3.5 rounded-2xl flex items-center justify-between transition-all ${
-                          active ? 'aztlan-card-gold' : 'aztlan-card'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {COLLECTION_THEMES.map((item) => {
+                      const unlocked = isUnlocked(item.id);
+                      const active = themeId === item.id;
+                      const canUnlock = unlocked || dailyAdUnlockTokens > 0 || stars >= item.cost;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleSelectTheme(item.id, item.cost)}
+                          disabled={!canUnlock}
+                          className={`p-2.5 rounded-2xl text-left transition-all ${
+                            active ? 'aztlan-card-gold' : 'aztlan-card'
+                          } ${!canUnlock ? 'opacity-60' : ''}`}
+                        >
                           <div
-                            className="w-11 h-11 rounded-xl border border-amber-400/50 flex-shrink-0 shadow-inner overflow-hidden"
+                            className="w-full aspect-[2/1] rounded-xl border border-amber-400/40 mb-2 overflow-hidden shadow-inner"
                             style={{ background: item.swatch }}
                           >
-                            <img src={item.img} alt={item.title} className="w-full h-full object-cover" />
+                            <img src={item.img} alt={item.title} decoding="async" className="w-full h-full object-cover" />
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-black text-sm text-white truncate">{item.title}</p>
-                            <p className="text-[9px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
+                          <p className="font-black text-xs text-white truncate">{item.title}</p>
+                          <div className="flex items-center justify-between gap-1 mt-0.5">
+                            <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
                               {item.subtitle}
                             </p>
+                            <span
+                              className={`text-[9px] font-black flex-shrink-0 ${
+                                active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'
+                              }`}
+                            >
+                              {active ? 'ON' : unlocked ? 'USE' : dailyAdUnlockTokens > 0 ? 'FREE' : `${item.cost} ★`}
+                            </span>
                           </div>
-                        </div>
-                        <button
-                          onClick={() => handleSelectTheme(item.id, item.cost)}
-                          disabled={!unlocked && stars < item.cost}
-                          className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0 transition-all ${
-                            active
-                              ? 'bg-amber-400/20 border border-amber-400 text-amber-300'
-                              : unlocked
-                              ? 'bg-purple-800/70 border border-purple-400/40 text-white hover:bg-purple-700/80'
-                              : stars >= item.cost
-                              ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
-                              : 'bg-white/5 border border-white/10 text-slate-500'
-                          }`}
-                        >
-                          {active ? 'ACTIVE' : unlocked ? 'EQUIP' : `${item.cost} ★`}
                         </button>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+                  {/* ALL COLOR PALETTES */}
+                  <div className="pt-2">
+                    <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400 mb-2.5">
+                      MORE COLOR THEMES
+                    </p>
+                    <ThemePicker />
+                  </div>
                 </div>
 
                 {/* BLOCK SKINS */}
@@ -371,44 +439,44 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
                     BLOCK SKINS
                   </p>
-                  {[
-                    ...COLLECTION_SKINS,
-                    // Gem Art appears once all 7 block images are in src/assets/art
-                    ...(hasGemArtSkin() ? [{ id: 'gem_art' as BlockSkin, title: 'Gem Art', subtitle: 'HAND-PAINTED GEMS', cost: 150 }] : []),
-                  ].map((skin) => {
-                    const unlocked = unlockedSkins.includes(skin.id);
-                    const active = blockSkin === skin.id;
-                    return (
-                      <div
-                        key={skin.id}
-                        className={`p-3.5 rounded-2xl flex items-center justify-between transition-all ${
-                          active ? 'aztlan-card-gold' : 'aztlan-card'
-                        }`}
-                      >
-                        <div className="min-w-0 pr-2">
-                          <p className="font-black text-sm text-white truncate">{skin.title}</p>
-                          <p className="text-[9px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
-                            {skin.subtitle}
-                          </p>
-                        </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[
+                      ...COLLECTION_SKINS,
+                      // Gem Art appears once all 7 block images are in src/assets/art
+                      ...(hasGemArtSkin() ? [{ id: 'gem_art' as BlockSkin, title: 'Gem Art', subtitle: 'HAND-PAINTED GEMS', cost: 150 }] : []),
+                    ].map((skin) => {
+                      const unlockLevel = getSkinUnlockLevel(skin.id);
+                      const isLevelSkin = skin.cost === 0 && skin.id !== 'aztec_bevel';
+                      const unlocked = unlockedSkins.includes(skin.id) || (isLevelSkin && highestLevel >= unlockLevel);
+                      const active = blockSkin === skin.id;
+                      const canUnlockSkin = unlocked || dailyAdUnlockTokens > 0 || (!isLevelSkin && stars >= skin.cost);
+                      const lockedLabel = dailyAdUnlockTokens > 0 ? 'FREE' : isLevelSkin ? `LVL ${unlockLevel}` : `${skin.cost} ★`;
+                      return (
                         <button
-                          onClick={() => handleSelectSkin(skin.id, skin.cost)}
-                          disabled={!unlocked && stars < skin.cost}
-                          className={`px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider flex-shrink-0 transition-all ${
-                            active
-                              ? 'bg-amber-400/20 border border-amber-400 text-amber-300'
-                              : unlocked
-                              ? 'bg-purple-800/70 border border-purple-400/40 text-white'
-                              : stars >= skin.cost
-                              ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
-                              : 'bg-white/5 border border-white/10 text-slate-500'
-                          }`}
+                          key={skin.id}
+                          onClick={() => handleSelectSkin(skin.id, skin.cost, isLevelSkin && highestLevel >= unlockLevel)}
+                          disabled={!canUnlockSkin}
+                          className={`p-3 rounded-2xl text-left transition-all flex flex-col justify-between gap-1.5 ${
+                            active ? 'aztlan-card-gold' : 'aztlan-card'
+                          } ${!canUnlockSkin ? 'opacity-60' : ''}`}
                         >
-                          {active ? 'ACTIVE' : unlocked ? 'EQUIP' : `${skin.cost} ★`}
+                          <p className="font-black text-xs text-white truncate">{skin.title}</p>
+                          <div className="flex items-center justify-between gap-1">
+                            <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
+                              {skin.subtitle}
+                            </p>
+                            <span
+                              className={`text-[9px] font-black flex-shrink-0 ${
+                                active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'
+                              }`}
+                            >
+                              {active ? 'ON' : unlocked ? 'USE' : lockedLabel}
+                            </span>
+                          </div>
                         </button>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* BOARD STYLES */}
@@ -420,13 +488,14 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     {BOARD_STYLES.map((b) => {
                       const unlocked = unlockedBoards.includes(b.id);
                       const active = boardStyle === b.id;
+                      const canUnlockBoard = unlocked || dailyAdUnlockTokens > 0 || stars >= b.cost;
                       return (
                         <button
                           key={b.id}
                           id={`board-style-${b.id}`}
                           onClick={() => handleSelectBoard(b.id, b.cost)}
-                          disabled={!unlocked && stars < b.cost}
-                          className={`p-2.5 rounded-2xl text-left transition-all ${active ? 'aztlan-card-gold' : 'aztlan-card'} ${!unlocked && stars < b.cost ? 'opacity-60' : ''}`}
+                          disabled={!canUnlockBoard}
+                          className={`p-2.5 rounded-2xl text-left transition-all ${active ? 'aztlan-card-gold' : 'aztlan-card'} ${!canUnlockBoard ? 'opacity-60' : ''}`}
                         >
                           {/* small board preview in this style */}
                           <div
@@ -444,8 +513,8 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                           <p className="font-black text-xs text-white truncate">{b.title}</p>
                           <div className="flex items-center justify-between gap-1">
                             <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">{b.subtitle}</p>
-                            <span className={`text-[9px] font-black flex-shrink-0 ${active ? 'text-amber-300' : unlocked ? 'text-white' : 'text-amber-200'}`}>
-                              {active ? 'ON' : unlocked ? 'USE' : `${b.cost} ★`}
+                            <span className={`text-[9px] font-black flex-shrink-0 ${active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'}`}>
+                              {active ? 'ON' : unlocked ? 'USE' : dailyAdUnlockTokens > 0 ? 'FREE' : `${b.cost} ★`}
                             </span>
                           </div>
                         </button>
@@ -787,6 +856,18 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     ? 'SPIN NOW'
                     : `NEXT SPIN IN ${formatCooldown(nextSpinRemainingMs)}`}
                 </motion.button>
+
+                {!canSpin && !isSpinning && adsState?.canShowRewarded && (
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => void handleWatchAdSpin()}
+                    disabled={rewardAdBusy}
+                    className="aztlan-watch-ad-btn w-full py-3.5 px-4 rounded-full font-black text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    <Play size={14} fill="#06281E" />
+                    <span>{rewardAdBusy ? 'LOADING AD...' : 'WATCH AD • SPIN AGAIN'}</span>
+                  </motion.button>
+                )}
 
                 {spinMessage && (
                   <p className="text-xs font-black text-emerald-400 uppercase tracking-wider">

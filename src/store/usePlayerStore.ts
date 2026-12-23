@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { debouncedLocalStorage } from '../lib/debouncedStorage';
 import { BoardStyleId, DEFAULT_BOARD_STYLE, FREE_BOARD_STYLES } from '../lib/boardStyles';
 import { ALL_RELICS, RELIC_SETS, RelicItem, RelicSet } from '../lib/relics';
 
@@ -88,10 +89,18 @@ interface PlayerState {
   solvedPuzzleIds: number[];
   eventLinesCleared: number;
   claimedEventIds: string[];
+  rateBonusClaimed: boolean;
+  dailyAdsWatchedDate: string | null;
+  dailyAdsWatchedCount: number;
+  dailyAdUnlockTokens: number;
+  dailyAdRewardGrantedDate: string | null;
   inventory: {
     hammer: number;
   };
   addStars: (amount: number) => void;
+  claimRateBonus: (bonusStars?: number) => boolean;
+  recordRewardedAdWatched: () => { count: number; unlockedToken: boolean };
+  unlockAnyWithDailyAdToken: (kind: 'theme' | 'skin' | 'board', id: string) => boolean;
   addRefreshCharges: (amount: number) => void;
   consumeRefreshCharge: () => boolean;
   unlockThemeWithStars: (themeId: string, cost: number) => boolean;
@@ -154,8 +163,51 @@ export const usePlayerStore = create<PlayerState>()(
       solvedPuzzleIds: [],
       eventLinesCleared: 0,
       claimedEventIds: [],
+      rateBonusClaimed: false,
+      dailyAdsWatchedDate: null,
+      dailyAdsWatchedCount: 0,
+      dailyAdUnlockTokens: 0,
+      dailyAdRewardGrantedDate: null,
       inventory: { hammer: 1 }, // Starting bonus
       addStars: (amount) => set((s) => ({ stars: s.stars + amount })),
+      claimRateBonus: (bonusStars = 50) => {
+        if (get().rateBonusClaimed) return false;
+        set((s) => ({ stars: s.stars + bonusStars, rateBonusClaimed: true }));
+        return true;
+      },
+      recordRewardedAdWatched: () => {
+        const today = new Date().toISOString().split('T')[0];
+        const s = get();
+        const baseCount = s.dailyAdsWatchedDate === today ? (s.dailyAdsWatchedCount ?? 0) : 0;
+        const nextCount = baseCount + 1;
+        const grantNow = nextCount >= 10 && s.dailyAdRewardGrantedDate !== today;
+        set({
+          dailyAdsWatchedDate: today,
+          dailyAdsWatchedCount: nextCount,
+          dailyAdUnlockTokens: (s.dailyAdUnlockTokens ?? 0) + (grantNow ? 1 : 0),
+          dailyAdRewardGrantedDate: grantNow ? today : s.dailyAdRewardGrantedDate,
+        });
+        return { count: nextCount, unlockedToken: grantNow };
+      },
+      unlockAnyWithDailyAdToken: (kind, id) => {
+        const s = get();
+        if ((s.dailyAdUnlockTokens ?? 0) <= 0) return false;
+        if (kind === 'theme') {
+          const nextThemes = s.unlockedThemes.includes(id) ? s.unlockedThemes : [...s.unlockedThemes, id];
+          set({ dailyAdUnlockTokens: s.dailyAdUnlockTokens - 1, unlockedThemes: nextThemes });
+          return true;
+        }
+        if (kind === 'skin') {
+          const skin = id as BlockSkin;
+          const nextSkins = s.unlockedSkins.includes(skin) ? s.unlockedSkins : [...s.unlockedSkins, skin];
+          set({ dailyAdUnlockTokens: s.dailyAdUnlockTokens - 1, unlockedSkins: nextSkins, blockSkin: skin });
+          return true;
+        }
+        const board = id as BoardStyleId;
+        const nextBoards = s.unlockedBoards.includes(board) ? s.unlockedBoards : [...s.unlockedBoards, board];
+        set({ dailyAdUnlockTokens: s.dailyAdUnlockTokens - 1, unlockedBoards: nextBoards, boardStyle: board });
+        return true;
+      },
       addRefreshCharges: (amount) => set((s) => ({ refreshCharges: (s.refreshCharges ?? 0) + amount })),
       consumeRefreshCharge: () => {
         if ((get().refreshCharges ?? 0) <= 0) return false;
@@ -460,8 +512,14 @@ export const usePlayerStore = create<PlayerState>()(
         solvedPuzzleIds: state.solvedPuzzleIds,
         eventLinesCleared: state.eventLinesCleared,
         claimedEventIds: state.claimedEventIds,
+        rateBonusClaimed: state.rateBonusClaimed,
+        dailyAdsWatchedDate: state.dailyAdsWatchedDate,
+        dailyAdsWatchedCount: state.dailyAdsWatchedCount,
+        dailyAdUnlockTokens: state.dailyAdUnlockTokens,
+        dailyAdRewardGrantedDate: state.dailyAdRewardGrantedDate,
         inventory: state.inventory,
-      })
+      }),
+      storage: createJSONStorage(() => debouncedLocalStorage),
     }
   )
 );

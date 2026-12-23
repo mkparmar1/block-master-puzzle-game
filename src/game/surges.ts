@@ -19,7 +19,7 @@ import { Grid, canPlaceBlock, fullBoxes } from './gridLogic';
 import { BlockTemplate, Shape } from './blockShapes';
 
 export type SurgeKind = 'gold' | 'bombPiece' | 'tickingBomb' | 'rainbow' | 'fever' | 'chest' | 'mystery';
-export type PowerKind = 'bomb' | 'rainbow';
+export type PowerKind = 'bomb' | 'rainbow' | 'wave' | 'lava' | 'vortex' | 'nova';
 
 /** The order surprises arrive in: rewards and helpers alternate with the one challenge */
 export const SURGE_SEQUENCE: SurgeKind[] = ['gold', 'bombPiece', 'tickingBomb', 'rainbow', 'fever', 'chest', 'mystery'];
@@ -42,9 +42,9 @@ export const DRY_SPELL_MOVES = 7;
 export const RESCUE_FILL = 0.7;
 export const RESCUE_COOLDOWN = 10;
 
-export type MysteryPrize = 'stars' | 'refresh' | 'rainbow' | 'bomb';
+export type MysteryPrize = 'stars' | 'refresh' | 'rainbow' | 'bomb' | 'wave' | 'lava' | 'vortex' | 'nova';
 export function rollMysteryPrize(random: () => number = Math.random): MysteryPrize {
-  const prizes: MysteryPrize[] = ['stars', 'refresh', 'rainbow', 'bomb'];
+  const prizes: MysteryPrize[] = ['stars', 'refresh', 'rainbow', 'bomb', 'wave', 'lava', 'vortex', 'nova'];
   return prizes[Math.floor(random() * prizes.length)];
 }
 
@@ -71,14 +71,27 @@ export function displayColor(color: string): string {
   if (!color.startsWith('sp:')) return color;
   if (color === 'sp:rainbow') return '#E879F9';
   if (color === 'sp:bombpiece') return '#F97316';
+  if (color === 'sp:wave') return '#22D3EE';
+  if (color === 'sp:lava') return '#FB7185';
+  if (color === 'sp:vortex') return '#34D399';
+  if (color === 'sp:nova') return '#FACC15';
   return '#F5C443';
 }
+
+const POWER_COLORS: Record<PowerKind, string> = {
+  bomb: 'sp:bombpiece',
+  rainbow: 'sp:rainbow',
+  wave: 'sp:wave',
+  lava: 'sp:lava',
+  vortex: 'sp:vortex',
+  nova: 'sp:nova',
+};
 
 export function makePowerPiece(power: PowerKind): BlockTemplate {
   return {
     id: `${power}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     shape: [[1]],
-    color: power === 'bomb' ? 'sp:bombpiece' : 'sp:rainbow',
+    color: POWER_COLORS[power],
     power,
     rotationIndex: 0,
   };
@@ -98,8 +111,12 @@ export function canPlacePiece(
   col: number,
 ): boolean {
   const size = grid.length;
-  if (block.power === 'bomb') return row >= 0 && row < size && col >= 0 && col < size;
-  if (block.power === 'rainbow') return row >= 0 && row < size && col >= 0 && col < size && grid[row][col] === null;
+  if (block.power === 'bomb' || block.power === 'lava' || block.power === 'nova') {
+    return row >= 0 && row < size && col >= 0 && col < size;
+  }
+  if (block.power === 'rainbow' || block.power === 'wave' || block.power === 'vortex') {
+    return row >= 0 && row < size && col >= 0 && col < size && grid[row][col] === null;
+  }
   return canPlaceBlock(grid, block.shape, row, col);
 }
 
@@ -149,6 +166,48 @@ export function applyPowerPiece(
       }
     }
     return { grid: g, clearedLines: 0, specialsHit };
+  }
+  if (power === 'wave') {
+    let rowsCleared = 0;
+    for (let r = row - 1; r <= row + 1; r++) {
+      if (r < 0 || r >= size) continue;
+      rowsCleared++;
+      for (let c = 0; c < size; c++) {
+        if (isSpecial(g[r][c])) specialsHit.push(g[r][c] as string);
+        g[r][c] = null;
+      }
+    }
+    return { grid: g, clearedLines: rowsCleared, specialsHit };
+  }
+  if (power === 'lava') {
+    for (let r = row - 2; r <= row + 2; r++) {
+      for (let c = col - 2; c <= col + 2; c++) {
+        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+        if (Math.abs(r - row) + Math.abs(c - col) > 2) continue;
+        if (isSpecial(g[r][c])) specialsHit.push(g[r][c] as string);
+        g[r][c] = null;
+      }
+    }
+    return { grid: g, clearedLines: 1, specialsHit };
+  }
+  if (power === 'vortex') {
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (r - c !== row - col && r + c !== row + col) continue;
+        if (isSpecial(g[r][c])) specialsHit.push(g[r][c] as string);
+        g[r][c] = null;
+      }
+    }
+    return { grid: g, clearedLines: 2, specialsHit };
+  }
+  if (power === 'nova') {
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (isSpecial(g[r][c])) specialsHit.push(g[r][c] as string);
+        g[r][c] = null;
+      }
+    }
+    return { grid: g, clearedLines: 4, specialsHit };
   }
   for (let i = 0; i < size; i++) {
     for (const [r, c] of [[row, i], [i, col]] as const) {

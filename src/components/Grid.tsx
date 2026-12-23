@@ -9,6 +9,7 @@ import { Cell } from './Cell';
 import { displayColor } from '../game/surges';
 import { HintSparkle } from './ParticleEffect';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useDragGhostStore, GhostBlockState } from '../store/useDragGhostStore';
 import { getBoardStyle } from '../lib/boardStyles';
 import { ArtName, artUrl } from '../lib/gameArt';
 
@@ -18,24 +19,28 @@ function cn(...classes: any[]) {
 
 interface GridProps {
   grid: GridType;
-  ghostBlock?: {
-    row: number;
-    col: number;
-    shape: number[][];
-    color: string;
-    isValid: boolean;
-  } | null;
+  ghostBlock?: GhostBlockState | null;
   hintCell?: { row: number; col: number } | null;
   onCellClick?: (row: number, col: number) => void;
   /** Block Sudoku: 3×3 squares are shaded and clear when full */
   sudokuBoxes?: boolean;
 }
 
-export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCell, onCellClick, sudokuBoxes = false }) => {
+export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostProp, hintCell, onCellClick, sudokuBoxes = false }) => {
   const size = grid.length;
+  const blockSkin = usePlayerStore((s) => s.blockSkin);
   const board = getBoardStyle(usePlayerStore((s) => s.boardStyle));
+  const storeGhost = useDragGhostStore((s) => s.ghostBlock);
+  const ghostBlock = ghostProp !== undefined ? ghostProp : storeGhost;
   // A board image in src/assets/art (board_<style>) replaces the drawn texture
   const boardArt = artUrl(`board_${board.id}` as ArtName);
+  const emptyCellStyle = React.useMemo(
+    () =>
+      boardArt
+        ? { background: 'rgba(8,4,18,0.38)', boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)' }
+        : board.emptyCell,
+    [boardArt, board.emptyCell]
+  );
 
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
   const clearingRows = new Set<number>();
@@ -49,6 +54,26 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
     for (let r = ghostBlock.row - 1; r <= ghostBlock.row + 1; r++) {
       for (let c = ghostBlock.col - 1; c <= ghostBlock.col + 1; c++) blastCells.add(`${r}-${c}`);
     }
+  } else if (ghostBlock?.isValid && ghostBlock.color === 'sp:wave') {
+    for (let r = ghostBlock.row - 1; r <= ghostBlock.row + 1; r++) {
+      if (r >= 0 && r < size) clearingRows.add(r);
+    }
+  } else if (ghostBlock?.isValid && ghostBlock.color === 'sp:lava') {
+    for (let r = ghostBlock.row - 2; r <= ghostBlock.row + 2; r++) {
+      for (let c = ghostBlock.col - 2; c <= ghostBlock.col + 2; c++) {
+        if (Math.abs(r - ghostBlock.row) + Math.abs(c - ghostBlock.col) <= 2) blastCells.add(`${r}-${c}`);
+      }
+    }
+  } else if (ghostBlock?.isValid && ghostBlock.color === 'sp:vortex') {
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (r - c === ghostBlock.row - ghostBlock.col || r + c === ghostBlock.row + ghostBlock.col) {
+          blastCells.add(`${r}-${c}`);
+        }
+      }
+    }
+  } else if (ghostBlock?.isValid && ghostBlock.color === 'sp:nova') {
+    for (let r = 0; r < size; r++) clearingRows.add(r);
   } else if (ghostBlock && ghostBlock.isValid) {
     const { row: gR, col: gC, shape } = ghostBlock;
     const isFilledAfterDrop = (r: number, c: number): boolean => {
@@ -149,6 +174,9 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock, hintCel
                 isGhost={isGhost}
                 isInvalid={isInvalid}
                 clearPreviewColor={isClearingPreview && ghostBlock ? displayColor(ghostBlock.color) : undefined}
+                skin={blockSkin}
+                emptyCellStyle={emptyCellStyle}
+                emptyDotColor={board.dot}
               />
               {isHint && !color && <HintSparkle show={true} />}
               {sudokuBoxes && !color && (Math.floor(r / 3) + Math.floor(c / 3)) % 2 === 0 && (

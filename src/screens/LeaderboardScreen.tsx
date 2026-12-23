@@ -9,6 +9,7 @@ import { ChevronLeft, Trophy, Medal, Crown, Play, Target, Zap, LayoutGrid, Layer
 import { useGameStore, ScoreRecord } from '../store/useGameStore';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { IconBolt3D, IconCrown3D, IconPlay3D, IconTrophy3D } from '../assets/GameIconsPack';
 import { cn } from '../lib/utils';
 
 interface LeaderboardScreenProps {
@@ -43,11 +44,11 @@ const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: number |
     transition={{ delay, duration: 0.5, ease: "easeOut" }}
     whileHover={{ scale: 1.05 }}
     whileTap={{ scale: 0.95 }}
-    className="flex flex-col items-center justify-center p-4 rounded-2xl border backdrop-blur-md transition-all duration-300 bg-slate-800/40 border-slate-700/50 shadow-[0_4px_15px_rgba(0,0,0,0.1)] hover:bg-slate-800/60 hover:shadow-[0_8px_25px_rgba(0,0,0,0.2)]"
+    className="aztlan-card flex flex-col items-center justify-center p-4 rounded-2xl transition-all duration-300"
   >
     <div className={cn("mb-2 drop-shadow-md", color)}>{icon}</div>
-    <p className="font-black text-xl text-white tracking-tight drop-shadow-sm">{value}</p>
-    <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mt-1 text-center">{label}</p>
+    <p className="font-black text-xl text-white tracking-tight tabular-nums">{value}</p>
+    <p className="text-[10px] text-amber-200/75 uppercase tracking-widest font-bold mt-1 text-center">{label}</p>
   </motion.div>
 );
 
@@ -58,10 +59,10 @@ const difficultyColors: Record<string, string> = {
 };
 
 const RankIcon: React.FC<{ rank: number }> = ({ rank }) => {
-  if (rank === 1) return <Crown size={18} className="text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />;
-  if (rank === 2) return <Medal size={18} className="text-slate-300 drop-shadow-[0_0_8px_rgba(203,213,225,0.6)]" />;
-  if (rank === 3) return <Medal size={18} className="text-amber-700 drop-shadow-[0_0_8px_rgba(180,83,9,0.6)]" />;
-  return <span className="text-slate-400 font-black text-sm">{rank}</span>;
+  if (rank === 1) return <IconCrown3D size={22} />;
+  if (rank === 2) return <Medal size={18} className="text-amber-100" />;
+  if (rank === 3) return <Medal size={18} className="text-amber-500" />;
+  return <span className="text-amber-200/70 font-black text-sm">{rank}</span>;
 };
 
 const ScoreRow: React.FC<{ record: ScoreRecord; rank: number }> = ({ record, rank }) => (
@@ -70,10 +71,8 @@ const ScoreRow: React.FC<{ record: ScoreRecord; rank: number }> = ({ record, ran
     animate={{ opacity: 1, x: 0 }}
     transition={{ delay: 0.4 + rank * 0.05 }}
     className={cn(
-      "flex items-center gap-4 p-4 rounded-2xl border backdrop-blur-sm transition-all",
-      rank <= 3
-        ? "bg-slate-800/60 border-amber-500/30 shadow-[0_4px_15px_rgba(245,158,11,0.1)]"
-        : "bg-slate-900/40 border-slate-700/50"
+      "flex items-center gap-4 p-4 rounded-2xl transition-all",
+      rank <= 3 ? "aztlan-card-gold" : "aztlan-card"
     )}
   >
     <div className="w-8 flex items-center justify-center flex-shrink-0">
@@ -85,23 +84,23 @@ const ScoreRow: React.FC<{ record: ScoreRecord; rank: number }> = ({ record, ran
         <span
           className={cn(
             "text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shadow-sm",
-            difficultyColors[record.difficulty] ?? 'text-slate-400 bg-slate-800 border border-slate-700'
+            difficultyColors[record.difficulty] ?? 'text-amber-200 bg-amber-500/15 border border-amber-400/30'
           )}
         >
           {record.difficulty}
         </span>
-        <span className="text-[10px] text-slate-300 font-bold bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/50">
+        <span className="text-[10px] text-amber-100 font-bold bg-[#1A0B2E]/80 px-2 py-0.5 rounded-full border border-amber-400/25">
           {record.gridSize}×{record.gridSize}
         </span>
       </div>
-      <p className="text-[10px] text-slate-500 font-semibold">{record.date}</p>
+      <p className="text-[10px] text-amber-200/60 font-semibold">{record.date}</p>
     </div>
 
     <div className="text-right">
-      <p className="font-black text-xl text-white tracking-tight drop-shadow-sm">
+      <p className="font-black text-xl text-white tracking-tight tabular-nums">
         {record.score.toLocaleString()}
       </p>
-      <p className="text-[9px] text-slate-400 uppercase tracking-widest font-bold">pts</p>
+      <p className="text-[9px] text-amber-300/75 uppercase tracking-widest font-bold">pts</p>
     </div>
   </motion.div>
 );
@@ -118,15 +117,6 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
   return (
     <AztlanBackdrop>
       <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-y-auto overflow-x-hidden no-scrollbar">
-      {/* Ambient orbs */}
-      <div className="absolute top-[10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-amber-500/12 blur-[100px] pointer-events-none z-[-1]" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-500/20 blur-[80px] pointer-events-none z-[-1]" />
-      
-      {/* Glowing dots background */}
-      <div className="absolute inset-0 pointer-events-none opacity-20 z-[-1]" style={{
-        backgroundImage: 'radial-gradient(circle at 20px 20px, rgba(255,255,255,0.15) 2px, transparent 0)',
-        backgroundSize: '80px 80px'
-      }} />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -148,17 +138,14 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 }}
-            className="flex flex-col items-center justify-center mt-12 p-8 rounded-[2rem] border backdrop-blur-xl bg-slate-800/40 border-slate-600/40 shadow-[0_8px_32px_rgba(0,0,0,0.3)] text-center relative overflow-hidden"
+            className="aztlan-card-gold flex flex-col items-center justify-center mt-12 p-8 rounded-[2rem] text-center relative overflow-hidden"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 pointer-events-none mix-blend-overlay" />
-            
-            <div className="relative mb-6">
-              <div className="absolute inset-0 bg-amber-400/30 blur-2xl rounded-full scale-150 animate-pulse" />
-              <Trophy size={80} className="text-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.8)] relative z-10" />
+            <div className="mb-5">
+              <IconTrophy3D size={72} />
             </div>
             
-            <h2 className="text-2xl font-black text-white mb-2 tracking-tight drop-shadow-md">No records yet!</h2>
-            <p className="text-slate-300 text-sm mb-8 px-4 font-medium leading-relaxed">
+            <h2 className="text-2xl font-black text-white mb-2 tracking-tight">No records yet!</h2>
+            <p className="text-amber-100/75 text-sm mb-8 px-4 font-medium leading-relaxed">
               The leaderboard is waiting. Play your first game and start breaking records!
             </p>
             
@@ -168,7 +155,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
               onClick={onBack}
               className="aztlan-btn-gold flex items-center gap-2 px-8 py-4 rounded-full font-black text-[#1A0B2E] uppercase tracking-wider"
             >
-              <Play size={18} className="fill-current" />
+              <IconPlay3D size={18} />
               PLAY NOW
             </motion.button>
           </motion.div>
@@ -180,27 +167,15 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 0.1, duration: 0.5 }}
-              className="relative p-6 rounded-[2rem] border backdrop-blur-xl bg-slate-800/60 border-slate-600/50 shadow-[0_8px_32px_rgba(0,0,0,0.4)] mb-6 overflow-hidden group"
-              style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.4) 0%, rgba(147,51,234,0.4) 100%)' }}
+              className="aztlan-card-gold relative p-6 rounded-[2rem] mb-6 overflow-hidden group"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-400/20 to-purple-400/20 pointer-events-none mix-blend-overlay" />
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent mix-blend-overlay pointer-events-none" />
-              
-              {/* Shine Animation */}
-              <div className="absolute inset-0 w-[200%] h-full pointer-events-none" style={{
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
-                transform: 'skewX(-20deg) translateX(-150%)',
-                animation: 'glow-sweep 3s infinite ease-in-out'
-              }} />
-
               <div className="flex items-center gap-5 relative z-10">
-                <div className="w-16 h-16 bg-slate-900/60 rounded-2xl flex items-center justify-center border border-white/10 shadow-inner relative">
-                  <div className="absolute inset-0 bg-amber-400/30 blur-xl rounded-full" />
-                  <Trophy size={32} className="text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.8)] relative z-10" />
+                <div className="w-16 h-16 bg-[#1A0B2E]/90 rounded-2xl flex items-center justify-center border border-amber-400/50 shadow-inner">
+                  <IconTrophy3D size={36} />
                 </div>
                 <div>
-                  <p className="text-blue-200 text-[10px] font-black uppercase tracking-[0.2em] mb-1 drop-shadow-sm">Personal Best</p>
-                  <p className="text-5xl font-black tracking-tighter text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">
+                  <p className="text-amber-300 text-[10px] font-black uppercase tracking-[0.2em] mb-1">Personal Best</p>
+                  <p className="text-5xl font-black tracking-tighter text-white tabular-nums">
                     <CountUp to={highScore} duration={1.5} delay={0.2} />
                   </p>
                 </div>
@@ -209,19 +184,19 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
 
             {/* Lifetime Stats Grid */}
             <div className="mb-8">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 flex items-center gap-2 drop-shadow-md px-2">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300/85 mb-3 flex items-center gap-2 px-2">
                 <Target size={12} /> Lifetime Stats
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <StatCard 
-                  icon={<Play size={24} />} 
+                  icon={<IconPlay3D size={24} />} 
                   label="Games Played" 
                   value={gamesPlayed} 
                   delay={0.2} 
                   color="text-emerald-400"
                 />
                 <StatCard 
-                  icon={<Zap size={24} />} 
+                  icon={<IconBolt3D size={24} />} 
                   label="Highest Combo" 
                   value={maxCombo > 0 ? `x${maxCombo}` : '0'} 
                   delay={0.25} 
@@ -232,14 +207,14 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
                   label="Blocks Placed" 
                   value={totalBlocks} 
                   delay={0.3} 
-                  color="text-blue-400"
+                  color="text-cyan-400"
                 />
                 <StatCard 
                   icon={<Layers size={24} />} 
                   label="Lines Cleared" 
                   value={estimatedLines} 
                   delay={0.35} 
-                  color="text-purple-400"
+                  color="text-purple-300"
                 />
               </div>
             </div>
@@ -248,10 +223,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
             {leaderboard.length > 0 && (
               <div className="mb-6">
                 <div className="flex justify-between items-end mb-3 px-2">
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2 drop-shadow-md">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300/85 flex items-center gap-2">
                     <Award size={12} /> Top Scores
                   </p>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase">Top {leaderboard.length}</p>
+                  <p className="text-[9px] font-bold text-amber-200/60 uppercase">Top {leaderboard.length}</p>
                 </div>
                 <div className="flex flex-col gap-2">
                   {leaderboard.slice(0, 5).map((record, i) => (

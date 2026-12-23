@@ -110,6 +110,7 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
         src={bgImage}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85 z-0 select-none"
       />
       <div
@@ -120,14 +121,14 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
       {/* Subtle Temple Geometric Pattern BG */}
       <TemplePatternBg />
 
-      {/* Cosmic & Gold ambient radial glows */}
+      {/* Cosmic & Gold ambient radial glows (pure gradient, no heavy blur filter) */}
       <div
-        className="pointer-events-none fixed -top-24 -left-24 w-72 h-72 rounded-full blur-[95px] z-0"
-        style={{ background: palette.glow1 }}
+        className="pointer-events-none fixed -top-24 -left-24 w-80 h-80 rounded-full z-0"
+        style={{ background: `radial-gradient(circle, ${palette.glow1} 0%, transparent 70%)` }}
       />
       <div
-        className="pointer-events-none fixed -bottom-24 -right-24 w-80 h-80 rounded-full blur-[110px] z-0"
-        style={{ background: palette.glow2 }}
+        className="pointer-events-none fixed -bottom-24 -right-24 w-96 h-96 rounded-full z-0"
+        style={{ background: `radial-gradient(circle, ${palette.glow2} 0%, transparent 70%)` }}
       />
 
       {/* Corner tropical leaves matching Play Store screenshots */}

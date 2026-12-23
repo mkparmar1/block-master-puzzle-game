@@ -8,6 +8,8 @@ import { BlockTemplate, rotateBlock } from '../game/blockShapes';
 import { Grid as GridType } from '../game/gridLogic';
 import { canPlacePiece } from '../game/surges';
 import { useGameStore } from '../store/useGameStore';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { useDragGhostStore, GhostBlockState } from '../store/useDragGhostStore';
 import { Cell } from './Cell';
 
 interface DraggableBlockProps {
@@ -16,8 +18,9 @@ interface DraggableBlockProps {
   gridOverride?: GridType;
   cellSize: number;
   onDrop: (row: number, col: number) => void;
-  onDrag: (ghost: { row: number; col: number; shape: number[][]; color: string; isValid: boolean } | null) => void;
+  onDrag?: (ghost: GhostBlockState | null) => void;
   onRotate: (blockId: string, rotated: BlockTemplate) => void;
+  onPickup?: () => void;
   onError?: () => void;
 }
 
@@ -33,6 +36,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
   onDrop,
   onDrag,
   onRotate,
+  onPickup,
   onError,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -41,8 +45,16 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const blockNodeRef = useRef<HTMLDivElement>(null);
   const storeGrid = useGameStore((s) => s.grid);
+  const blockSkin = usePlayerStore((s) => s.blockSkin);
   const grid = gridOverride ?? storeGrid;
   const setInvalidAction = useGameStore((s) => s.setInvalidAction);
+  const emitDrag = useCallback(
+    (ghost: GhostBlockState | null) => {
+      if (onDrag) onDrag(ghost);
+      else useDragGhostStore.getState().setGhostBlock(ghost);
+    },
+    [onDrag]
+  );
 
   const dragStateRef = useRef<{
     active: boolean;
@@ -80,8 +92,10 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
 
   const computeGridMetrics = useCallback(() => {
     const size = grid.length;
-    const gridRect = gridRef.current?.getBoundingClientRect() ?? null;
-    const gridPadding = 8;
+    const gridEl = (gridRef.current?.querySelector('.gs-grid') as HTMLElement | null) ?? gridRef.current;
+    const gridRect = gridEl?.getBoundingClientRect() ?? null;
+    const computedPad = gridEl ? parseFloat(getComputedStyle(gridEl).paddingLeft) : NaN;
+    const gridPadding = Number.isFinite(computedPad) && computedPad > 0 ? computedPad : 8;
     const gap = 4;
     const exactCellWidth = gridRect
       ? (gridRect.width - gridPadding * 2 - (size - 1) * gap) / size
@@ -150,7 +164,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
 
     setIsDragging(false);
     st.lastGhostKey = '';
-    onDrag(null);
+    emitDrag(null);
 
     if (cancelled) return;
 
@@ -195,16 +209,20 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
         onError?.();
       }
     }
-  }, [block.shape, getOriginFromOffset, grid, onDrag, onDrop, onError, setInvalidAction]);
+  }, [block, emitDrag, getOriginFromOffset, grid, onDrop, onError, onRotate, setInvalidAction]);
+
+  const rafRef = useRef<number | null>(null);
+  const pendingPointerRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const handleWindowMove = (e: PointerEvent) => {
+    const processMove = () => {
+      rafRef.current = null;
+      const pt = pendingPointerRef.current;
       const st = dragStateRef.current;
-      if (!st.active || e.pointerId !== st.pointerId) return;
-      e.preventDefault();
+      if (!pt || !st.active) return;
 
-      const tx = (e.clientX - st.startX) * st.gainX;
-      const ty = (e.clientY - st.startY) * st.gainY - st.liftY;
+      const tx = (pt.x - st.startX) * st.gainX;
+      const ty = (pt.y - st.startY) * st.gainY - st.liftY;
       const node = blockNodeRef.current;
       if (node) {
         node.style.transform = `translate3d(${tx}px, ${ty}px, 0px) scale(1)`;
@@ -226,7 +244,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
         const key = `${originRow}:${originCol}:${isValid ? 1 : 0}`;
         if (st.lastGhostKey !== key) {
           st.lastGhostKey = key;
-          onDrag({
+          emitDrag({
             row: originRow,
             col: originCol,
             shape: block.shape,
@@ -236,19 +254,37 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
         }
       } else if (st.lastGhostKey !== '') {
         st.lastGhostKey = '';
-        onDrag(null);
+        emitDrag(null);
+      }
+    };
+
+    const handleWindowMove = (e: PointerEvent) => {
+      const st = dragStateRef.current;
+      if (!st.active || e.pointerId !== st.pointerId) return;
+      e.preventDefault();
+      pendingPointerRef.current = { x: e.clientX, y: e.clientY };
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(processMove);
       }
     };
 
     const handleWindowUp = (e: PointerEvent) => {
       const st = dragStateRef.current;
       if (!st.active || e.pointerId !== st.pointerId) return;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       finishDrag(e.clientX, e.clientY, false);
     };
 
     const handleWindowCancel = (e: PointerEvent) => {
       const st = dragStateRef.current;
       if (!st.active || e.pointerId !== st.pointerId) return;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       finishDrag(e.clientX, e.clientY, true);
     };
 
@@ -256,11 +292,15 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     window.addEventListener('pointerup', handleWindowUp);
     window.addEventListener('pointercancel', handleWindowCancel);
     return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       window.removeEventListener('pointermove', handleWindowMove);
       window.removeEventListener('pointerup', handleWindowUp);
       window.removeEventListener('pointercancel', handleWindowCancel);
     };
-  }, [block.color, block.shape, finishDrag, getOriginFromOffset, grid, onDrag]);
+  }, [block, emitDrag, finishDrag, getOriginFromOffset, grid]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -295,6 +335,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
     }
     setIsDragging(true);
     setIsInvalidDrop(false);
+    onPickup?.();
   };
 
   const activeCellPx = Math.max(24, Math.floor(dragStateRef.current.exactCellWidth || (cellSize > 0 ? cellSize - 4 : 36)));
@@ -314,15 +355,17 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
           touchAction: 'none',
           transform: 'translate3d(0px, 0px, 0px) scale(0.62)',
           transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)',
+          filter: isDragging ? 'drop-shadow(0 12px 16px rgba(0,0,0,0.45))' : undefined,
           zIndex: isDragging ? 120 : 20,
         }}
       >
         <div
-          className={isInvalidDrop ? 'animate-bounce' : undefined}
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${block.shape[0].length}, ${isDragging ? activeCellPx : cellBoxPx}px)`,
             gap: '4px',
+            transform: isInvalidDrop ? 'translate3d(-6px, 0, 0)' : 'translate3d(0, 0, 0)',
+            transition: 'transform 90ms ease-in-out',
           }}
         >
           {block.shape.map((row, r) =>
@@ -335,7 +378,7 @@ export const DraggableBlock: React.FC<DraggableBlockProps> = React.memo(({
                   visibility: cell === 1 ? 'visible' : 'hidden',
                 }}
               >
-                {cell === 1 && <Cell color={block.color} isStatic />}
+                {cell === 1 && <Cell color={block.color} skin={blockSkin} isStatic />}
               </div>
             ))
           )}

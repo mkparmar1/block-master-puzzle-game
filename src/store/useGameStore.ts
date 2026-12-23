@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { debouncedLocalStorage } from '../lib/debouncedStorage';
 import { 
   Grid, 
   createEmptyGrid, 
@@ -65,11 +66,21 @@ export interface SurgeEvent {
   log: 'surge_reached' | 'bomb_defused' | 'bomb_exploded' | null;
   kind: string;
   /** Visual effect to play on the board: an explosion, or a rainbow beam along a row and column */
-  fx?: 'blast' | 'beam' | 'tide';
+  fx?: 'blast' | 'beam' | 'tide' | 'wave' | 'lava' | 'vortex' | 'nova';
   /** Board cell the effect is centred on */
   at?: { row: number; col: number };
   /** Effect only, no banner */
   silent?: boolean;
+}
+
+export interface ClearEventSnapshot {
+  id: number;
+  rows: number[];
+  cols: number[];
+  cells: { row: number; col: number; color: string }[];
+  lines: number;
+  combo: number;
+  points: number;
 }
 
 export interface ScoreRecord {
@@ -100,6 +111,7 @@ interface GameState {
   soundVolume: number; // 0.0 – 1.0
   hapticEnabled: boolean;
   lastClearedLines: number;
+  lastClearEvent: ClearEventSnapshot | null;
   refreshCharges: number;
   noMovesLeft: boolean;
   combo: number;
@@ -181,6 +193,7 @@ interface GameState {
   setSurgeConfig: (config: { enabled?: boolean; step?: number; bombMoves?: number; tideEnabled?: boolean; tideEvery?: number }) => void;
   continueGameAfterAd: () => void;
   grantFreeRefreshTray: () => void;
+  triggerGameOver: () => void;
   grantStarterPower: (power: 'bomb' | 'rainbow', cost: number) => boolean;
   recordCurrentRun: () => void;
   rotateTrayBlock: (blockId: string) => void;
@@ -234,7 +247,8 @@ export const useGameStore = create<GameState>()(
       soundVolume: 0.6,
       hapticEnabled: true,
       lastClearedLines: 0,
-      refreshCharges: 3,
+      lastClearEvent: null,
+      refreshCharges: 0,
       noMovesLeft: false,
       combo: 0,
       maxCombo: 0,
@@ -308,7 +322,8 @@ export const useGameStore = create<GameState>()(
           isGameOver: false,
           isStageCleared: false,
           lastClearedLines: 0,
-          refreshCharges: 3,
+          lastClearEvent: null,
+          refreshCharges: 0,
           noMovesLeft: false,
           combo: 0,
           maxCombo: 0,
@@ -394,6 +409,30 @@ export const useGameStore = create<GameState>()(
         const clearedLines = lineResult.clearedLines + powerLines;
         const newTotalLinesCleared = state.totalLinesCleared + clearedLines;
 
+        // Snapshot exact cleared cell coordinates & colors for per-cell destruction VFX
+        let clearSnapshot: ClearEventSnapshot | null = null;
+        if (clearedLines > 0) {
+          const clearedCells: { row: number; col: number; color: string }[] = [];
+          const size = newGrid.length;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              const before = newGrid[r][c];
+              if (before && clearedGrid[r][c] === null) {
+                clearedCells.push({ row: r, col: c, color: before });
+              }
+            }
+          }
+          clearSnapshot = {
+            id: Date.now() + Math.random(),
+            rows: full.rows,
+            cols: full.cols,
+            cells: clearedCells,
+            lines: clearedLines,
+            combo: state.combo + 1,
+            points: clearedLines * 100 * (state.combo + 1),
+          };
+        }
+
         let newCombo = state.combo;
         let linePoints = 0;
         let encouragement = null;
@@ -435,7 +474,15 @@ export const useGameStore = create<GameState>()(
         const addEvent = (e: Omit<SurgeEvent, 'id'>) => { events.push({ id: eventId + events.length, ...e }); };
         const giveStars = (n: number) => usePlayerStore.getState().addStars(n);
         if (block.power) {
-          addEvent({ icon: '', title: '', text: '', log: null, kind: block.power, fx: block.power === 'bomb' ? 'blast' : 'beam', at: { row, col }, silent: true });
+          const fxMap: Record<PowerKind, SurgeEvent['fx']> = {
+            bomb: 'blast',
+            rainbow: 'beam',
+            wave: 'wave',
+            lava: 'lava',
+            vortex: 'vortex',
+            nova: 'nova',
+          };
+          addEvent({ icon: '', title: '', text: '', log: null, kind: block.power, fx: fxMap[block.power], at: { row, col }, silent: true });
         }
 
         const streakResult = usePlayerStore.getState().recordDailyPlay();
@@ -478,7 +525,16 @@ export const useGameStore = create<GameState>()(
           if (prize === 'stars') giveStars(20);
           else if (prize === 'refresh') refreshBonus += 1;
           else pendingPowers.push(prize);
-          const label = { stars: '+20 Stars', refresh: 'Free Refresh', rainbow: 'Rainbow Piece', bomb: 'Bomb Piece' }[prize];
+          const label = {
+            stars: '+20 Stars',
+            refresh: 'Free Refresh',
+            rainbow: 'Rainbow Piece',
+            bomb: 'Bomb Piece',
+            wave: 'Tidal Wave',
+            lava: 'Lava Blast',
+            vortex: 'Wind Vortex',
+            nova: 'Sun Nova',
+          }[prize];
           addEvent({ icon: '❓', title: `Mystery: ${label}!`, text: 'Mystery box opened', log: null, kind: 'mystery' });
           const drop = usePlayerStore.getState().unlockRandomRelic();
           if (drop.isNew) {
@@ -581,8 +637,16 @@ export const useGameStore = create<GameState>()(
         const newMaxCombo = Math.max(newCombo, state.maxCombo);
 
         // Remove the used block
-        const newAvailableBlocks = [...state.availableBlocks];
+        let newAvailableBlocks = [...state.availableBlocks];
         newAvailableBlocks.splice(blockIndex, 1);
+
+        // Air Vortex morphs remaining tray pieces into compact helper shapes
+        if (block.power === 'vortex' && newAvailableBlocks.length > 0) {
+          const easyShapes = [[[1]], [[1, 1]], [[1], [1]], [[1, 1], [1, 0]]];
+          newAvailableBlocks = newAvailableBlocks.map((b) =>
+            b.power ? b : { ...b, shape: easyShapes[Math.floor(Math.random() * easyShapes.length)] }
+          );
+        }
 
         // Bomb Rush: a new bomb every 4 moves (at most 2 on the board); countdowns shrink as the run goes on
         if (bombRush && !bombRushOver && newBlocksPlaced % 4 === 0) {
@@ -645,13 +709,12 @@ export const useGameStore = create<GameState>()(
           addEvent({ icon: '🍃', title: 'Breathe', text: 'Two rows cleared to keep you going', log: null, kind: 'zen' });
         }
 
-        // Check for game over (only count Undo if in Journey mode where Undo is available)
+        // Check for game over (only count Undo if in Journey mode where Undo is available).
+        // Deadlock on normal/tide/sudoku leaves isGameOver=false so GameScreen can run the direct rewarded-ad rescue
+        // (and calls triggerGameOver() if ads are unavailable or skipped).
         const noMoves = isGameOver(clearedGrid, finalAvailableBlocks);
         const trueDeadlock = noMoves && isTrueDeadlock(clearedGrid, finalAvailableBlocks);
-        const hasUndoAvailable = Boolean(state.journeyLevel) && state.undoCharges > 0;
-        const gameOver = !zen && (
-          (trueDeadlock && state.refreshCharges + refreshBonus === 0 && !hasUndoAvailable) || bombRushOver || tideOverflow
-        );
+        const gameOver = !zen && (bombRushOver || tideOverflow);
 
         // Check achievements
         const newlyEarned = checkAchievements({
@@ -716,6 +779,7 @@ export const useGameStore = create<GameState>()(
           gemsCollected: newGemsCollected,
           movesRemaining: nextMovesRemaining,
           lastClearedLines: clearedLines,
+          lastClearEvent: clearSnapshot,
           noMovesLeft: noMoves,
           combo: newCombo,
           maxCombo: newMaxCombo,
@@ -824,7 +888,7 @@ export const useGameStore = create<GameState>()(
           score: 0,
           availableBlocks: getRandomBlocks(3, state.difficulty),
           isGameOver: false,
-          refreshCharges: 3,
+          refreshCharges: 0,
           combo: 0,
           maxCombo: 0,
           encouragementMessage: null,
@@ -928,6 +992,7 @@ export const useGameStore = create<GameState>()(
           isGameOver: false,
           isStageCleared: false,
           lastClearedLines: 0,
+          lastClearEvent: null,
           refreshCharges: 0,
           noMovesLeft: false,
           combo: 0,
@@ -1047,14 +1112,42 @@ export const useGameStore = create<GameState>()(
         });
       },
 
+      triggerGameOver: () => {
+        const state = get();
+        if (state.isGameOver) return;
+        const record: ScoreRecord = {
+          score: state.score,
+          gridSize: state.gridSize,
+          difficulty: state.difficulty,
+          date: new Date().toLocaleDateString(),
+        };
+        const newLeaderboard = [...state.leaderboard, record]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 10);
+        set({
+          isGameOver: true,
+          leaderboard: newLeaderboard,
+        });
+      },
+
       grantFreeRefreshTray: () => {
         const state = get();
         if (state.isGameOver) return;
         let workingGrid = state.grid;
-        let newBlocks = getRandomBlocks(3, state.difficulty);
+        const buildAdTray = () => {
+          const normals = getRandomBlocks(2, state.difficulty);
+          const actionPool: PowerKind[] = ['bomb', 'rainbow', 'wave', 'lava', 'vortex', 'nova'];
+          const actionKind: PowerKind = actionPool[Math.floor(Math.random() * actionPool.length)];
+          const actionPiece = makePowerPiece(actionKind);
+          const slot = Math.floor(Math.random() * 3);
+          const tray = [...normals];
+          tray.splice(slot, 0, actionPiece);
+          return tray;
+        };
+        let newBlocks = buildAdTray();
         for (let attempt = 0; attempt < 8; attempt++) {
           if (!isGameOver(workingGrid, newBlocks)) break;
-          newBlocks = getRandomBlocks(3, state.difficulty);
+          newBlocks = buildAdTray();
         }
         // If the board has zero space left at all, clear a small center pocket so the rewarded ad always unblocks play
         if (isGameOver(workingGrid, newBlocks)) {
@@ -1172,6 +1265,7 @@ export const useGameStore = create<GameState>()(
         nextSurgeAt: state.nextSurgeAt,
         surgeCount: state.surgeCount,
       }),
+      storage: createJSONStorage(() => debouncedLocalStorage),
     }
   )
 );

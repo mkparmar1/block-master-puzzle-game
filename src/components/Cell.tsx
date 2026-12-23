@@ -4,11 +4,9 @@
  */
 
 import React from 'react';
-import { motion } from 'motion/react';
 import { Leaf, Heart, Sun, Wind, Moon, Flame, Zap } from 'lucide-react';
-import { usePlayerStore, BlockSkin } from '../store/usePlayerStore';
+import { BlockSkin } from '../store/usePlayerStore';
 import { bombMovesLeft } from '../game/surges';
-import { getBoardStyle } from '../lib/boardStyles';
 import { ArtName, BLOCK_ART_BY_COLOR, GameArt, artUrl } from '../lib/gameArt';
 
 const SPECIAL_ART: Record<string, ArtName> = {
@@ -40,6 +38,42 @@ const SpecialCell: React.FC<{ kind: string }> = ({ kind }) => {
     ) :
     SPECIAL_ART[kind] && artUrl(SPECIAL_ART[kind]) ? (
       <GameArt name={SPECIAL_ART[kind]} fallback={null} className="w-full h-full object-cover rounded-[6px]" />
+    ) :
+    kind === 'sp:wave' ? (
+      <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.8)]">
+        <GameArt
+          name="surge_tide"
+          fallback={<div className="w-full h-full bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700 flex items-center justify-center text-sm">🌊</div>}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    ) :
+    kind === 'sp:lava' ? (
+      <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.85)]">
+        <GameArt
+          name="surge_boom"
+          fallback={<div className="w-full h-full bg-gradient-to-br from-yellow-300 via-orange-500 to-rose-700 flex items-center justify-center text-sm">🌋</div>}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    ) :
+    kind === 'sp:vortex' ? (
+      <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.85)]">
+        <GameArt
+          name="surge_lucky"
+          fallback={<div className="w-full h-full bg-gradient-to-br from-emerald-300 via-teal-500 to-cyan-700 flex items-center justify-center text-sm">🌀</div>}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    ) :
+    kind === 'sp:nova' ? (
+      <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-yellow-300 shadow-[0_0_14px_rgba(250,204,21,0.9)]">
+        <GameArt
+          name="surge_perfect"
+          fallback={<div className="w-full h-full bg-gradient-to-br from-white via-amber-300 to-orange-600 flex items-center justify-center text-sm">☀️</div>}
+          className="w-full h-full object-cover"
+        />
+      </div>
     ) :
     kind === 'sp:gem' ? (
       <div className="w-full h-full relative rounded-[6px] overflow-hidden border-2 border-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.65)]">
@@ -102,6 +136,9 @@ interface CellProps {
   isInvalid?: boolean;
   clearPreviewColor?: string;
   skinOverride?: BlockSkin; // allow tutorial to use classic always
+  skin?: BlockSkin;
+  emptyCellStyle?: React.CSSProperties;
+  emptyDotColor?: string;
   isStatic?: boolean;
 }
 
@@ -150,10 +187,7 @@ const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ c
 
 /** Classic skin — premium 3D look optimised for dark backgrounds */
 const ClassicCell: React.FC<{ color: string }> = ({ color }) => (
-  <motion.div
-    initial={{ scale: 0.75, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    transition={{ duration: 0.12, ease: [0.34, 1.56, 0.64, 1] }}
+  <div
     className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
     style={{
       backgroundColor: color,
@@ -176,15 +210,12 @@ const ClassicCell: React.FC<{ color: string }> = ({ color }) => (
     </div>
     {/* Shine spot */}
     <div className="absolute top-[10%] left-[10%] w-[28%] h-[28%] bg-white/40 rounded-full blur-[3px]" />
-  </motion.div>
+  </div>
 );
 
 /** Neon skin — dark fill with glowing neon border */
 const NeonCell: React.FC<{ color: string }> = ({ color }) => (
-  <motion.div
-    initial={{ scale: 0.85, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    transition={{ duration: 0.1, ease: 'easeOut' }}
+  <div
     className="w-full h-full rounded-md sm:rounded-lg flex items-center justify-center relative overflow-hidden"
     style={{
       backgroundColor: `${color}22`,
@@ -201,20 +232,16 @@ const NeonCell: React.FC<{ color: string }> = ({ color }) => (
       }}
     />
     <div className="opacity-60 absolute inset-0 flex items-center justify-center">{getIconForColor(color)}</div>
-  </motion.div>
+  </div>
 );
 
-/** Crystal skin — frosted glass with high-end refraction refraction */
+/** Crystal skin — frosted glass look without expensive per-cell backdrop-filter */
 const CrystalCell: React.FC<{ color: string }> = ({ color }) => (
-  <motion.div
-    initial={{ scale: 0.85, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    transition={{ duration: 0.1, ease: 'easeOut' }}
+  <div
     className="w-full h-full rounded-md sm:rounded-lg relative overflow-hidden ring-1 ring-white/30"
     style={{
-      background: `linear-gradient(135deg, ${color}66 0%, ${color}33 50%, ${color}77 100%)`,
-      backdropFilter: 'blur(8px)',
-      boxShadow: `inset 0 1px 2px rgba(255,255,255,0.6), 0 4px 15px ${color}55`,
+      background: `linear-gradient(135deg, ${color}88 0%, ${color}44 50%, ${color}99 100%)`,
+      boxShadow: `inset 0 1px 2px rgba(255,255,255,0.6), 0 3px 10px ${color}44`,
     }}
   >
     <div className="absolute inset-0 opacity-40 animate-shine-sweep bg-gradient-to-r from-transparent via-white to-transparent w-full h-full -skew-x-12" />
@@ -222,15 +249,12 @@ const CrystalCell: React.FC<{ color: string }> = ({ color }) => (
       {getIconForColor(color)}
     </div>
     <div className="absolute inset-2 border border-white/20 rounded-sm sm:rounded-md pointer-events-none" />
-  </motion.div>
+  </div>
 );
 
 /** Matrix skin — digital rain glitch effect */
 const MatrixCell: React.FC<{ color: string }> = ({ color }) => (
-  <motion.div
-    initial={{ scale: 0.85, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    transition={{ duration: 0.1, ease: 'easeOut' }}
+  <div
     className="w-full h-full rounded-md sm:rounded-lg flex items-center justify-center relative bg-black overflow-hidden border-2"
     style={{ borderColor: `${color}88` }}
   >
@@ -255,15 +279,12 @@ const MatrixCell: React.FC<{ color: string }> = ({ color }) => (
       {getIconForColor(color)}
     </div>
     <div className="absolute inset-0 shadow-[inset_0_0_15px_rgba(0,0,0,0.8)]" />
-  </motion.div>
+  </div>
 );
 
 /** Liquid Gold / Chrome — flowing metallic finish */
 const GoldCell: React.FC<{ color: string }> = ({ color }) => (
-  <motion.div
-    initial={{ scale: 0.85, opacity: 0 }}
-    animate={{ scale: 1, rotate: 0 }}
-    transition={{ duration: 0.1, ease: 'easeOut' }}
+  <div
     className="w-full h-full rounded-md sm:rounded-lg flex items-center justify-center relative overflow-hidden"
     style={{
       background: `linear-gradient(135deg, #1e293b 0%, ${color} 40%, #ffffff 50%, ${color} 60%, #0f172a 100%)`,
@@ -277,18 +298,20 @@ const GoldCell: React.FC<{ color: string }> = ({ color }) => (
       {getIconForColor(color)}
     </div>
     <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
-  </motion.div>
+  </div>
 );
 
-export const Cell: React.FC<CellProps> = React.memo(({ color, isGhost, isInvalid, clearPreviewColor, skinOverride }) => {
-  const blockSkin = usePlayerStore((s) => s.blockSkin);
-  const skin = skinOverride ?? blockSkin;
-  const board = getBoardStyle(usePlayerStore((s) => s.boardStyle));
-  // With a board image, empty cells are see-through so the artwork shows
-  const boardHasArt = Boolean(artUrl(`board_${board.id}` as ArtName));
-  const emptyCellStyle = boardHasArt
-    ? { background: "rgba(8,4,18,0.38)", boxShadow: "inset 0 2px 5px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)" }
-    : board.emptyCell;
+export const Cell: React.FC<CellProps> = React.memo(({
+  color,
+  isGhost,
+  isInvalid,
+  clearPreviewColor,
+  skinOverride,
+  skin: skinProp,
+  emptyCellStyle,
+  emptyDotColor,
+}) => {
+  const skin = skinOverride ?? skinProp ?? 'aztec_bevel';
 
   return (
     <div
@@ -297,13 +320,13 @@ export const Cell: React.FC<CellProps> = React.memo(({ color, isGhost, isInvalid
       )}
       style={{
         borderRadius: '7px',
-        ...((!color && !isGhost) ? emptyCellStyle : {}),
+        ...((!color && !isGhost && emptyCellStyle) ? emptyCellStyle : {}),
         ...(isInvalid ? { background: 'rgba(239,68,68,0.18)' } : {}),
       }}
     >
       {/* Subtle recessed center dot on empty slots for effortless grid alignment */}
-      {!color && !isGhost && (
-        <div className="w-1.5 h-1.5 rounded-full pointer-events-none" style={{ background: board.dot }} />
+      {!color && !isGhost && emptyDotColor && (
+        <div className="w-1.5 h-1.5 rounded-full pointer-events-none" style={{ background: emptyDotColor }} />
       )}
       {/* Filled cell — render skin */}
       {color && !isGhost && color.startsWith('sp:') && <SpecialCell kind={color} />}

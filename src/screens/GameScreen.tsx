@@ -10,12 +10,15 @@ import { usePlayerStore, xpForScore } from '../store/usePlayerStore';
 import { Grid } from '../components/Grid';
 import { DraggableBlock } from '../components/DraggableBlock';
 import { AchievementToast } from '../components/AchievementToast';
-import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, HammerSmash } from '../components/ParticleEffect';
+import { LineClearBurst, ComboFlash, BoardClearFlash, PlaceRipple, FloatingXP, FloatingScoreText, MicroShatterFx, NewRecordBanner, HammerSmash } from '../components/ParticleEffect';
+import { playEffectAudio, prefersReducedMotion, triggerEffectHaptic } from '../lib/effectsRegistry';
 import { useThemeStore } from '../store/useThemeStore';
 import { canPlaceBlock, isTrueDeadlock } from '../game/gridLogic';
 import { useBackHandler } from '../lib/backHandlers';
 import { SURGE_INFO, SURGE_SEQUENCE } from '../game/surges';
-import { BlastFx, BeamFx } from '../components/BoardFx';
+import { BlastFx, BeamFx, WaveFx, LavaFx, VortexFx, NovaFx, EnergySweepFx, RowColSweepFx } from '../components/BoardFx';
+import { CanvasVfxLayer } from '../components/CanvasVfxLayer';
+import { animationDirector } from '../lib/animationDirector';
 import { ArtName, GameArt } from '../lib/gameArt';
 import { PUZZLE_LEVELS } from '../lib/puzzles';
 import { CAMPAIGN_LEVELS } from '../lib/campaignLevels';
@@ -162,6 +165,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     soundEnabled,
     hapticEnabled,
     lastClearedLines,
+    lastClearEvent,
     refreshBlocks,
     refreshCharges,
     noMovesLeft,
@@ -187,6 +191,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     totalLinesCleared,
     blocksPlaced,
     grantFreeRefreshTray,
+    triggerGameOver,
     recordCurrentRun,
     rotateTrayBlock,
     gameMode,
@@ -236,10 +241,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const feverMoves = useGameStore((s) => s.feverMoves);
   const [surgeBanner, setSurgeBanner] = useState<typeof surgeEvent>(null);
 
-  // Explosions and rainbow beams on the board, placed from the grid's position on screen
-  type BoardFxItem = { id: number; type: 'blast' | 'beam'; x: number; y: number; cell: number; rect: { left: number; top: number; width: number; height: number } };
+  // Explosions, rainbow beams, waves, lava, vortex, nova and energy sweeps on the board
+  type BoardFxType = 'blast' | 'beam' | 'wave' | 'lava' | 'vortex' | 'nova' | 'sweep';
+  type BoardFxItem = { id: number; type: BoardFxType; x: number; y: number; cell: number; rect: { left: number; top: number; width: number; height: number } };
   const [boardFx, setBoardFx] = useState<BoardFxItem[]>([]);
-  const playBoardFx = (type: 'blast' | 'beam', row: number, col: number) => {
+  const [rowColSweeps, setRowColSweeps] = useState<{ id: number; rect: { left: number; top: number; width: number; height: number }; size: number; rows: number[]; cols: number[] }[]>([]);
+  const playBoardFx = (type: BoardFxType, row: number, col: number) => {
     const el = gridRef.current;
     if (!el) return;
     const board = (el.querySelector(".gs-grid") as HTMLElement | null) ?? el;
@@ -254,12 +261,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     const id = Date.now() + Math.random();
     setBoardFx((list) => [...list, { id, type, x, y, cell, rect: { left: r.left, top: r.top, width: r.width, height: r.height } }]);
     setTimeout(() => setBoardFx((list) => list.filter((f) => f.id !== id)), 1000);
-    if (type === 'blast') {
+    if (type === 'blast' || type === 'lava' || type === 'nova') {
       setBoardShake(true);
       setTimeout(() => setBoardShake(false), 320);
       vibrate([60, 30, 140]);
-      playSynthTone(150, 38, 0.38, 'sawtooth', soundVolume);
+      playSynthTone(type === 'nova' ? 220 : 150, 38, 0.42, 'sawtooth', soundVolume);
       playSynthTone(90, 30, 0.45, 'square', soundVolume * 0.6);
+    } else if (type === 'wave') {
+      vibrate([35, 25, 65]);
+      playSynthTone(240, 620, 0.38, 'sine', soundVolume * 0.85);
+    } else if (type === 'vortex') {
+      vibrate([30, 20, 50]);
+      playSynthTone(360, 980, 0.35, 'triangle', soundVolume * 0.85);
     } else {
       vibrate(40);
       playSynthTone(520, 1250, 0.3, 'sine', soundVolume * 0.8);
@@ -308,10 +321,6 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [newRankCelebration, setNewRankCelebration] = useState<string | null>(null);
   // Floating XP chips — [{id, amount, x, y}]
   const [xpFloats, setXpFloats] = useState<{ id: number; amount: number; x: number; y: number }[]>([]);
-
-  const [ghostBlock, setGhostBlock] = useState<{
-    row: number; col: number; shape: number[][]; color: string; isValid: boolean;
-  } | null>(null);
 
   const [cellSize, setCellSize] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -364,19 +373,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     setTimeout(() => setHintCell(null), 5000);
   }, [grid, localBlocks]);
 
-  // The ad offer is only for a real dead end: no free refresh left and no rotation that fits
-  const isOutOfMoves = noMovesLeft && !isGameOver && refreshCharges <= 0 && isTrueDeadlock(grid, availableBlocks);
+  // Deadlock rescue: trigger a rewarded ad directly when truly out of moves
+  const isOutOfMoves = noMovesLeft && !isGameOver && isTrueDeadlock(grid, availableBlocks);
+  const deadlockAdFiredRef = useRef(false);
 
-  useEffect(() => {
-    if (isOutOfMoves && adsState?.canShowRewarded && !rewardedPromptDismissed) {
-      setShowRewardedModal(true);
-    } else if (!noMovesLeft) {
-      setShowRewardedModal(false);
-      setRewardedPromptDismissed(false);
-    }
-  }, [isOutOfMoves, noMovesLeft, adsState?.canShowRewarded, rewardedPromptDismissed]);
-
-  const handleRewardedHint = useCallback(async () => {
+  const handleRewardedHint = useCallback(async (endRunOnSkip = false) => {
     if (isLoadingHintAd) return;
     setIsLoadingHintAd(true);
     const { rewarded } = await showRewardedAd('extra_hint');
@@ -384,16 +385,66 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     if (rewarded) {
       setShowRewardedModal(false);
       setRewardedPromptDismissed(false);
+      deadlockAdFiredRef.current = false;
       grantFreeRefreshTray();
+    } else if (endRunOnSkip) {
+      triggerGameOver();
     }
-  }, [isLoadingHintAd, grantFreeRefreshTray]);
+  }, [isLoadingHintAd, grantFreeRefreshTray, triggerGameOver]);
+
+  useEffect(() => {
+    if (isOutOfMoves && adsState) {
+      const hasJourneyUndo = Boolean(journeyLevel) && undoCharges > 0;
+      if (adsState.canShowRewarded && !deadlockAdFiredRef.current) {
+        deadlockAdFiredRef.current = true;
+        void handleRewardedHint(true);
+      } else if (!adsState.canShowRewarded && refreshCharges <= 0 && !hasJourneyUndo) {
+        triggerGameOver();
+      }
+    } else if (!noMovesLeft) {
+      deadlockAdFiredRef.current = false;
+      setShowRewardedModal(false);
+      setRewardedPromptDismissed(false);
+    }
+  }, [isOutOfMoves, noMovesLeft, adsState, journeyLevel, undoCharges, refreshCharges, handleRewardedHint, triggerGameOver]);
 
   // Particle effects state
   const [burstActive, setBurstActive] = useState(false);
   const [burstOrigin, setBurstOrigin] = useState({ x: 0, y: 0 });
+  const [shatterActive, setShatterActive] = useState(false);
   const [boardClearActive, setBoardClearActive] = useState(false);
   const [boardShake, setBoardShake] = useState(false);
+  const [landingPulse, setLandingPulse] = useState(false);
+  const [scoreFloats, setScoreFloats] = useState<{ id: number; points: number; x: number; y: number }[]>([]);
+  const [showNewRecord, setShowNewRecord] = useState(false);
   const [showComboBanner, setShowComboBanner] = useState(false);
+
+  const initialHighScoreRef = useRef(highScore);
+  const newRecordShownRef = useRef(false);
+  useEffect(() => {
+    if (score === 0) {
+      initialHighScoreRef.current = highScore;
+      newRecordShownRef.current = false;
+      return;
+    }
+    if (initialHighScoreRef.current > 0 && score > initialHighScoreRef.current && !newRecordShownRef.current) {
+      newRecordShownRef.current = true;
+      setShowNewRecord(true);
+      playEffectAudio('new_record', soundEnabled, soundVolume, combo);
+      triggerEffectHaptic([80, 40, 120], hapticEnabled);
+      setTimeout(() => setShowNewRecord(false), 1400);
+    }
+  }, [score, highScore, soundEnabled, soundVolume, combo, hapticEnabled]);
+
+  useEffect(() => {
+    if (isGameOver) {
+      animationDirector.playGameOver(soundEnabled, soundVolume, hapticEnabled);
+    }
+  }, [isGameOver, soundEnabled, soundVolume, hapticEnabled]);
+
+  useEffect(() => {
+    return () => animationDirector.cancelAll();
+  }, []);
 
   useEffect(() => {
     if (combo > 1) {
@@ -510,13 +561,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     }
   }, [soundEnabled]);
 
-  const playPlace = useCallback(() => playSynthTone(240, 320, 0.08, 'triangle', soundVolume), [playSynthTone, soundVolume]);
+  const playPickup = useCallback(() => playEffectAudio('pickup', soundEnabled, soundVolume), [soundEnabled, soundVolume]);
+  const playPlace = useCallback(() => {
+    playEffectAudio('place', soundEnabled, soundVolume);
+    playEffectAudio('snap', soundEnabled, soundVolume);
+  }, [soundEnabled, soundVolume]);
   const playClear = useCallback(() => {
-    const mult = Math.min(1.6, 1 + Math.max(0, combo - 1) * 0.08);
-    playSynthTone(440 * mult, 720 * mult, 0.18, 'sine', soundVolume);
-  }, [playSynthTone, soundVolume, combo]);
-  const playRefresh = useCallback(() => playSynthTone(360, 520, 0.12, 'sine', soundVolume * 0.85), [playSynthTone, soundVolume]);
-  const playError = useCallback(() => playSynthTone(180, 110, 0.14, 'sawtooth', soundVolume * 0.5), [playSynthTone, soundVolume]);
+    playEffectAudio(lastClearedLines >= 2 ? 'line_multi' : 'line_single', soundEnabled, soundVolume, combo);
+    if (combo > 1) {
+      playEffectAudio('combo', soundEnabled, soundVolume, combo);
+    }
+  }, [soundEnabled, soundVolume, combo, lastClearedLines]);
+  const playRefresh = useCallback(() => playEffectAudio('refresh', soundEnabled, soundVolume), [soundEnabled, soundVolume]);
+  const playError = useCallback(() => playEffectAudio('invalid', soundEnabled, soundVolume), [soundEnabled, soundVolume]);
 
 
 
@@ -532,40 +589,43 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     board: [150, 50, 150, 50, 300]
   };
 
-  // Line clear effects
+  // Line clear effects coordinated by GameAnimationDirector (per-row/col sweep + pooled canvas shatter/dissolve)
+  const seenClearIdRef = useRef<number | null>(null);
   useEffect(() => {
-    if (lastClearedLines > 0) {
-      playClear();
-      const pattern = hapticPatterns[lastClearedLines as keyof typeof hapticPatterns] || hapticPatterns[1] || [50];
-      vibrate(pattern);
-      advanceQuest('lines', lastClearedLines);
+    if (!lastClearEvent || seenClearIdRef.current === lastClearEvent.id) return;
+    seenClearIdRef.current = lastClearEvent.id;
+    advanceQuest('lines', lastClearEvent.lines);
 
-      // Trigger burst from grid center
-      if (gridRef.current) {
-        const rect = gridRef.current.getBoundingClientRect();
-        setBurstOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-        setBurstActive(false);
-        setTimeout(() => setBurstActive(true), 50);
-      }
-
-      // Subtle board shake on multi-line clears
-      if (lastClearedLines >= 2) {
+    animationDirector.playLineCompleted(
+      lastClearEvent,
+      gridRef.current,
+      soundEnabled,
+      soundVolume,
+      hapticEnabled,
+      (rows, cols) => {
+        const el = gridRef.current;
+        if (!el) return;
+        const board = (el.querySelector('.gs-grid') as HTMLElement | null) ?? el;
+        const rect = board.getBoundingClientRect();
+        if (rows.length > 0 || cols.length > 0) {
+          const id = Date.now() + Math.random();
+          setRowColSweeps((prev) => [...prev, { id, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, size: gridSize, rows, cols }]);
+          setTimeout(() => setRowColSweeps((prev) => prev.filter((s) => s.id !== id)), 450);
+        } else {
+          playBoardFx('sweep', Math.floor(gridSize / 2), Math.floor(gridSize / 2));
+        }
+        setScoreFloats((prev) => [
+          ...prev.slice(-2),
+          { id: Date.now() + Math.random(), points: lastClearEvent.points, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 - 18 },
+        ]);
+      },
+      () => {
         setBoardShake(true);
-        setTimeout(() => setBoardShake(false), 300);
+        setTimeout(() => setBoardShake(false), 260);
       }
-
-      // Lightweight confetti for multi-clear (keeps Android WebView smooth)
-      if (lastClearedLines >= 2) {
-        confetti({
-          particleCount: Math.min(28, lastClearedLines * 10),
-          spread: 60,
-          origin: { y: 0.55 },
-          colors: currentTheme.blockColors ?? ['#FF5252', '#448AFF', '#FFD740', '#69F0AE', '#E040FB'],
-          disableForReducedMotion: true,
-        });
-      }
-    }
-  }, [lastClearedLines, playClear, vibrate, currentTheme]);
+    );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastClearEvent]);
 
   // Board clear flash
   const prevBoardClears = useRef(0);
@@ -593,17 +653,23 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
     const success = placeBlock(blockId, row, col, localBlock.shape);
     if (success) {
-      playPlace();
-      vibrate(50);
       resetIdleTimer();
+      if (!prefersReducedMotion()) {
+        setLandingPulse(true);
+        setTimeout(() => setLandingPulse(false), 180);
+      }
 
-      // Trigger ripple at grid position
+      // Trigger landing impact, audio/haptic & canvas sparks at grid position
       if (gridRef.current) {
         const rect = gridRef.current.getBoundingClientRect();
         const gridX = rect.left + (col + 0.5) * cellSize;
         const gridY = rect.top + (row + 0.5) * cellSize;
+        animationDirector.playBlockPlaced(gridX, gridY, localBlock.color, soundEnabled, soundVolume, hapticEnabled);
         setRippleData({ show: true, x: gridX, y: gridY, color: localBlock.color });
         setTimeout(() => setRippleData(prev => ({ ...prev, show: false })), 500);
+      } else {
+        playPlace();
+        vibrate(35);
       }
 
       // Award XP & Quests
@@ -703,6 +769,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       <PlaceRipple {...rippleData} />
 
       {/* Floating XP numbers */}
+      {scoreFloats.map(f => (
+        <FloatingScoreText
+          key={f.id}
+          points={f.points}
+          x={f.x}
+          y={f.y}
+          onDone={() => setScoreFloats(prev => prev.filter(item => item.id !== f.id))}
+        />
+      ))}
+      <MicroShatterFx active={shatterActive} x={burstOrigin.x} y={burstOrigin.y} colors={currentTheme.blockColors ?? ['#FF5252', '#448AFF', '#FFD740', '#69F0AE', '#E040FB']} />
+      <NewRecordBanner show={showNewRecord} />
       {xpFloats.map(f => (
         <FloatingXP
           key={f.id}
@@ -832,7 +909,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                       : surgeBanner.log === 'bomb_exploded' ? 'surge_boom'
                       : SURGE_ART[surgeBanner.kind];
                     const emoji = <span className="text-2xl leading-none">{surgeBanner.icon}</span>;
-                    return art ? <GameArt name={art} fallback={emoji} className="w-9 h-9 object-contain" /> : emoji;
+                    return art ? <GameArt name={art} fallback={emoji} className="w-9 h-9 object-cover rounded-xl border border-amber-400/50 shadow-sm" /> : emoji;
                   })()}
                 </div>
                 <div className="min-w-0">
@@ -942,7 +1019,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             </motion.button>
           )}
 
-          {/* Prominent animated Watch Ad floating CTA if user dismissed modal while stuck */}
+          {/* Prominent animated Watch Ad floating CTA if user skipped ad while stuck */}
           {isOutOfMoves && adsState?.canShowRewarded && !showRewardedModal && (
             <motion.button
               key="rewarded-hint-btn"
@@ -950,11 +1027,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               disabled={isLoadingHintAd}
-              onClick={() => setShowRewardedModal(true)}
+              onClick={() => void handleRewardedHint()}
               className="aztlan-watch-ad-btn absolute top-11 z-20 flex items-center gap-2 px-5 py-2.5 rounded-full font-black text-xs uppercase tracking-wide"
             >
               <Play size={13} fill="#06281E" />
-              {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad • Extra Move'}
+              {isLoadingHintAd ? 'Loading ad...' : 'Watch Ad • Refresh Move'}
             </motion.button>
           )}
 
@@ -972,14 +1049,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         <motion.div
           ref={gridRef}
           animate={
-            boardShake ? { x: [0, -5, 5, -4, 4, 0], y: [0, 2, -2, 1, 0] }
+            boardShake ? { x: [0, -4, 4, -3, 3, 0], y: [0, 2, -2, 1, 0] }
+            : landingPulse ? { scale: [0.97, 1.02, 1] }
             : tideAnim ? { x: 0, y: tideAnim === 'up' ? [18, -4, 0] : [-18, 4, 0] }
-            : { x: 0, y: 0 }
+            : { x: 0, y: 0, scale: 1 }
           }
-          transition={{ duration: 0.28 }}
-          className={cn("w-full max-w-[min(88vw,48dvh)] sm:max-w-[min(28rem,56dvh)]", isHammerActive && "cursor-crosshair")}
+          transition={{ duration: landingPulse ? 0.18 : 0.26 }}
+          className={cn(
+            "w-full max-w-[min(88vw,48dvh)] sm:max-w-[min(28rem,56dvh)] transition-all duration-500",
+            isHammerActive && "cursor-crosshair",
+            isGameOver && "opacity-55 grayscale-[0.45] brightness-75 pointer-events-none"
+          )}
         >
-          <Grid grid={grid} ghostBlock={ghostBlock} hintCell={hintCell} onCellClick={handleGridClick} sudokuBoxes={gameMode === 'sudoku'} />
+          <Grid grid={grid} hintCell={hintCell} onCellClick={handleGridClick} sudokuBoxes={gameMode === 'sudoku'} />
         </motion.div>
       </div>
 
@@ -988,19 +1070,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         <button
           type="button"
           onClick={() => {
-            if (refreshCharges > 0) {
+            if (adsState?.canShowRewarded) {
+              void handleRewardedHint();
+            } else if (refreshCharges > 0) {
               handleRefresh();
-            } else if (adsState?.canShowRewarded) {
-              setShowRewardedModal(true);
             }
           }}
-          disabled={refreshCharges <= 0 && !adsState?.canShowRewarded}
-          aria-label="Refresh blocks"
+          disabled={isLoadingHintAd || (!adsState?.canShowRewarded && refreshCharges <= 0)}
+          aria-label="Watch ad to refresh blocks"
           className="absolute -top-4 right-3 z-20 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] font-black text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200 disabled:opacity-45"
         >
-          <RefreshCw size={12} />
+          <RefreshCw size={12} className={isLoadingHintAd ? 'animate-spin' : undefined} />
           <IconBolt3D size={13} />
-          <span>{refreshCharges > 0 ? refreshCharges : adsState?.canShowRewarded ? 'AD' : 0}</span>
+          <span>{isLoadingHintAd ? '...' : adsState?.canShowRewarded ? 'AD' : refreshCharges}</span>
         </button>
 
         <div
@@ -1023,8 +1105,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
                   gridRef={gridRef}
                   cellSize={cellSize}
                   onDrop={(row, col) => handleBlockDrop(block.id, row, col)}
-                  onDrag={setGhostBlock}
                   onRotate={handleRotate}
+                  onPickup={playPickup}
                   onError={playError}
                 />
               </motion.div>
@@ -1275,11 +1357,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       />
       <StarShop isOpen={showShop} onClose={() => setShowShop(false)} />
       <HammerSmash active={hammerSmashData.active} x={hammerSmashData.x} y={hammerSmashData.y} />
-      {boardFx.map((f) =>
-        f.type === 'blast'
-          ? <BlastFx key={f.id} x={f.x} y={f.y} cell={f.cell} />
-          : <BeamFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />
-      )}
+      <CanvasVfxLayer />
+      {rowColSweeps.map((s) => (
+        <RowColSweepFx key={s.id} rect={s.rect} size={s.size} rows={s.rows} cols={s.cols} />
+      ))}
+      {boardFx.map((f) => {
+        if (f.type === 'blast') return <BlastFx key={f.id} x={f.x} y={f.y} cell={f.cell} />;
+        if (f.type === 'wave') return <WaveFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
+        if (f.type === 'lava') return <LavaFx key={f.id} x={f.x} y={f.y} cell={f.cell} />;
+        if (f.type === 'vortex') return <VortexFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
+        if (f.type === 'nova') return <NovaFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
+        if (f.type === 'sweep') return <EnergySweepFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
+        return <BeamFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
+      })}
       </div>
     </AztlanBackdrop>
   );

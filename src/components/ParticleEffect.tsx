@@ -29,25 +29,48 @@ export interface RippleProps {
 export const PlaceRipple: React.FC<RippleProps> = ({ show, x, y, color }) => (
   <AnimatePresence>
     {show && (
-      <motion.div
-        key={`${x}-${y}-${Date.now()}`}
-        initial={{ scale: 0, opacity: 0.8 }}
-        animate={{ scale: 3, opacity: 0 }}
-        exit={{}}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        style={{
-          position: 'fixed',
-          left: x,
-          top: y,
-          width: 40,
-          height: 40,
-          borderRadius: '50%',
-          border: `3px solid ${color}`,
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-          zIndex: 9999,
-        }}
-      />
+      <>
+        {/* Grid Snap Flash */}
+        <motion.div
+          key={`snap-${x}-${y}`}
+          initial={{ scale: 0.4, opacity: 0.9 }}
+          animate={{ scale: 1.5, opacity: 0 }}
+          exit={{}}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
+          style={{
+            position: 'fixed',
+            left: x,
+            top: y,
+            width: 34,
+            height: 34,
+            borderRadius: '10px',
+            background: `radial-gradient(circle, #FFFFFF 0%, ${color}88 60%, transparent 100%)`,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 9998,
+          }}
+        />
+        {/* Block Landing Impact Ripple */}
+        <motion.div
+          key={`ring-${x}-${y}`}
+          initial={{ scale: 0.5, opacity: 0.75 }}
+          animate={{ scale: 2.4, opacity: 0 }}
+          exit={{}}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          style={{
+            position: 'fixed',
+            left: x,
+            top: y,
+            width: 36,
+            height: 36,
+            borderRadius: '50%',
+            border: `2.5px solid ${color}`,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 9998,
+          }}
+        />
+      </>
     )}
   </AnimatePresence>
 );
@@ -190,6 +213,102 @@ export const HintSparkle: React.FC<HintSparkleProps> = ({ show }) => (
           border: '2px solid rgb(var(--color-primary) / 0.8)',
         }}
       />
+    )}
+  </AnimatePresence>
+);
+
+/* ─── Floating Score Text ──────────────────────────────────────── */
+interface FloatingScoreProps {
+  points: number;
+  x: number;
+  y: number;
+  onDone: () => void;
+}
+
+export const FloatingScoreText: React.FC<FloatingScoreProps> = ({ points, x, y, onDone }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 6, scale: 0.75, x: '-50%' }}
+    animate={{ opacity: [0, 1, 1, 0], y: -52, scale: [0.75, 1.15, 1, 0.95], x: '-50%' }}
+    transition={{ duration: 0.62, ease: 'easeOut' }}
+    onAnimationComplete={onDone}
+    className="fixed pointer-events-none z-[9999] font-black text-xl tracking-tight tabular-nums"
+    style={{
+      left: x,
+      top: y,
+      color: '#FFFFFF',
+      textShadow: '0 2px 0 #1A0B2E, 0 0 14px rgba(250, 204, 21, 0.85)',
+    }}
+  >
+    +{points.toLocaleString()}
+  </motion.div>
+);
+
+/* ─── Micro Shatter (multi-line clears) ────────────────────────── */
+export const MicroShatterFx: React.FC<{ active: boolean; x: number; y: number; colors: string[] }> = ({
+  active,
+  x,
+  y,
+  colors,
+}) => {
+  const [shards, setShards] = useState<BurstParticle[]>([]);
+
+  useEffect(() => {
+    if (!active) return;
+    const count = 10;
+    const next: BurstParticle[] = Array.from({ length: count }, (_, i) => ({
+      id: Date.now() + i,
+      x,
+      y,
+      angle: (i / count) * 360 + (Math.random() - 0.5) * 20,
+      color: colors[i % colors.length],
+      size: 6 + Math.random() * 5,
+      distance: 45 + Math.random() * 65,
+    }));
+    setShards(next);
+    const t = setTimeout(() => setShards([]), 450);
+    return () => clearTimeout(t);
+  }, [active, x, y, colors]);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[9998]">
+      {shards.map((s) => {
+        const rad = (s.angle * Math.PI) / 180;
+        const tx = Math.cos(rad) * s.distance;
+        const ty = Math.sin(rad) * s.distance + 26; // subtle gravity pull
+        return (
+          <motion.div
+            key={s.id}
+            initial={{ x: s.x, y: s.y, scale: 1, opacity: 1, rotate: 0 }}
+            animate={{ x: s.x + tx, y: s.y + ty, scale: 0.2, opacity: 0, rotate: 220 }}
+            transition={{ duration: 0.42, ease: 'easeOut' }}
+            style={{
+              position: 'absolute',
+              width: s.size,
+              height: s.size,
+              borderRadius: '2px',
+              backgroundColor: s.color,
+              transform: 'translate(-50%, -50%)',
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+/* ─── New Record Celebration Banner ────────────────────────────── */
+export const NewRecordBanner: React.FC<{ show: boolean }> = ({ show }) => (
+  <AnimatePresence>
+    {show && (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.75, y: -14 }}
+        animate={{ opacity: 1, scale: [0.75, 1.08, 1], y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: -10 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="fixed top-20 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none px-5 py-2 rounded-full border-2 border-amber-300 bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 text-[#1A0B2E] font-black text-xs uppercase tracking-[0.2em] shadow-[0_0_28px_rgba(250,204,21,0.85)]"
+      >
+        ★ NEW BEST SCORE! ★
+      </motion.div>
     )}
   </AnimatePresence>
 );

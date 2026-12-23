@@ -5,8 +5,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Target, CheckCircle, Lock, Star, Zap } from 'lucide-react';
+import { ChevronLeft, Target, CheckCircle, Lock, Star, Zap, Play, Gift } from 'lucide-react';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 
@@ -21,8 +22,42 @@ const getResetTime = () => {
 };
 
 export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const { quests } = usePlayerStore();
+  const { quests, dailyAdsWatchedDate, dailyAdsWatchedCount, dailyAdUnlockTokens } = usePlayerStore();
   const [resetTime, setResetTime] = useState(getResetTime());
+  const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
+  const [adBusy, setAdBusy] = useState(false);
+
+  const today = new Date().toISOString().split('T')[0];
+  const todayAds = dailyAdsWatchedDate === today ? (dailyAdsWatchedCount ?? 0) : 0;
+  const clampedAds = Math.min(10, todayAds);
+
+  useEffect(() => {
+    void getAdsState().then(setAdsState);
+    let unsub: (() => void) | undefined;
+    void onAdsStateUpdated(setAdsState).then((fn) => {
+      unsub = fn;
+    });
+    return () => unsub?.();
+  }, []);
+
+  const handleWatchDailyAd = async () => {
+    if (adBusy || !adsState?.canShowRewarded) return;
+    setAdBusy(true);
+    try {
+      const { rewarded } = await showRewardedAd('extra_hint');
+      if (rewarded) {
+        confetti({
+          particleCount: 45,
+          spread: 70,
+          origin: { y: 0.45 },
+          colors: ['#F5C443', '#34D399', '#A855F7'],
+          disableForReducedMotion: true,
+        });
+      }
+    } finally {
+      setAdBusy(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setResetTime(getResetTime()), 60000);
@@ -58,9 +93,9 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               <TempleIconBtn onClick={onBack} ariaLabel="Back">
                 <ChevronLeft size={22} className="text-amber-300" />
               </TempleIconBtn>
-            <div className="px-4 py-2 rounded-full bg-slate-900/60 border border-slate-700/80 backdrop-blur-md flex items-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
-              <Zap size={14} className="text-amber-400" />
-              <span className="text-xs font-black tracking-wide text-slate-300">Resets in {resetTime}</span>
+            <div className="aztlan-card-gold px-4 py-2 rounded-full flex items-center gap-2">
+              <Zap size={14} className="text-amber-300" />
+              <span className="text-xs font-black tracking-wide text-amber-100">Resets in {resetTime}</span>
             </div>
           </div>
           
@@ -68,14 +103,73 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <h1 className="text-4xl font-black italic text-amber-300 tracking-tight uppercase">
               CHAMBER TRIALS
             </h1>
-            <p className="text-sm font-bold mt-2" style={{ color: 'rgba(148,163,184,0.9)' }}>
-              <span className="text-blue-400 drop-shadow-[0_0_8px_rgba(96,165,250,0.8)]">{completedCount}</span> of {quests.length} Completed
+            <p className="text-sm font-bold mt-2 text-amber-200/75">
+              <span className="text-amber-300">{completedCount}</span> of {quests.length} Completed
             </p>
           </div>
         </div>
 
         {/* Quests List */}
         <div className="space-y-5 pb-10 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          {/* Daily 10-Ad Free Theme/Skin/Board Unlock Card */}
+          <motion.div
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            className="aztlan-card-gold relative p-5 rounded-[2rem] overflow-hidden border border-amber-400/60"
+          >
+            <div className="flex justify-between items-start mb-4 gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="p-3 rounded-2xl bg-amber-400/20 border border-amber-400/50 text-amber-300 flex items-center justify-center">
+                  <Gift size={24} />
+                </div>
+                <div>
+                  <h3 className="font-black text-base tracking-tight text-white">
+                    Watch 10 Ads Today
+                  </h3>
+                  <p className="text-xs font-bold text-amber-200/80 mt-0.5">
+                    Unlock ANY Theme, Block Skin, or Board Style FREE!
+                  </p>
+                </div>
+              </div>
+              {dailyAdUnlockTokens > 0 && (
+                <span className="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-[10px] font-black uppercase text-emerald-200 flex-shrink-0">
+                  {dailyAdUnlockTokens} Ready!
+                </span>
+              )}
+            </div>
+
+            <div className="mb-3.5">
+              <div className="flex justify-between text-xs font-black mb-1.5 px-1">
+                <span className="uppercase tracking-wider text-[10px] text-amber-200/70">Daily Progress</span>
+                <span className={clampedAds >= 10 ? 'text-emerald-300' : 'text-amber-300'}>
+                  {clampedAds} / 10 Ads
+                </span>
+              </div>
+              <div className="h-3.5 w-full rounded-full overflow-hidden bg-[#120624]/80 border border-amber-400/35">
+                <div
+                  className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 to-emerald-400"
+                  style={{ width: `${Math.min(100, (clampedAds / 10) * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            {dailyAdUnlockTokens > 0 ? (
+              <div className="w-full py-2.5 px-4 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-center text-xs font-black uppercase tracking-wider text-emerald-200">
+                Open Themes on Home to Unlock Any Item Free!
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleWatchDailyAd()}
+                disabled={adBusy || !adsState?.canShowRewarded}
+                className="aztlan-watch-ad-btn w-full py-3 px-4 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Play size={13} fill="#06281E" />
+                <span>{adBusy ? 'LOADING AD...' : adsState?.canShowRewarded ? `WATCH AD (${clampedAds}/10)` : 'AD NOT READY YET'}</span>
+              </button>
+            )}
+          </motion.div>
+
           <AnimatePresence>
             {quests.map((quest, i) => {
               const isCompleted = quest.completed;
@@ -90,26 +184,26 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               let titleColor = '';
 
               if (isCompleted) {
-                cardStyle = 'bg-green-900/25 border-green-400/40 shadow-[0_8px_32px_rgba(34,197,94,0.2)]';
-                progressBg = 'bg-green-950/60 border border-green-800/50';
-                progressFill = 'bg-gradient-to-r from-green-500 to-lime-400 shadow-[0_0_12px_rgba(74,222,128,0.5)]';
-                iconBg = 'bg-green-500/25 shadow-[0_0_20px_rgba(34,197,94,0.5)]';
-                iconColor = 'text-green-300';
-                titleColor = 'text-green-100 drop-shadow-[0_0_8px_rgba(134,239,172,0.4)]';
+                cardStyle = 'aztlan-card-gold border-emerald-400/60';
+                progressBg = 'bg-[#120624]/80 border border-emerald-500/40';
+                progressFill = 'bg-gradient-to-r from-emerald-500 to-lime-400';
+                iconBg = 'bg-emerald-500/20 border-emerald-400/50';
+                iconColor = 'text-emerald-300';
+                titleColor = 'text-emerald-200';
               } else if (isActive) {
-                cardStyle = 'bg-slate-800/50 border-blue-400/30 shadow-[0_8px_32px_rgba(59,130,246,0.2)]';
-                progressBg = 'bg-slate-900/80 border border-slate-700/60 shadow-inner';
-                progressFill = 'bg-gradient-to-r from-blue-500 to-cyan-400 shadow-[0_0_12px_rgba(56,189,248,0.5)]';
-                iconBg = 'bg-blue-500/20 shadow-[0_0_20px_rgba(59,130,246,0.4)]';
-                iconColor = 'text-blue-400';
+                cardStyle = 'aztlan-card-gold';
+                progressBg = 'bg-[#120624]/80 border border-amber-400/35';
+                progressFill = 'bg-gradient-to-r from-amber-400 to-orange-400';
+                iconBg = 'bg-amber-400/20 border-amber-400/50';
+                iconColor = 'text-amber-300';
                 titleColor = 'text-white';
               } else {
-                cardStyle = 'bg-slate-900/60 border-slate-700/50 opacity-85';
-                progressBg = 'bg-slate-900 border border-slate-800/80 shadow-inner';
-                progressFill = 'bg-slate-700';
-                iconBg = 'bg-slate-800/80';
-                iconColor = 'text-slate-500';
-                titleColor = 'text-slate-300';
+                cardStyle = 'aztlan-card opacity-90';
+                progressBg = 'bg-[#120624]/80 border border-amber-400/20';
+                progressFill = 'bg-amber-400/40';
+                iconBg = 'bg-[#1A0B2E]/80 border-amber-400/25';
+                iconColor = 'text-amber-200/60';
+                titleColor = 'text-amber-100/85';
               }
 
               return (
@@ -120,19 +214,11 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   whileTap={isCompleted ? { scale: 0.96 } : { scale: 0.98 }}
                   onClick={isCompleted ? triggerConfetti : undefined}
                   transition={{ delay: i * 0.1, type: 'spring', stiffness: 300, damping: 24 }}
-                  className={`relative p-5 rounded-[2rem] border backdrop-blur-xl overflow-hidden ${cardStyle} transition-all duration-300`}
+                  className={`relative p-5 rounded-[2rem] overflow-hidden ${cardStyle} transition-all duration-300`}
                 >
-                  {/* Subtle inner top highlight */}
-                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mix-blend-overlay" />
-
-                  {/* Completed Badge overlay effect */}
-                  {isCompleted && (
-                    <div className="absolute -right-8 -top-8 w-32 h-32 bg-green-400/20 blur-3xl pointer-events-none rounded-full" />
-                  )}
-
                   <div className="flex justify-between items-start mb-5 relative z-10">
                     <div className="flex items-center gap-4">
-                      <div className={`p-3 rounded-2xl ${iconBg} flex items-center justify-center border border-white/5`}>
+                      <div className={`p-3 rounded-2xl ${iconBg} flex items-center justify-center border`}>
                         {isCompleted ? <CheckCircle size={24} className={iconColor} /> : 
                          isNotStarted ? <Lock size={24} className={iconColor} /> : 
                          <Target size={24} className={iconColor} />}
@@ -142,11 +228,9 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                           {quest.description}
                         </h3>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-full border border-amber-500/20 shadow-[0_2px_8px_rgba(0,0,0,0.2)]">
-                            <motion.div animate={{ scale: [1, 1.25, 1] }} transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}>
-                              <Star size={12} className="text-amber-400 fill-amber-400" style={{ filter: 'drop-shadow(0 0 6px rgba(251,191,36,0.8))' }} />
-                            </motion.div>
-                            <span className="text-xs font-black text-amber-400" style={{ textShadow: '0 0 10px rgba(251,191,36,0.5)' }}>
+                          <div className="flex items-center gap-1.5 bg-[#1A0B2E]/80 px-2.5 py-1 rounded-full border border-amber-400/35">
+                            <Star size={12} className="text-amber-300 fill-amber-300" />
+                            <span className="text-xs font-black text-amber-300">
                               +{quest.rewardXP} XP
                             </span>
                           </div>
@@ -155,8 +239,8 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     </div>
                     
                     {isCompleted && (
-                      <div className="px-3 py-1.5 rounded-full bg-green-500/20 border border-green-400/40 shadow-[0_0_10px_rgba(74,222,128,0.2)]">
-                        <span className="text-[10px] font-black text-green-300 tracking-widest uppercase" style={{ textShadow: '0 0 8px rgba(74,222,128,0.6)' }}>Done</span>
+                      <div className="px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50">
+                        <span className="text-[10px] font-black text-emerald-300 tracking-widest uppercase">Done</span>
                       </div>
                     )}
                   </div>
@@ -164,8 +248,8 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   {/* Progress bar */}
                   <div className="relative z-10">
                     <div className="flex justify-between text-xs font-black mb-2 px-1">
-                      <span className="uppercase tracking-wider text-[10px] text-slate-400">Progress</span>
-                      <span className={isCompleted ? 'text-green-300 drop-shadow-[0_0_6px_rgba(74,222,128,0.6)]' : isActive ? 'text-cyan-300 drop-shadow-[0_0_6px_rgba(34,211,238,0.5)]' : 'text-slate-500'}>
+                      <span className="uppercase tracking-wider text-[10px] text-amber-200/70">Progress</span>
+                      <span className={isCompleted ? 'text-emerald-300' : isActive ? 'text-amber-300' : 'text-amber-200/60'}>
                         {quest.current} / {quest.target}
                       </span>
                     </div>
@@ -173,17 +257,9 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${Math.min(100, (quest.current / quest.target) * 100)}%` }}
-                        transition={{ duration: 1.2, ease: "easeOut", delay: 0.2 + (i * 0.1) }}
+                        transition={{ duration: 0.7, ease: "easeOut", delay: 0.1 + (i * 0.08) }}
                         className={`h-full rounded-full relative ${progressFill}`}
-                      >
-                         {/* Shine effect on the filled portion */}
-                         {(isActive || isCompleted) && (
-                            <div className="absolute inset-0 w-full h-full" style={{
-                              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent)',
-                              animation: 'glow-sweep 2.5s infinite ease-in-out'
-                            }} />
-                         )}
-                      </motion.div>
+                      />
                     </div>
                   </div>
                 </motion.div>
