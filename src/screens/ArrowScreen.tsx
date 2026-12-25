@@ -151,7 +151,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
 
         {/* Arrows left */}
         <p className="mt-2 text-[11px] font-black uppercase tracking-[0.16em] text-amber-200">
-          {game ? `${game.arrows.length} arrows left` : 'Preparing the temple…'}
+          {game ? `${game.arrows.length} ${game.arrows.length === 1 ? 'arrow' : 'arrows'} left` : 'Preparing the temple…'}
         </p>
 
         {/* Debug builds only: jump to the start of each band to check board sizes */}
