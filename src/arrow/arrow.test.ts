@@ -147,3 +147,27 @@ test('shape rules: the head must point straight out of the body', () => {
   assert.notEqual(arrowShapeProblem(bent, 5), null);
   assert.equal(cellKey(2, 3, 5), 13);
 });
+
+// ---- Tap picking (small screens: nearest arrow, ignore near-ties) ----
+import { PICK_MAX_DISTANCE, pickArrow } from './pick';
+
+test('tap: a touch on any part of an arrow picks it, a touch on empty space picks nothing', () => {
+  // arrow 1 runs down column 3 from row 3 to row 1; tap on its middle cell (2,3) -> centre x=3.5, y=2.5
+  assert.deepEqual(pickArrow(SMALL.arrows, 3.5, 2.5), { kind: 'arrow', id: 1 });
+  // tap between the two cells of arrow 0 (row 1, cols 0-1)
+  assert.deepEqual(pickArrow(SMALL.arrows, 1.0, 1.5), { kind: 'arrow', id: 0 });
+  // far bottom-left corner: nothing near
+  assert.equal(pickArrow(SMALL.arrows, 0.3, 4.7).kind, 'none');
+  assert.ok(PICK_MAX_DISTANCE < 1);
+});
+
+test('tap: two arrows almost equally near -> ignored instead of guessing', () => {
+  const side: Arrow[] = [
+    { id: 0, cells: [[0, 0], [1, 0]], dir: 'D' },
+    { id: 1, cells: [[0, 1], [1, 1]], dir: 'D' },
+  ];
+  // exactly between the two vertical arrows (x = 1.0)
+  assert.equal(pickArrow(side, 1.0, 0.8).kind, 'ambiguous');
+  // clearly nearer the left one
+  assert.deepEqual(pickArrow(side, 0.6, 0.8), { kind: 'arrow', id: 0 });
+});

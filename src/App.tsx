@@ -16,6 +16,7 @@ import { QuestsScreen } from './screens/QuestsScreen';
 import { JourneyScreen } from './screens/JourneyScreen';
 import { ModesScreen } from './screens/ModesScreen';
 import { PuzzlesScreen } from './screens/PuzzlesScreen';
+import { ArrowScreen } from './screens/ArrowScreen';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
 import { useThemeStore } from './store/useThemeStore';
@@ -38,7 +39,7 @@ import {
   startFlexibleUpdate,
 } from './lib/appServices';
 
-type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles';
+type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles' | 'arrow';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
@@ -350,8 +351,14 @@ export default function App() {
                 setCurrentScreen('game');
               }}
               onPuzzles={() => setCurrentScreen('puzzles')}
+              onArrows={() => setCurrentScreen('arrow')}
               onCustom={handleGoToSelection}
             />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'arrow' && (
+          <motion.div key="arrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <ArrowScreen onBack={() => setCurrentScreen('modes')} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'puzzles' && (
