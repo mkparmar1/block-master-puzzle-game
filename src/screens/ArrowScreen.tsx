@@ -26,7 +26,7 @@ import { freeArrows } from '../arrow/rules';
 import { pickArrow } from '../arrow/pick';
 import { useBackHandler } from '../lib/backHandlers';
 import { useGameStore } from '../store/useGameStore';
-import { ProductEventName, getRemoteSwitches, logProductEvent, preloadInterstitial, showArrowInterstitial, showRewardedAd } from '../lib/appServices';
+import { ProductEventName, getRemoteSwitches, logProductEvent, notifyLevelCompleted, preloadInterstitial, showArrowInterstitial, showRewardedAd } from '../lib/appServices';
 import { ArrowTutorial } from '../components/ArrowTutorial';
 import { playEffectAudio, triggerEffectHaptic } from '../lib/effectsRegistry';
 import lifeIcon from '../assets/art/arrow_life.jpg';
@@ -133,12 +133,17 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       if (state.status === 'complete') {
         // Move on straight away: if the app closes now, the next launch starts the next level
         const store = useArrowStore.getState();
+        const prevBest = store.bestLevel;
         store.completeLevel();
         store.setLevelsSinceInterstitial(store.levelsSinceInterstitial + 1);
         logArrow('arrow_level_complete', state);
+        // A level never cleared before counts like a new high score for the Play rating prompt
+        const newBest = useArrowStore.getState().bestLevel > prevBest;
         popupTimer.current = window.setTimeout(() => {
           setPopup('complete');
           playEffectAudio('new_record', soundEnabled, soundVolume);
+          // Play's in-app rating card, over the "Temple Cleared!" popup (the app's review rules decide)
+          void notifyLevelCompleted(newBest);
         }, leaveDuration(outcome.arrow, state.size) + 150);
       }
     } else {
