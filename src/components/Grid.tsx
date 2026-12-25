@@ -17,6 +17,9 @@ function cn(...classes: any[]) {
   return classes.filter(Boolean).filter(c => typeof c === 'string').join(' ');
 }
 
+const CELL_WRAPPER_STYLE: React.CSSProperties = { borderRadius: '6px', overflow: 'hidden' };
+const SUDOKU_SHADE_STYLE: React.CSSProperties = { background: 'rgba(245,196,67,0.09)' };
+
 interface GridProps {
   grid: GridType;
   ghostBlock?: GhostBlockState | null;
@@ -37,9 +40,14 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
   const emptyCellStyle = React.useMemo(
     () =>
       boardArt
-        ? { background: 'rgba(8,4,18,0.38)', boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)' }
+        ? {
+            background: board.id === 'temple' ? 'rgba(54,32,16,0.72)' : 'rgba(8,4,18,0.38)',
+            boxShadow: board.id === 'temple'
+              ? 'inset 0 2px 4px rgba(0,0,0,0.58), inset 0 0 0 1px rgba(188,128,68,0.22)'
+              : 'inset 0 2px 5px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)',
+          }
         : board.emptyCell,
-    [boardArt, board.emptyCell]
+    [boardArt, board.emptyCell, board.id]
   );
 
   // Pre-drop line-clear detection: compute which rows/cols will clear if ghostBlock is valid
@@ -124,12 +132,14 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
               border: 'none',
             }
           : {}),
-        borderRadius: '1.5rem',
-        padding: boardArt ? '7%' : '8px',
+        borderRadius: '1rem',
+        padding: boardArt ? (board.id === 'temple' ? '4.5%' : '7%') : '8px',
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
         gridTemplateRows: `repeat(${size}, 1fr)`,
-        gap: '4px',
+        gap: '2px',
+        // Own GPU layer: the drag preview repaints only the board, never the background art around it
+        willChange: 'transform',
       }}
     >
       {/* Grid cells */}
@@ -166,8 +176,8 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
             <div
               key={`${r}-${c}`}
               className="relative"
-              style={{ borderRadius: '6px', overflow: 'hidden' }}
-              onClick={() => onCellClick?.(r, c)}
+              style={CELL_WRAPPER_STYLE}
+              onClick={onCellClick ? () => onCellClick(r, c) : undefined}
             >
               <Cell
                 color={color}
@@ -180,7 +190,7 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
               />
               {isHint && !color && <HintSparkle show={true} />}
               {sudokuBoxes && !color && (Math.floor(r / 3) + Math.floor(c / 3)) % 2 === 0 && (
-                <div className="absolute inset-0 pointer-events-none rounded-[6px]" style={{ background: 'rgba(245,196,67,0.09)' }} />
+                <div className="absolute inset-0 pointer-events-none rounded-[6px]" style={SUDOKU_SHADE_STYLE} />
               )}
             </div>
           );

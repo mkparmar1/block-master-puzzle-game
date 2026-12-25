@@ -111,6 +111,8 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
         alt=""
         aria-hidden="true"
         decoding="async"
+        // Own GPU layer: the full-screen artwork is rasterised once instead of on every repaint
+        style={{ willChange: 'transform' }}
         className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85 z-0 select-none"
       />
       <div

@@ -199,7 +199,8 @@ export const CanvasVfxLayer: React.FC = React.memo(() => {
     let lastTs = 0;
 
     const resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // 1x is enough for small, fast particles and is a quarter of the pixels of 2x on every frame
+      const dpr = 1;
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
