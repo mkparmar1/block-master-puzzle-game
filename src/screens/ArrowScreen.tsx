@@ -26,7 +26,7 @@ import { freeArrows } from '../arrow/rules';
 import { pickArrow } from '../arrow/pick';
 import { useBackHandler } from '../lib/backHandlers';
 import { useGameStore } from '../store/useGameStore';
-import { ProductEventName, getRemoteSwitches, logProductEvent, showGameOverInterstitial, showRewardedAd } from '../lib/appServices';
+import { ProductEventName, getRemoteSwitches, logProductEvent, preloadInterstitial, showArrowInterstitial, showRewardedAd } from '../lib/appServices';
 import { ArrowTutorial } from '../components/ArrowTutorial';
 import { playEffectAudio, triggerEffectHaptic } from '../lib/effectsRegistry';
 import lifeIcon from '../assets/art/arrow_life.jpg';
@@ -76,6 +76,8 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const gameRef = useRef<ArrowGameState | null>(null);
   gameRef.current = game;
 
+  // Load a full-screen ad as soon as the mode opens, so Restart / Try Again have one ready
+  useEffect(() => { void preloadInterstitial(); }, []);
   useEffect(() => { void getRemoteSwitches().then((sw) => setInterstitialEvery(Math.max(1, Math.round(sw.arrow_interstitial_every || 3)))); }, []);
   useEffect(() => () => { window.clearTimeout(popupTimer.current); window.clearTimeout(noticeTimer.current); }, []);
 
@@ -184,7 +186,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     if (adBusy) return;
     saveNow();
     setAdBusy(true);
-    const shown = await showGameOverInterstitial();
+    const shown = await showArrowInterstitial();
     setAdBusy(false);
     if (shown) useArrowStore.getState().setLevelsSinceInterstitial(0);
     startLevel(true);
@@ -211,7 +213,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     const store = useArrowStore.getState();
     if (store.levelsSinceInterstitial >= interstitialEvery) {
       setAdBusy(true);
-      const shown = await showGameOverInterstitial(); // the app's own caps decide; a failed ad just skips
+      const shown = await showArrowInterstitial(); // no ad ready just skips it
       setAdBusy(false);
       if (shown) store.setLevelsSinceInterstitial(0);
     }

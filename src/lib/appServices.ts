@@ -165,6 +165,7 @@ export interface RemoteSwitchesState {
 
   arrow_mode_enabled: boolean;
   arrow_interstitial_every: number;
+  arrow_interstitial_min_interval_sec: number;
 }
 
 export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
@@ -224,6 +225,7 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
 
   arrow_mode_enabled: true,
   arrow_interstitial_every: 3,
+  arrow_interstitial_min_interval_sec: 0,
 };
 
 interface AppServicesPlugin {
@@ -236,6 +238,8 @@ interface AppServicesPlugin {
   setForceTestAds(options: { enabled: boolean }): Promise<AdsStateSnapshot>;
   setBannerPlacement(options: { screen: string }): Promise<{ heightDp: number }>;
   showGameOverInterstitial(): Promise<{ shown: boolean }>;
+  showArrowInterstitial(): Promise<{ shown: boolean }>;
+  preloadInterstitial(): Promise<void>;
   showRewardedAd(options: { rewardType: RewardType }): Promise<{ rewarded: boolean; adFreeUntilMs: number }>;
   showNativeAdSlot(options: { left: number; top: number; width: number; height: number }): Promise<{ loaded: boolean }>;
   hideNativeAdSlot(): Promise<void>;
@@ -460,6 +464,27 @@ export async function showGameOverInterstitial(): Promise<boolean> {
     return Boolean(res.shown);
   } catch {
     return false;
+  }
+}
+
+/** Temple Arrows interstitial (own time gap from Remote Config); false if none was shown */
+export async function showArrowInterstitial(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await NativeAppServices.showArrowInterstitial();
+    return Boolean(res.shown);
+  } catch {
+    return false;
+  }
+}
+
+/** Start loading an interstitial now, so the next one is ready when needed */
+export async function preloadInterstitial(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await NativeAppServices.preloadInterstitial();
+  } catch {
+    // No-op fallback
   }
 }
 

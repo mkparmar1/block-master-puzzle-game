@@ -12,6 +12,15 @@ import java.util.concurrent.TimeUnit;
 public class AdsGateTest {
 
     @Test
+    public void templeArrowsInterstitialUsesItsOwnTimeGap() {
+        long now = 1_000_000_000L;
+        assertTrue(AdsGate.canShowArrowInterstitialGap(now, 0L, 60));
+        assertTrue(AdsGate.canShowArrowInterstitialGap(now, now - 1_000L, 0));
+        assertFalse(AdsGate.canShowArrowInterstitialGap(now, now - 30_000L, 60));
+        assertTrue(AdsGate.canShowArrowInterstitialGap(now, now - 60_000L, 60));
+    }
+
+    @Test
     public void bannerOnEveryScreenExceptTutorialAndGameOver() {
         for (String screen : new String[]{"home", "level-selection", "modes", "game", "settings",
                 "leaderboard", "daily", "quests", "journey", "arrow"}) {

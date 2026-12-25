@@ -332,6 +332,34 @@ public class AppServicesPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void showArrowInterstitial(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            JSObject res = new JSObject();
+            res.put("shown", false);
+            call.resolve(res);
+            return;
+        }
+        activity.runOnUiThread(() ->
+                InterstitialAdController.getInstance().showForArrows(activity, shown -> {
+                    emitAdsState();
+                    JSObject res = new JSObject();
+                    res.put("shown", shown);
+                    call.resolve(res);
+                })
+        );
+    }
+
+    @PluginMethod
+    public void preloadInterstitial(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.runOnUiThread(() -> InterstitialAdController.getInstance().preload(activity));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
     public void showRewardedAd(PluginCall call) {
         String rewardType = call.getString("rewardType", "continue_game");
         Activity activity = getActivity();

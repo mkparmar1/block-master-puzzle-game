@@ -84,6 +84,7 @@ public class RemoteSwitches {
     // Temple Arrows mode (off hides the entry cards; a level in progress can still finish)
     public static final String KEY_ARROW_MODE_ENABLED = "arrow_mode_enabled";
     public static final String KEY_ARROW_INTERSTITIAL_EVERY = "arrow_interstitial_every";
+    public static final String KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC = "arrow_interstitial_min_interval_sec";
 
     public static final String DEFAULT_NOTIF_DAILY_MESSAGES_JSON =
             "[{\"title\":\"Your daily puzzle is ready\",\"text\":\"A fresh 8x8 daily challenge awaits. Keep your streak going!\",\"deeplink\":\"daily\"}," +
@@ -146,6 +147,7 @@ public class RemoteSwitches {
 
             map.put(KEY_ARROW_MODE_ENABLED, true);
             map.put(KEY_ARROW_INTERSTITIAL_EVERY, 3L);
+            map.put(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 0L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -466,6 +468,11 @@ public class RemoteSwitches {
         return Math.max(1L, source.getLong(KEY_ARROW_INTERSTITIAL_EVERY, 3L));
     }
 
+    /** Seconds between Temple Arrows interstitials (Restart, Try Again, Next Level), never below 0 */
+    public long getArrowInterstitialMinIntervalSec() {
+        return Math.max(0L, source.getLong(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 0L));
+    }
+
     public JSONObject toJsonObject() {
         JSONObject obj = new JSONObject();
         try {
@@ -511,6 +518,7 @@ public class RemoteSwitches {
 
             obj.put(KEY_ARROW_MODE_ENABLED, isArrowModeEnabled());
             obj.put(KEY_ARROW_INTERSTITIAL_EVERY, getArrowInterstitialEvery());
+            obj.put(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, getArrowInterstitialMinIntervalSec());
         } catch (JSONException e) {
             Log.w(TAG, "Error serializing RemoteSwitches", e);
         }

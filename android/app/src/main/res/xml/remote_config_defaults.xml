@@ -150,4 +150,8 @@
         <key>arrow_interstitial_every</key>
         <value>3</value>
     </entry>
+    <entry>
+        <key>arrow_interstitial_min_interval_sec</key>
+        <value>0</value>
+    </entry>
 </defaultsMap>

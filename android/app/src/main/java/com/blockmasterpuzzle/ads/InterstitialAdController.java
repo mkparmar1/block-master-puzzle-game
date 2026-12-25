@@ -50,7 +50,7 @@ public class InterstitialAdController {
     public void preload(@NonNull Context context) {
         Context appContext = context.getApplicationContext();
         AdsGate gate = AdsGate.getInstance(appContext);
-        if (!gate.canShowInterstitial() || interstitialAd != null || isLoading) {
+        if (!(gate.canShowInterstitial() || gate.canShowArrowInterstitial()) || interstitialAd != null || isLoading) {
             return;
         }
         String unitId = AdConfig.getInterstitialUnitId();
@@ -87,6 +87,20 @@ public class InterstitialAdController {
             if (callback != null) callback.onComplete(false);
             return;
         }
+        present(activity, gate::recordInterstitialShown, callback);
+    }
+
+    /** Temple Arrows: before Restart / Try Again and between levels, with its own time gap */
+    public void showForArrows(@NonNull Activity activity, @Nullable Callback callback) {
+        AdsGate gate = AdsGate.getInstance(activity);
+        if (!gate.canShowArrowInterstitial()) {
+            if (callback != null) callback.onComplete(false);
+            return;
+        }
+        present(activity, gate::recordArrowInterstitialShown, callback);
+    }
+
+    private void present(@NonNull Activity activity, @NonNull Runnable onShown, @Nullable Callback callback) {
 
         if (interstitialAd == null) {
             preload(activity);
@@ -101,7 +115,7 @@ public class InterstitialAdController {
         adToShow.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdShowedFullScreenContent() {
-                gate.recordInterstitialShown();
+                onShown.run();
             }
 
             @Override

@@ -27,6 +27,7 @@ public class AdsGate {
     private static final String PREFS_NAME = "block_master_ads_gate";
     private static final String KEY_FIRST_INSTALL_MS = "first_install_ms";
     private static final String KEY_LAST_INTERSTITIAL_MS = "last_interstitial_ms";
+    private static final String KEY_LAST_ARROW_INTERSTITIAL_MS = "last_arrow_interstitial_ms";
     private static final String KEY_INTERSTITIAL_DAY = "interstitial_day";
     private static final String KEY_INTERSTITIAL_DAY_COUNT = "interstitial_day_count";
     private static final String KEY_AD_FREE_UNTIL_MS = "ad_free_until_ms";
@@ -170,6 +171,42 @@ public class AdsGate {
                 switches.getInterstitialMinIntervalSec(),
                 switches.getInterstitialMaxPerDay()
         );
+    }
+
+    /**
+     * Temple Arrows interstitial (before Restart / Try Again, between levels): the same consent,
+     * Remote Config, grace-period and ad-free rules as every interstitial, but its own time gap
+     * (arrow_interstitial_min_interval_sec) instead of the block game's interval and daily cap.
+     */
+    public boolean canShowArrowInterstitial() {
+        RemoteSwitches switches = RemoteSwitches.getInstance(appContext);
+        if (!canShowPassiveAd(
+                canRequestAds(),
+                switches.isInterstitialEnabled(),
+                !AdConfig.getInterstitialUnitId().isEmpty(),
+                isForceTestAdsEnabled(),
+                isWithinGracePeriod(switches.getAdsGracePeriodDays()),
+                isAdFreeActive()
+        )) {
+            return false;
+        }
+        if (isForceTestAdsEnabled()) {
+            return true;
+        }
+        return canShowArrowInterstitialGap(
+                System.currentTimeMillis(),
+                prefs.getLong(KEY_LAST_ARROW_INTERSTITIAL_MS, 0L),
+                switches.getArrowInterstitialMinIntervalSec()
+        );
+    }
+
+    public void recordArrowInterstitialShown() {
+        prefs.edit().putLong(KEY_LAST_ARROW_INTERSTITIAL_MS, System.currentTimeMillis()).apply();
+    }
+
+    @VisibleForTesting
+    static boolean canShowArrowInterstitialGap(long nowMs, long lastShownMs, long minIntervalSec) {
+        return lastShownMs <= 0L || nowMs - lastShownMs >= TimeUnit.SECONDS.toMillis(Math.max(0L, minIntervalSec));
     }
 
     public boolean canShowRewarded() {

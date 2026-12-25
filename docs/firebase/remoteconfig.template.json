@@ -206,7 +206,12 @@
         "arrow_interstitial_every": {
           "defaultValue": { "value": "3" },
           "valueType": "NUMBER",
-          "description": "Temple Arrows levels between interstitials, shown only after a level is complete (the app's interstitial caps still apply). Minimum 1."
+          "description": "Temple Arrows levels between interstitials after a level is complete. Minimum 1."
+        },
+        "arrow_interstitial_min_interval_sec": {
+          "defaultValue": { "value": "0" },
+          "valueType": "NUMBER",
+          "description": "Seconds between Temple Arrows interstitials (before Restart and Try Again, and between levels). 0 = every time. Separate from the block game's ads_interstitial_* caps; consent, grace period and the no-ads pass still apply."
         }
       }
     }

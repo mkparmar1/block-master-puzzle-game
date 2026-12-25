@@ -80,11 +80,11 @@ public class RemoteSwitchesTest {
     }
 
     @Test
-    public void toJsonObjectContainsAll34Keys() {
+    public void toJsonObjectContainsAll35Keys() {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         JSONObject json = switches.toJsonObject();
 
-        assertEquals(34, json.length());
+        assertEquals(35, json.length());
         assertTrue(json.has(RemoteSwitches.KEY_ADS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_ANALYTICS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_UPDATE_MIN_VERSION_CODE));
@@ -104,6 +104,7 @@ public class RemoteSwitchesTest {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         assertTrue(switches.isArrowModeEnabled());
         assertEquals(3L, switches.getArrowInterstitialEvery());
+        assertEquals(0L, switches.getArrowInterstitialMinIntervalSec());
 
         Map<String, Object> overrides = new HashMap<>();
         overrides.put(RemoteSwitches.KEY_ARROW_INTERSTITIAL_EVERY, 0L);
