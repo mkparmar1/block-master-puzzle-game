@@ -25,7 +25,7 @@ import { freeArrows } from '../arrow/rules';
 import { pickArrow } from '../arrow/pick';
 import { useBackHandler } from '../lib/backHandlers';
 import { useGameStore } from '../store/useGameStore';
-import { ProductEventName, getAppInfo, getRemoteSwitches, logProductEvent, showGameOverInterstitial, showRewardedAd } from '../lib/appServices';
+import { ProductEventName, getRemoteSwitches, logProductEvent, showGameOverInterstitial, showRewardedAd } from '../lib/appServices';
 import { ArrowTutorial } from '../components/ArrowTutorial';
 import { playEffectAudio, triggerEffectHaptic } from '../lib/effectsRegistry';
 import lifeIcon from '../assets/art/arrow_life.jpg';
@@ -66,7 +66,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const [flash, setFlash] = useState<BlockedFlash | null>(null);
   const [hintId, setHintId] = useState<number | null>(null);
   const [popup, setPopup] = useState<'complete' | 'over' | null>(null);
-  const [isDebug, setIsDebug] = useState(false);
   const popupTimer = useRef<number | undefined>(undefined);
   /** A rewarded or interstitial ad is open: ignore taps and buttons until it closes */
   const [adBusy, setAdBusy] = useState(false);
@@ -77,7 +76,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const gameRef = useRef<ArrowGameState | null>(null);
   gameRef.current = game;
 
-  useEffect(() => { void getAppInfo().then((i) => setIsDebug(Boolean(i?.isDebug))); }, []);
   useEffect(() => { void getRemoteSwitches().then((sw) => setInterstitialEvery(Math.max(1, Math.round(sw.arrow_interstitial_every || 3)))); }, []);
   useEffect(() => () => { window.clearTimeout(popupTimer.current); window.clearTimeout(noticeTimer.current); }, []);
 
@@ -112,7 +110,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     if (game) useArrowStore.getState().saveBoard(game.status === 'complete' ? null : toSave(game));
   }, [game]);
 
-  const jumpToLevel = (lv: number) => { useArrowStore.getState().setLevel(lv); startLevel(true); };
 
   const finishTutorial = () => useArrowStore.getState().markTutorialSeen();
 
@@ -148,9 +145,17 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       triggerEffectHaptic([40, 30, 60], hapticEnabled);
       if (state.status === 'over') {
         logArrow('arrow_level_fail', state);
+        // Out of lives: an interstitial straight away (the app's own caps decide), then the popup
+        // with +1 LIFE / TRY AGAIN. The board is saved first; a failed ad just shows the popup.
+        useArrowStore.getState().saveBoard(toSave(state));
+        setAdBusy(true);
         popupTimer.current = window.setTimeout(() => {
-          setPopup('over');
-          playEffectAudio('game_over', soundEnabled, soundVolume);
+          void showGameOverInterstitial().then((shown) => {
+            if (shown) useArrowStore.getState().setLevelsSinceInterstitial(0);
+            setAdBusy(false);
+            setPopup('over');
+            playEffectAudio('game_over', soundEnabled, soundVolume);
+          });
         }, 550);
       }
     }
@@ -239,17 +244,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
         <p className="mt-2 text-[11px] font-black uppercase tracking-[0.16em] text-amber-200">
           {game ? `${game.arrows.length} ${game.arrows.length === 1 ? 'arrow' : 'arrows'} left` : 'Preparing the temple…'}
         </p>
-
-        {/* Debug builds only: jump to the start of each band to check board sizes */}
-        {isDebug && (
-          <div className="flex gap-1 mt-1">
-            {[1, 6, 21, 51, 101, 201].map((lv) => (
-              <button key={lv} onClick={() => jumpToLevel(lv)} className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] font-bold text-slate-300">
-                L{lv}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Board */}
         <div className="flex-1 min-h-0 w-full flex items-center justify-center">
