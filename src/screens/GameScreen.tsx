@@ -825,31 +825,41 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         )}
       </AnimatePresence>
 
-      {/* Top HUD matching Play Store screenshots: Home | Best | Score | Red Pause */}
+      {/* Top HUD: Home | Best | Score | Restart | Pause */}
       <div className="w-full max-w-md relative z-10 flex flex-col items-center gap-2 pt-2 mb-1">
-        <div className="w-full flex items-center justify-between gap-2">
+        <div className="w-full flex items-center justify-between gap-1.5">
           <TempleIconBtn onClick={leaveToHome} ariaLabel="Home">
-            <IconHome3D size={20} />
+            <IconHome3D size={19} />
           </TempleIconBtn>
 
-          <div className="flex-1 grid grid-cols-2 gap-2">
-            <div className="aztlan-card-gold rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center">
-              <div className="flex items-center gap-1.5">
-                <img src="/assets/game/trophy.jpg" alt="Best" className="w-4 h-4 rounded-full object-cover border border-amber-300/70" />
-                <span className="text-base font-black text-amber-200 tabular-nums leading-none">
+          <div className="flex-1 min-w-0 grid grid-cols-2 gap-1.5">
+            <div className="aztlan-card-gold min-w-0 overflow-hidden rounded-2xl px-1.5 py-1.5 flex flex-col items-center justify-center">
+              <div className="flex items-center justify-center gap-1 max-w-full min-w-0">
+                <img src="/assets/game/trophy.jpg" alt="Best" className="w-3.5 h-3.5 flex-shrink-0 rounded-full object-cover border border-amber-300/70" />
+                <span
+                  className={cn(
+                    'font-black text-amber-200 tabular-nums leading-none whitespace-nowrap truncate',
+                    highScore >= 1000000 ? 'text-[11px]' : highScore >= 100000 ? 'text-xs' : highScore >= 10000 ? 'text-[13px]' : 'text-sm'
+                  )}
+                >
                   {highScore.toLocaleString()}
                 </span>
               </div>
-              <span className="text-[8px] font-black italic uppercase tracking-[0.2em] text-amber-400/80 mt-0.5">
+              <span className="text-[8px] font-black italic uppercase tracking-[0.18em] text-amber-400/80 mt-0.5">
                 BEST
               </span>
             </div>
 
-            <div className="aztlan-card-gold rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center">
-              <span className="text-base font-black text-amber-200 tabular-nums leading-none">
+            <div className="aztlan-card-gold min-w-0 overflow-hidden rounded-2xl px-1.5 py-1.5 flex flex-col items-center justify-center">
+              <span
+                className={cn(
+                  'font-black text-amber-200 tabular-nums leading-none whitespace-nowrap truncate max-w-full',
+                  score >= 1000000 ? 'text-[11px]' : score >= 100000 ? 'text-xs' : score >= 10000 ? 'text-[13px]' : 'text-sm'
+                )}
+              >
                 {score.toLocaleString()}
               </span>
-              <span className="text-[8px] font-black italic uppercase tracking-[0.2em] text-amber-400/80 mt-0.5">
+              <span className="text-[8px] font-black italic uppercase tracking-[0.18em] text-amber-400/80 mt-0.5">
                 SCORE
               </span>
             </div>
@@ -859,11 +869,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             onClick={() => void handleRestartWithAd()}
             ariaLabel="Restart game"
           >
-            <RotateCcw size={18} className={cn('text-amber-300', isRestarting && 'animate-spin')} />
+            <RotateCcw size={17} className={cn('text-amber-300', isRestarting && 'animate-spin')} />
           </TempleIconBtn>
 
           <TempleIconBtn variant="red" onClick={() => setIsPaused(true)} ariaLabel="Pause">
-            <IconPause3D size={20} />
+            <IconPause3D size={19} />
           </TempleIconBtn>
         </div>
 
