@@ -152,6 +152,6 @@
     </entry>
     <entry>
         <key>arrow_interstitial_min_interval_sec</key>
-        <value>0</value>
+        <value>60</value>
     </entry>
 </defaultsMap>

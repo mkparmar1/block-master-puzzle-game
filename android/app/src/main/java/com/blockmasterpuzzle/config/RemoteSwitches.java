@@ -147,7 +147,7 @@ public class RemoteSwitches {
 
             map.put(KEY_ARROW_MODE_ENABLED, true);
             map.put(KEY_ARROW_INTERSTITIAL_EVERY, 10L);
-            map.put(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 0L);
+            map.put(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 60L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -470,7 +470,7 @@ public class RemoteSwitches {
 
     /** Seconds between Temple Arrows interstitials (Restart, Try Again, Next Level), never below 0 */
     public long getArrowInterstitialMinIntervalSec() {
-        return Math.max(0L, source.getLong(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 0L));
+        return Math.max(0L, source.getLong(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 60L));
     }
 
     public JSONObject toJsonObject() {

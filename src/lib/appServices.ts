@@ -225,7 +225,7 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
 
   arrow_mode_enabled: true,
   arrow_interstitial_every: 10,
-  arrow_interstitial_min_interval_sec: 0,
+  arrow_interstitial_min_interval_sec: 60,
 };
 
 interface AppServicesPlugin {

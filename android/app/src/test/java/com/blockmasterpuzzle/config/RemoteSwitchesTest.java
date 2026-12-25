@@ -104,7 +104,7 @@ public class RemoteSwitchesTest {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         assertTrue(switches.isArrowModeEnabled());
         assertEquals(10L, switches.getArrowInterstitialEvery());
-        assertEquals(0L, switches.getArrowInterstitialMinIntervalSec());
+        assertEquals(60L, switches.getArrowInterstitialMinIntervalSec());
 
         Map<String, Object> overrides = new HashMap<>();
         overrides.put(RemoteSwitches.KEY_ARROW_INTERSTITIAL_EVERY, 0L);
