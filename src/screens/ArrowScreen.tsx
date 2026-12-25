@@ -6,7 +6,8 @@
 /**
  * Temple Arrows game screen. The board in progress is saved after every tap (useArrowStore), so
  * closing the app never loses the level, and it is saved again right before any ad opens.
- * Hint: a rewarded ad first, then the hint. Restart: an interstitial first (app caps apply), then the restart. Out of lives: one rewarded extra life per
+ * Hint and +1 LIFE: a rewarded ad first, then the action. Restart and TRY AGAIN: an interstitial first
+ * (app caps apply), then a fresh board. Out of lives: one rewarded extra life per
  * level. Interstitial only between levels, every arrow_interstitial_every levels (Remote Config).
  * Rewards are granted only when the ad reports a reward; if an ad fails, play simply continues.
  */
@@ -144,17 +145,10 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       triggerEffectHaptic([40, 30, 60], hapticEnabled);
       if (state.status === 'over') {
         logArrow('arrow_level_fail', state);
-        // Out of lives: an interstitial straight away (the app's own caps decide), then the popup
-        // with +1 LIFE / TRY AGAIN. The board is saved first; a failed ad just shows the popup.
-        useArrowStore.getState().saveBoard(toSave(state));
-        setAdBusy(true);
+        // Out of lives: the popup offers +1 LIFE (rewarded ad) or TRY AGAIN (interstitial first)
         popupTimer.current = window.setTimeout(() => {
-          void showGameOverInterstitial().then((shown) => {
-            if (shown) useArrowStore.getState().setLevelsSinceInterstitial(0);
-            setAdBusy(false);
-            setPopup('over');
-            playEffectAudio('game_over', soundEnabled, soundVolume);
-          });
+          setPopup('over');
+          playEffectAudio('game_over', soundEnabled, soundVolume);
         }, 550);
       }
     }
@@ -244,11 +238,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Arrows left */}
-        <p className="mt-2 text-[11px] font-black uppercase tracking-[0.16em] text-amber-200">
-          {game ? `${game.arrows.length} ${game.arrows.length === 1 ? 'arrow' : 'arrows'} left` : 'Preparing the temple…'}
-        </p>
-
         {/* Board */}
         <div className="flex-1 min-h-0 w-full flex items-center justify-center">
           <div className="w-full max-w-[min(94vw,62dvh)]">
@@ -302,7 +291,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
                       <Play size={16} fill="currentColor" /> +1 LIFE
                     </button>
                   )}
-                  <button onClick={() => startLevel(true)} disabled={adBusy}
+                  <button onClick={() => void restartLevel()} disabled={adBusy}
                     className={game && !game.extraLifeUsed ? 'w-full py-3 rounded-full font-black text-sm border-2 border-amber-300/60 text-amber-200' : 'aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base'}>
                     TRY AGAIN
                   </button>
