@@ -71,14 +71,14 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const [adBusy, setAdBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
-  const [interstitialEvery, setInterstitialEvery] = useState(3);
+  const [interstitialEvery, setInterstitialEvery] = useState(10);
   // Latest board, for code that runs after an ad closes
   const gameRef = useRef<ArrowGameState | null>(null);
   gameRef.current = game;
 
   // Load a full-screen ad as soon as the mode opens, so Restart / Try Again have one ready
   useEffect(() => { void preloadInterstitial(); }, []);
-  useEffect(() => { void getRemoteSwitches().then((sw) => setInterstitialEvery(Math.max(1, Math.round(sw.arrow_interstitial_every || 3)))); }, []);
+  useEffect(() => { void getRemoteSwitches().then((sw) => setInterstitialEvery(Math.max(1, Math.round(sw.arrow_interstitial_every || 10)))); }, []);
   useEffect(() => () => { window.clearTimeout(popupTimer.current); window.clearTimeout(noticeTimer.current); }, []);
 
   const showNotice = (text: string) => {
@@ -212,7 +212,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     setPopup(null);
   };
 
-  /** Next level, with an interstitial first every few levels (never during play) */
+  /** Next level, with an interstitial first after every 10 cleared levels (Remote Config; never during play) */
   const nextLevel = async () => {
     if (adBusy) return;
     const store = useArrowStore.getState();

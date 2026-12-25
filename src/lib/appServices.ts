@@ -224,7 +224,7 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
   tide_every_moves: 10,
 
   arrow_mode_enabled: true,
-  arrow_interstitial_every: 3,
+  arrow_interstitial_every: 10,
   arrow_interstitial_min_interval_sec: 0,
 };
 

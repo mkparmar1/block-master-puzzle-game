@@ -100,10 +100,10 @@ public class RemoteSwitchesTest {
     }
 
     @Test
-    public void templeArrowsDefaultsAreOnWithAnInterstitialEvery3Levels() {
+    public void templeArrowsDefaultsAreOnWithAnInterstitialEvery10Levels() {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         assertTrue(switches.isArrowModeEnabled());
-        assertEquals(3L, switches.getArrowInterstitialEvery());
+        assertEquals(10L, switches.getArrowInterstitialEvery());
         assertEquals(0L, switches.getArrowInterstitialMinIntervalSec());
 
         Map<String, Object> overrides = new HashMap<>();

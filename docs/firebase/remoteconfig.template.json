@@ -204,7 +204,7 @@
           "description": "Shows the Temple Arrows cards on Home and Game Modes. Off hides them; a player already in a level can finish it."
         },
         "arrow_interstitial_every": {
-          "defaultValue": { "value": "3" },
+          "defaultValue": { "value": "10" },
           "valueType": "NUMBER",
           "description": "Temple Arrows levels between interstitials after a level is complete. Minimum 1."
         },

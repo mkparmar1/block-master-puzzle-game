@@ -146,7 +146,7 @@ public class RemoteSwitches {
             map.put(KEY_TIDE_EVERY_MOVES, 10L);
 
             map.put(KEY_ARROW_MODE_ENABLED, true);
-            map.put(KEY_ARROW_INTERSTITIAL_EVERY, 3L);
+            map.put(KEY_ARROW_INTERSTITIAL_EVERY, 10L);
             map.put(KEY_ARROW_INTERSTITIAL_MIN_INTERVAL_SEC, 0L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
@@ -465,7 +465,7 @@ public class RemoteSwitches {
 
     /** Temple Arrows levels between interstitials, never below 1 */
     public long getArrowInterstitialEvery() {
-        return Math.max(1L, source.getLong(KEY_ARROW_INTERSTITIAL_EVERY, 3L));
+        return Math.max(1L, source.getLong(KEY_ARROW_INTERSTITIAL_EVERY, 10L));
     }
 
     /** Seconds between Temple Arrows interstitials (Restart, Try Again, Next Level), never below 0 */
