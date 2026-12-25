@@ -16,7 +16,7 @@
  */
 
 import { Arrow, ArrowLevel, Cell, DIR_STEP, Dir } from './types';
-import { ArrowBand, GENERATOR_BUDGET, GENERATOR_VERSION, bandForLevel, levelSeed } from './config';
+import { ArrowBand, GENERATOR_BUDGET, GENERATOR_VERSION, bandForLevel, levelSeed, placementTriesFor } from './config';
 import { Rng, createRng, hashSeed } from './rng';
 import { blockedCount, cellKey, exitPath, inBounds } from './rules';
 
@@ -35,8 +35,9 @@ interface Candidate {
  * then let the body wander (bending allowed) away from its own exit path.
  */
 function tryShape(rng: Rng, occ: Int32Array, size: number, band: ArrowBand, id: number): Arrow | null {
-  const hr = rng.int(0, size - 1);
-  const hc = rng.int(0, size - 1);
+  const head = size > 12 ? deepEmptyCell(rng, occ, size) : [rng.int(0, size - 1), rng.int(0, size - 1)];
+  if (!head) return null;
+  const [hr, hc] = head;
   if (occ[cellKey(hr, hc, size)] !== -1) return null;
   for (const dir of rng.shuffle(DIRS)) {
     const probe: Arrow = { id, cells: [[hr, hc], [hr, hc]], dir };
@@ -79,6 +80,25 @@ function tryShape(rng: Rng, occ: Int32Array, size: number, band: ArrowBand, id: 
   return null;
 }
 
+/**
+ * Big boards (over 12x12) only: a few random empty cells, keeping the one deepest inside the board.
+ * Middle arrows are then placed while their long path to the edge is still clear, so the middle
+ * of a big board fills up instead of staying empty. Boards up to 12x12 never call this.
+ */
+function deepEmptyCell(rng: Rng, occ: Int32Array, size: number): [number, number] | null {
+  let best: [number, number] | null = null;
+  let bestDepth = -1;
+  for (let found = 0, tries = 0; found < 3 && tries < 24; tries++) {
+    const r = rng.int(0, size - 1);
+    const c = rng.int(0, size - 1);
+    if (occ[cellKey(r, c, size)] !== -1) continue;
+    found++;
+    const depth = Math.min(r, c, size - 1 - r, size - 1 - c);
+    if (depth > bestDepth) { best = [r, c]; bestDepth = depth; }
+  }
+  return best;
+}
+
 /** Builds one board with a fixed number of placement tries */
 function buildBoard(rng: Rng, band: ArrowBand): Candidate {
   const { size } = band;
@@ -87,7 +107,8 @@ function buildBoard(rng: Rng, band: ArrowBand): Candidate {
   const paths: number[][] = []; // exit path cell keys per placed arrow
   const free: boolean[] = []; // placed arrows that nothing blocks yet
   let covered = 0;
-  for (let t = 0; t < GENERATOR_BUDGET.placementTries && covered / (size * size) < band.targetFill; t++) {
+  const tries = placementTriesFor(size);
+  for (let t = 0; t < tries && covered / (size * size) < band.targetFill; t++) {
     // Compare a few shapes and keep the one that blocks the most arrows that are still free
     // (blocking an arrow that is already blocked adds no difficulty)
     let best: Arrow | null = null;

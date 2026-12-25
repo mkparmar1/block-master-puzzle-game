@@ -56,7 +56,7 @@ const ArrowShape: React.FC<{ d: string; head: string; color: string; glow: strin
 export const ArrowBoard: React.FC<ArrowBoardProps> = ({ size, arrows, leaving, flash, hintId, onTap, onLeft }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [now, setNow] = useState(() => performance.now());
-  const stroke = size >= 11 ? 0.3 : size >= 9 ? 0.27 : 0.24;
+  const stroke = size >= 18 ? 0.26 : size >= 11 ? 0.3 : size >= 9 ? 0.27 : 0.24;
 
   // Animate at display rate only while something is moving or flashing
   const animating = leaving.length > 0 || (flash !== null && now - flash.start < FLASH_MS + 40);

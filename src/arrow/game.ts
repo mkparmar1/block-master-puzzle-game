@@ -10,7 +10,7 @@
 
 import { Arrow, ArrowLevel } from './types';
 import { arrowShapeProblem, firstBlocker, hasOverlap, occupancy } from './rules';
-import { GENERATOR_VERSION } from './config';
+import { GENERATOR_VERSION, MAX_BOARD_SIZE } from './config';
 
 export const START_LIVES = 3;
 
@@ -106,7 +106,7 @@ export function fromSave(raw: unknown): ArrowGameState | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Partial<ArrowSave>;
   if (s.saveVersion !== ARROW_SAVE_VERSION) return null;
-  if (typeof s.level !== 'number' || s.level < 1 || typeof s.size !== 'number' || s.size < 2 || s.size > 16) return null;
+  if (typeof s.level !== 'number' || s.level < 1 || typeof s.size !== 'number' || s.size < 2 || s.size > MAX_BOARD_SIZE) return null;
   if (!Array.isArray(s.arrows) || typeof s.lives !== 'number') return null;
   if (s.status !== 'playing' && s.status !== 'complete' && s.status !== 'over') return null;
   const arrows: Arrow[] = s.arrows.map((a) => ({ id: a.id, cells: a.cells.map(([r, c]) => [r, c] as const), dir: a.dir }));

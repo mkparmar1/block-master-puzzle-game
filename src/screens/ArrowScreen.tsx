@@ -18,6 +18,7 @@ import { ChevronLeft, Play, RotateCcw } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArrowBoard, BlockedFlash, LeavingArrow, leaveDuration } from '../components/ArrowBoard';
 import { generateLevel } from '../arrow/generator';
+import { EXTREME_FROM_SIZE } from '../arrow/config';
 import { ArrowGameState, START_LIVES, grantExtraLife, newGame, tapArrow, toSave } from '../arrow/game';
 import { resumeOrStart } from '../arrow/session';
 import { useArrowStore } from '../store/useArrowStore';
@@ -234,7 +235,11 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
             <ChevronLeft size={22} className="text-amber-300" />
           </TempleIconBtn>
           <div className="aztlan-card-gold rounded-2xl px-4 py-1.5 text-center">
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/80">Temple Arrows</p>
+            {game && game.size >= EXTREME_FROM_SIZE ? (
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-red-400">Extreme</p>
+            ) : (
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/80">Temple Arrows</p>
+            )}
             <p className="text-lg font-black text-white leading-tight">Level {level}</p>
           </div>
           <div className="flex items-center gap-1" aria-label={`${game?.lives ?? START_LIVES} lives left`}>

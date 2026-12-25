@@ -29,6 +29,27 @@ test('levels 1-500: valid shapes, no overlaps, solvable, at least one blocked ar
   }
 });
 
+test('big boards (levels 501-1200, every 7th level): valid, solvable, enough blocked, saves restore', () => {
+  for (let lv = 501; lv <= 1200; lv += 7) {
+    const L = generateLevel(lv);
+    const band = bandForLevel(lv);
+    assert.equal(L.size, band.size, `level ${lv} size`);
+    assert.ok(L.size >= 18, `level ${lv} is an Extreme board`);
+    for (const a of L.arrows) assert.equal(arrowShapeProblem(a, L.size), null, `level ${lv} arrow ${a.id}`);
+    assert.equal(hasOverlap(L.arrows, L.size), false, `level ${lv} overlaps`);
+    assert.ok(solve(L.arrows, L.size), `level ${lv} not solvable`);
+    assert.ok(blockedCount(L.arrows, L.size) >= 1, `level ${lv} has no blocked arrow`);
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(newGame(L)))));
+    assert.ok(back && back.size === L.size && back.arrows.length === L.arrows.length, `level ${lv} save restores`);
+  }
+  assert.equal(bandForLevel(1001).size, 24);
+});
+
+test('levels 1-300 keep their boards (bands after 300 changed nothing before)', () => {
+  assert.equal(bandForLevel(300).size, 12);
+  assert.equal(bandForLevel(301).size, 14);
+});
+
 test('levels 1-500: reverse placement order always clears the board', () => {
   for (let lv = 1; lv <= LEVELS; lv++) {
     const L = generateLevel(lv);
