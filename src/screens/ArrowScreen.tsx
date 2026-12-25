@@ -6,7 +6,7 @@
 /**
  * Temple Arrows game screen. The board in progress is saved after every tap (useArrowStore), so
  * closing the app never loses the level, and it is saved again right before any ad opens.
- * Hints: ARROW_FREE_HINTS free, then one per rewarded ad. Out of lives: one rewarded extra life per
+ * Hint: a rewarded ad first, then the hint. Restart: an interstitial first (app caps apply), then the restart. Out of lives: one rewarded extra life per
  * level. Interstitial only between levels, every arrow_interstitial_every levels (Remote Config).
  * Rewards are granted only when the ad reports a reward; if an ad fails, play simply continues.
  */
@@ -58,7 +58,6 @@ interface ArrowScreenProps {
 export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const { soundEnabled, soundVolume, hapticEnabled } = useGameStore();
   const storeLevel = useArrowStore((s) => s.level);
-  const hintsLeft = useArrowStore((s) => s.hintsLeft);
   const tutorialSeen = useArrowStore((s) => s.tutorialSeen);
   const [game, setGame] = useState<ArrowGameState | null>(null);
   const level = game?.level ?? storeLevel;
@@ -176,20 +175,25 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const showHint = async () => {
     if (!game || game.status !== 'playing' || adBusy) return;
     if (hintId !== null) return; // a hint is already showing
-    if (hintsLeft > 0) {
-      if (highlightFree()) {
-        useArrowStore.getState().setHintsLeft(hintsLeft - 1);
-        logArrow('arrow_hint_used', game, { kind: 'free' });
-      }
-      return;
-    }
-    // Free hints used up: one hint per rewarded ad
+    if (!freeArrows(game.arrows, game.size).length) return;
+    // Every hint: the rewarded ad first, the hint only when the ad pays out
     saveNow();
     setAdBusy(true);
     const { rewarded } = await showRewardedAd('arrow_hint');
     setAdBusy(false);
     if (!rewarded) { showNotice('No video right now. Try again in a moment.'); return; }
     if (highlightFree() && gameRef.current) logArrow('arrow_hint_used', gameRef.current, { kind: 'ad' });
+  };
+
+  /** Restart: an interstitial first (the app's caps decide; no ad just restarts), then a fresh board */
+  const restartLevel = async () => {
+    if (adBusy) return;
+    saveNow();
+    setAdBusy(true);
+    const shown = await showGameOverInterstitial();
+    setAdBusy(false);
+    if (shown) useArrowStore.getState().setLevelsSinceInterstitial(0);
+    startLevel(true);
   };
 
   /** Out of lives: one extra life per level for a rewarded ad */
@@ -260,14 +264,14 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
 
         {/* Bottom bar: hint, restart */}
         <div className="w-full max-w-md flex items-center justify-center gap-6 pb-1">
-          <button onClick={() => void showHint()} disabled={adBusy} className="relative flex flex-col items-center gap-1" aria-label={hintsLeft > 0 ? `Hint, ${hintsLeft} free` : 'Hint, watch a video'}>
+          <button onClick={() => void showHint()} disabled={adBusy} className="relative flex flex-col items-center gap-1" aria-label="Hint, watch a video">
             <img src={hintIcon} alt="" className="w-14 h-14 rounded-full shadow-[0_0_16px_rgba(94,234,212,0.35)]" />
             <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-400 text-slate-900 text-[11px] font-black flex items-center justify-center border-2 border-slate-900">
-              {hintsLeft > 0 ? hintsLeft : <Play size={11} fill="currentColor" />}
+              <Play size={11} fill="currentColor" />
             </span>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Hint</span>
           </button>
-          <button onClick={() => startLevel(true)} disabled={adBusy} className="flex flex-col items-center gap-1" aria-label="Restart level">
+          <button onClick={() => void restartLevel()} disabled={adBusy} className="flex flex-col items-center gap-1" aria-label="Restart level">
             <span className="w-14 h-14 rounded-full aztlan-card-gold flex items-center justify-center"><RotateCcw size={24} className="text-amber-300" /></span>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Restart</span>
           </button>

@@ -25,7 +25,7 @@ interface ArrowTutorialProps {
 const STEP_TEXT = [
   { title: 'Tap an arrow', text: 'If nothing is in its way, it slides out of the temple the way it points.' },
   { title: 'Watch for blocks', text: 'A blocked arrow flashes red and costs a life. Send the arrow in the way out first.' },
-  { title: 'Clear the temple', text: 'You have 3 lives in every level. Stuck? Hint lights up an arrow that can leave.' },
+  { title: 'Clear the temple', text: 'You have 3 lives in every level. Stuck? Watch a short video and Hint lights up an arrow that can leave.' },
 ];
 
 export const ArrowTutorial: React.FC<ArrowTutorialProps> = ({ onDone }) => {

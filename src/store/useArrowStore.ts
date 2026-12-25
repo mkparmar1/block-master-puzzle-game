@@ -20,7 +20,7 @@ interface ArrowStoreState {
   level: number;
   /** Highest level reached */
   bestLevel: number;
-  /** Free hints left (step 4 adds the rewarded-ad hint) */
+  /** Not used any more (every hint is a rewarded ad); kept so older saves still load */
   hintsLeft: number;
   /** The board in progress, or null between levels */
   save: ArrowSave | null;
