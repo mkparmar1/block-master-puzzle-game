@@ -43,6 +43,8 @@ type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'l
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
+  // Temple Arrows can open from Home or More Modes; Back returns to where it was opened
+  const [arrowReturn, setArrowReturn] = useState<Screen>('home');
   const [isSplashVisible, setIsSplashVisible] = useState(true);
   const [bannerHeightDp, setBannerHeightDp] = useState(0);
   const [updateState, setUpdateState] = useState<UpdateStateSnapshot | null>(null);
@@ -308,6 +310,7 @@ export default function App() {
               }}
               onStart={handleGoToSelection}
               onModes={() => setCurrentScreen('modes')}
+              onArrows={() => { setArrowReturn('home'); setCurrentScreen('arrow'); }}
               onTide={() => {
                 useGameStore.getState().startGame(8, 'medium', false, 'tide');
                 setCurrentScreen('game');
@@ -351,14 +354,14 @@ export default function App() {
                 setCurrentScreen('game');
               }}
               onPuzzles={() => setCurrentScreen('puzzles')}
-              onArrows={() => setCurrentScreen('arrow')}
+              onArrows={() => { setArrowReturn('modes'); setCurrentScreen('arrow'); }}
               onCustom={handleGoToSelection}
             />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'arrow' && (
           <motion.div key="arrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
-            <ArrowScreen onBack={() => setCurrentScreen('modes')} />
+            <ArrowScreen onBack={() => setCurrentScreen(arrowReturn)} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'puzzles' && (

@@ -171,3 +171,48 @@ test('tap: two arrows almost equally near -> ignored instead of guessing', () =>
   // clearly nearer the left one
   assert.deepEqual(pickArrow(side, 0.6, 0.8), { kind: 'arrow', id: 0 });
 });
+
+// ---- Resuming a session (step 3) ----
+import { resumeOrStart } from './session';
+import { useArrowStore } from '../store/useArrowStore';
+
+test('resume: the saved board of the current level comes back exactly', () => {
+  let s = newGame(generateLevel(12));
+  s = tapArrow(s, s.arrows.find((a) => isFree(a, occupancy(s.arrows, s.size), s.size))!.id).state;
+  const saved = JSON.parse(JSON.stringify(toSave(s)));
+  const { state, resumed } = resumeOrStart(saved, 12, generateLevel);
+  assert.equal(resumed, true);
+  assert.deepEqual(state, s);
+});
+
+test('resume: a save from an older generator version still restores its own board', () => {
+  const old = { ...toSave(newGame(SMALL)), generatorVersion: 1, level: 7 };
+  const { state, resumed } = resumeOrStart(old, 7, generateLevel);
+  assert.equal(resumed, true);
+  assert.deepEqual(state.arrows, newGame(SMALL).arrows);
+  assert.equal(state.generatorVersion, 1);
+});
+
+test('resume: a save for another level, a lost level or a broken save starts the level fresh', () => {
+  const s = newGame(generateLevel(5));
+  assert.equal(resumeOrStart(toSave(s), 6, generateLevel).resumed, false);
+  assert.equal(resumeOrStart(toSave(s), 6, generateLevel).state.level, 6);
+  const lost = { ...toSave(s), lives: 0, status: 'over' as const };
+  const fresh = resumeOrStart(lost, 5, generateLevel);
+  assert.equal(fresh.resumed, false);
+  assert.equal(fresh.state.lives, START_LIVES);
+  assert.equal(resumeOrStart({ junk: true }, 5, generateLevel).resumed, false);
+  assert.equal(resumeOrStart(null, 5, generateLevel).resumed, false);
+});
+
+test('store: completing a level moves to the next one and drops the finished board', () => {
+  const st = useArrowStore.getState();
+  st.setLevel(9);
+  st.saveBoard(toSave(newGame(generateLevel(9))));
+  assert.ok(useArrowStore.getState().save);
+  useArrowStore.getState().completeLevel();
+  const after = useArrowStore.getState();
+  assert.equal(after.level, 10);
+  assert.ok(after.bestLevel >= 10);
+  assert.equal(after.save, null);
+});

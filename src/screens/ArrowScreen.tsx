@@ -4,8 +4,8 @@
  */
 
 /**
- * Temple Arrows game screen (step 2: playable board). Saves, the Home card, hint limits, ads,
- * analytics and the tutorial come in the next steps.
+ * Temple Arrows game screen. The board in progress is saved after every tap (useArrowStore), so
+ * closing the app never loses the level. Hint limits, ads, analytics and the tutorial: step 4.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,7 +14,9 @@ import { ChevronLeft, RotateCcw } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArrowBoard, BlockedFlash, LeavingArrow, leaveDuration } from '../components/ArrowBoard';
 import { generateLevel } from '../arrow/generator';
-import { ArrowGameState, START_LIVES, newGame, tapArrow } from '../arrow/game';
+import { ArrowGameState, START_LIVES, newGame, tapArrow, toSave } from '../arrow/game';
+import { resumeOrStart } from '../arrow/session';
+import { useArrowStore } from '../store/useArrowStore';
 import { ArrowLevel } from '../arrow/types';
 import { freeArrows } from '../arrow/rules';
 import { pickArrow } from '../arrow/pick';
@@ -47,8 +49,9 @@ interface ArrowScreenProps {
 
 export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const { soundEnabled, soundVolume, hapticEnabled } = useGameStore();
-  const [level, setLevel] = useState(1);
+  const storeLevel = useArrowStore((s) => s.level);
   const [game, setGame] = useState<ArrowGameState | null>(null);
+  const level = game?.level ?? storeLevel;
   const [leaving, setLeaving] = useState<LeavingArrow[]>([]);
   const [flash, setFlash] = useState<BlockedFlash | null>(null);
   const [hintId, setHintId] = useState<number | null>(null);
@@ -58,16 +61,29 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
 
   useEffect(() => { void getAppInfo().then((i) => setIsDebug(Boolean(i?.isDebug))); }, []);
 
-  const startLevel = useCallback((lv: number) => {
+  /** Start the store's current level fresh (restart, retry, next level) */
+  const startLevel = useCallback((fresh: boolean) => {
     window.clearTimeout(popupTimer.current);
     setPopup(null); setLeaving([]); setFlash(null); setHintId(null);
     setGame(null);
-    setLevel(lv);
     // Build after the loading frame has painted, then prepare the following level
-    window.setTimeout(() => { setGame(newGame(getLevel(lv))); prepareLevel(lv + 1); }, 30);
+    window.setTimeout(() => {
+      const { level: lv, save } = useArrowStore.getState();
+      const { state } = fresh ? { state: newGame(getLevel(lv)) } : resumeOrStart(save, lv, getLevel);
+      setGame(state);
+      prepareLevel(lv + 1);
+    }, 30);
   }, []);
 
-  useEffect(() => { startLevel(1); }, [startLevel]);
+  // Opening the mode resumes the saved board if there is one
+  useEffect(() => { startLevel(false); }, [startLevel]);
+
+  // Save the board after every change (written at once, so it is safe before any ad opens)
+  useEffect(() => {
+    if (game) useArrowStore.getState().saveBoard(game.status === 'complete' ? null : toSave(game));
+  }, [game]);
+
+  const jumpToLevel = (lv: number) => { useArrowStore.getState().setLevel(lv); startLevel(true); };
 
   // Android Back: close a popup first, otherwise leave the mode
   useBackHandler(true, () => { if (popup) setPopup(null); else onBack(); });
@@ -85,6 +101,8 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       playEffectAudio('place', soundEnabled, soundVolume);
       triggerEffectHaptic(12, hapticEnabled);
       if (state.status === 'complete') {
+        // Move on straight away: if the app closes now, the next launch starts the next level
+        useArrowStore.getState().completeLevel();
         popupTimer.current = window.setTimeout(() => {
           setPopup('complete');
           playEffectAudio('new_record', soundEnabled, soundVolume);
@@ -140,7 +158,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
         {isDebug && (
           <div className="flex gap-1 mt-1">
             {[1, 6, 21, 51, 101, 201].map((lv) => (
-              <button key={lv} onClick={() => startLevel(lv)} className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] font-bold text-slate-300">
+              <button key={lv} onClick={() => jumpToLevel(lv)} className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] font-bold text-slate-300">
                 L{lv}
               </button>
             ))}
@@ -164,7 +182,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
             <img src={hintIcon} alt="" className="w-14 h-14 rounded-full shadow-[0_0_16px_rgba(94,234,212,0.35)]" />
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Hint</span>
           </button>
-          <button onClick={() => startLevel(level)} className="flex flex-col items-center gap-1" aria-label="Restart level">
+          <button onClick={() => startLevel(true)} className="flex flex-col items-center gap-1" aria-label="Restart level">
             <span className="w-14 h-14 rounded-full aztlan-card-gold flex items-center justify-center"><RotateCcw size={24} className="text-amber-300" /></span>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Restart</span>
           </button>
@@ -183,17 +201,17 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
                   <img src={victoryArt} alt="" className="w-32 h-32 mx-auto -mt-2 mb-2 rounded-full" />
                   <h2 className="text-3xl font-black text-amber-300 tracking-tight">Temple Cleared!</h2>
                   <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mt-1 mb-5">Level {level} complete</p>
-                  <button onClick={() => startLevel(level + 1)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">NEXT LEVEL</button>
+                  <button onClick={() => startLevel(true)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">NEXT LEVEL</button>
                 </>
               ) : (
                 <>
                   <img src={lifeIcon} alt="" className="w-24 h-24 mx-auto mb-2 rounded-full grayscale" />
                   <h2 className="text-3xl font-black text-white tracking-tight">Out of Lives</h2>
                   <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mt-1 mb-5">Level {level}</p>
-                  <button onClick={() => startLevel(level)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">TRY AGAIN</button>
+                  <button onClick={() => startLevel(true)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">TRY AGAIN</button>
                 </>
               )}
-              <button onClick={onBack} className="mt-3 text-xs font-bold text-slate-300 underline underline-offset-2">Back to modes</button>
+              <button onClick={onBack} className="mt-3 text-xs font-bold text-slate-300 underline underline-offset-2">Back</button>
             </motion.div>
           </motion.div>
         )}

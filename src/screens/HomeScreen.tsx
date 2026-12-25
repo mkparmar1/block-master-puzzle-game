@@ -8,6 +8,8 @@ import { motion } from 'motion/react';
 import { LayoutGrid } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
+import { useArrowStore } from '../store/useArrowStore';
+import templeArrowsArt from '../assets/art/mode_arrows.jpg';
 import { AppInfo, getAppInfo, openRateAppWithVerification } from '../lib/appServices';
 import { AztlanBackdrop } from '../components/AztlanBackdrop';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
@@ -33,10 +35,43 @@ interface HomeScreenProps {
   onSettings: () => void;
   onGuide?: () => void;
   onModes?: () => void;
+  /** Temple Arrows mode (hidden when not passed) */
+  onArrows?: () => void;
   onTide?: () => void;
   onSudoku?: () => void;
   bannerPaddingPx?: number;
 }
+
+/** Home card for Temple Arrows: art, name, current level and a NEW badge */
+const TempleArrowsCard: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const level = useArrowStore((s) => s.level);
+  return (
+    <motion.button
+      id="home-arrows-btn"
+      whileTap={{ scale: 0.97 }}
+      onClick={onClick}
+      className="relative w-full mt-3 rounded-2xl pl-2 pr-4 py-2 flex items-center gap-3 text-left"
+      style={{
+        background: 'linear-gradient(135deg, rgba(20,83,99,0.95) 0%, rgba(30,16,60,0.96) 60%, rgba(56,30,8,0.95) 100%)',
+        border: '2px solid rgba(245,196,67,0.75)',
+        boxShadow: '0 0 18px rgba(45,212,191,0.28), inset 0 2px 4px rgba(255,255,255,0.18)',
+      }}
+    >
+      <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full text-[8px] font-black tracking-[0.14em] bg-emerald-400 text-[#06281E] shadow">
+        NEW
+      </span>
+      <img src={templeArrowsArt} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-amber-300/60" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[14px] font-black uppercase tracking-[0.08em] text-white leading-tight">Temple Arrows</p>
+        <p className="text-[10px] font-semibold text-teal-100/85 leading-tight mt-0.5">Tap arrows out of the temple</p>
+      </div>
+      <div className="text-right flex-shrink-0">
+        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-300/85">Level</p>
+        <p className="text-xl font-black text-white leading-none tabular-nums">{level}</p>
+      </div>
+    </motion.button>
+  );
+};
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onContinue,
@@ -47,6 +82,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onDaily,
   onJourney,
   onModes,
+  onArrows,
   bannerPaddingPx = 0,
 }) => {
   const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
@@ -301,6 +337,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             </motion.button>
           </div>
+
+          {/* Temple Arrows: new mode, full-width card with the current level */}
+          {onArrows && <TempleArrowsCard onClick={onArrows} />}
         </div>
 
         {/* Carved Bottom Game Dock (3 Pedestals) + Version Footer */}
