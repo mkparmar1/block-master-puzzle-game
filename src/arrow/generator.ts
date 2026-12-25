@@ -52,9 +52,18 @@ function tryShape(rng: Rng, occ: Int32Array, size: number, band: ArrowBand, id: 
     const used = new Set([cellKey(hr, hc, size), cellKey(behind[0], behind[1], size)]);
     while (body.length < len) {
       const [lr, lc] = body[body.length - 1];
+      const [pr, pc] = body[body.length - 2];
+      const straight: Cell = [lr + (lr - pr), lc + (lc - pc)];
+      // Bodies bend often (L, U and S shapes): most of the time a turn is tried before going straight
+      const preferTurn = rng.next() < 0.65;
       const next = rng
         .shuffle(DIRS)
         .map((d) => [lr + DIR_STEP[d][0], lc + DIR_STEP[d][1]] as Cell)
+        .sort((a, b) => {
+          const sa = a[0] === straight[0] && a[1] === straight[1] ? 1 : 0;
+          const sb = b[0] === straight[0] && b[1] === straight[1] ? 1 : 0;
+          return preferTurn ? sa - sb : sb - sa;
+        })
         .find(([r, c]) => {
           if (!inBounds(r, c, size)) return false;
           const k = cellKey(r, c, size);
