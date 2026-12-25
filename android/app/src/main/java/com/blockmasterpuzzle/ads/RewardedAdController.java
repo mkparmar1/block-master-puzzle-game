@@ -18,7 +18,6 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
  */
 public class RewardedAdController {
     private static final String TAG = "RewardedAdCtrl";
-    public static final String REWARD_NO_ADS_24H = "no_ads_24h";
 
     public interface Callback {
         void onComplete(boolean rewarded, long adFreeUntilMs);
@@ -152,11 +151,6 @@ public class RewardedAdController {
             }
         });
 
-        ad.show(activity, rewardItem -> {
-            earned[0] = true;
-            if (REWARD_NO_ADS_24H.equals(rewardType)) {
-                gate.grantAdFreeFor24Hours();
-            }
-        });
+        ad.show(activity, rewardItem -> earned[0] = true);
     }
 }

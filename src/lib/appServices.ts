@@ -37,7 +37,7 @@ export const DEFAULT_CONSENT_STATUS: ConsentStatusSnapshot = {
   analyticsStorageGranted: false,
 };
 
-export type RewardType = 'continue_game' | 'extra_hint' | 'no_ads_24h' | 'arrow_hint' | 'arrow_life';
+export type RewardType = 'continue_game' | 'extra_hint' | 'arrow_hint' | 'arrow_life';
 
 export interface AdsStateSnapshot {
   canRequestAds: boolean;

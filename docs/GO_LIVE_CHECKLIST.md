@@ -29,7 +29,7 @@ Use this checklist before publishing `versionCode 7` (or higher) to Google Play 
 | `ads_banner_enabled` | `false` | `true` | Home & Level Selection bottom banner |
 | `ads_native_enabled` | `false` | `true` | Game Over card below score |
 | `ads_interstitial_enabled` | `false` | `true` | Post-Game Over only (`300s` interval, `2/day` cap) |
-| `ads_rewarded_enabled` | `false` | `true` | Continue, extra hint/move, 24h ad-free pass |
+| `ads_rewarded_enabled` | `false` | `true` | Continue, extra hint/move, Temple Arrows hint and extra life |
 | `ads_app_open_enabled` | `false` | `false` | Keep `false` per launch preference |
 | `ads_interstitial_min_interval_sec` | `300` | `300` | 5 minutes minimum between interstitials |
 | `ads_interstitial_max_per_day` | `2` | `2` | Max 2 interstitials per day |

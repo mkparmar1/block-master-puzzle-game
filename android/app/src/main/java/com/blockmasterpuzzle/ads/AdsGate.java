@@ -73,18 +73,13 @@ public class AdsGate {
         return ConsentManager.getInstance(appContext).canRequestAds();
     }
 
+    /** The 24-hour no-ads pass was removed: ads are never switched off by a pass, including old saved ones */
     public boolean isAdFreeActive() {
-        return System.currentTimeMillis() < prefs.getLong(KEY_AD_FREE_UNTIL_MS, 0L);
+        return false;
     }
 
     public long getAdFreeUntilMs() {
         return prefs.getLong(KEY_AD_FREE_UNTIL_MS, 0L);
-    }
-
-    public long grantAdFreeFor24Hours() {
-        long until = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24);
-        prefs.edit().putLong(KEY_AD_FREE_UNTIL_MS, until).apply();
-        return until;
     }
 
     public int incrementAndGetGameOverCount() {

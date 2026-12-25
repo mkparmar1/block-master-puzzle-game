@@ -25,7 +25,7 @@
         "ads_rewarded_enabled": {
           "defaultValue": { "value": "true" },
           "valueType": "BOOLEAN",
-          "description": "Enable rewarded video ads for continue, extra hint/move, and 24h ad-free pass."
+          "description": "Enable rewarded video ads for continue, extra hint/move, and the Temple Arrows hint and extra life."
         },
         "ads_app_open_enabled": {
           "defaultValue": { "value": "false" },

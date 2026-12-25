@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, Home, Share2, Star, Zap, Target, LayoutGrid, Play, ShieldOff } from 'lucide-react';
+import { RotateCcw, Home, Share2, Star, Zap, Target, LayoutGrid, Play } from 'lucide-react';
 import { SuccessModalHeader } from '../components/SuccessModalStyles';
 import { useGameStore } from '../store/useGameStore';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
@@ -182,13 +182,6 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
     }
   };
 
-  const handleRewardAdFree = async () => {
-    if (rewardBusy) return;
-    setRewardBusy('adfree');
-    await showRewardedAd('no_ads_24h');
-    setRewardBusy(null);
-  };
-
   const handleShare = async () => {
     await shareScore({
       score, highScore, stars,
@@ -332,18 +325,6 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
                   <Play size={16} fill="#06281E" className="ml-0.5" />
                 </span>
                 <span>{rewardBusy === 'continue' ? 'LOADING AD...' : 'WATCH AD • CONTINUE GAME'}</span>
-              </motion.button>
-            )}
-
-            {adsState?.canShowRewarded && !adsState.adFreeActive && (
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                disabled={rewardBusy !== null}
-                onClick={() => void handleRewardAdFree()}
-                className="aztlan-btn-gold flex items-center justify-center gap-2 w-full py-3 rounded-full font-black text-xs uppercase tracking-wider disabled:opacity-60"
-              >
-                <ShieldOff size={14} />
-                {rewardBusy === 'adfree' ? 'LOADING AD...' : 'WATCH AD • 24H AD-FREE PASS'}
               </motion.button>
             )}
 
