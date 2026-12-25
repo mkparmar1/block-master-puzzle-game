@@ -45,6 +45,11 @@ public class AnalyticsLogger {
     public static final String EVENT_SURGE_REACHED = "surge_reached";
     public static final String EVENT_BOMB_DEFUSED = "bomb_defused";
     public static final String EVENT_BOMB_EXPLODED = "bomb_exploded";
+    // Temple Arrows mode
+    public static final String EVENT_ARROW_LEVEL_START = "arrow_level_start";
+    public static final String EVENT_ARROW_LEVEL_COMPLETE = "arrow_level_complete";
+    public static final String EVENT_ARROW_LEVEL_FAIL = "arrow_level_fail";
+    public static final String EVENT_ARROW_HINT_USED = "arrow_hint_used";
 
     private static final Set<String> ALLOWED_EVENTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             EVENT_SCREEN_VIEW,
@@ -58,7 +63,11 @@ public class AnalyticsLogger {
             EVENT_HOUSE_AD_CLICK,
             EVENT_SURGE_REACHED,
             EVENT_BOMB_DEFUSED,
-            EVENT_BOMB_EXPLODED
+            EVENT_BOMB_EXPLODED,
+            EVENT_ARROW_LEVEL_START,
+            EVENT_ARROW_LEVEL_COMPLETE,
+            EVENT_ARROW_LEVEL_FAIL,
+            EVENT_ARROW_HINT_USED
     )));
 
     private static final Set<String> ALLOWED_PARAMS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -71,7 +80,8 @@ public class AnalyticsLogger {
             "deeplink",
             "target_package",
             "placement",
-            "kind"
+            "kind",
+            "lives_left"
     )));
 
     private static volatile AnalyticsLogger instance;

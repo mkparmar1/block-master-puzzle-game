@@ -28,6 +28,7 @@ import {
   UpdateStateSnapshot,
   completeFlexibleUpdate,
   consumePendingDeeplink,
+  getRemoteSwitches,
   getUpdateState,
   logScreenView,
   onBannerHeightChanged,
@@ -45,6 +46,14 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   // Temple Arrows can open from Home or More Modes; Back returns to where it was opened
   const [arrowReturn, setArrowReturn] = useState<Screen>('home');
+  // Remote Config arrow_mode_enabled: off hides the entry cards only, so a level in progress can finish
+  const [arrowEnabled, setArrowEnabled] = useState(true);
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    void getRemoteSwitches().then((sw) => setArrowEnabled(sw.arrow_mode_enabled !== false));
+    void onRemoteSwitchesUpdated((sw) => setArrowEnabled(sw.arrow_mode_enabled !== false)).then((fn) => { unsub = fn; });
+    return () => unsub?.();
+  }, []);
   const [isSplashVisible, setIsSplashVisible] = useState(true);
   const [bannerHeightDp, setBannerHeightDp] = useState(0);
   const [updateState, setUpdateState] = useState<UpdateStateSnapshot | null>(null);
@@ -310,7 +319,7 @@ export default function App() {
               }}
               onStart={handleGoToSelection}
               onModes={() => setCurrentScreen('modes')}
-              onArrows={() => { setArrowReturn('home'); setCurrentScreen('arrow'); }}
+              onArrows={arrowEnabled ? () => { setArrowReturn('home'); setCurrentScreen('arrow'); } : undefined}
               onTide={() => {
                 useGameStore.getState().startGame(8, 'medium', false, 'tide');
                 setCurrentScreen('game');
@@ -354,7 +363,7 @@ export default function App() {
                 setCurrentScreen('game');
               }}
               onPuzzles={() => setCurrentScreen('puzzles')}
-              onArrows={() => { setArrowReturn('modes'); setCurrentScreen('arrow'); }}
+              onArrows={arrowEnabled ? () => { setArrowReturn('modes'); setCurrentScreen('arrow'); } : undefined}
               onCustom={handleGoToSelection}
             />
           </motion.div>

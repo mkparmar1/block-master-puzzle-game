@@ -195,6 +195,20 @@
           "description": "Moves before the first tide; 1 fewer every 2 tides, never below 5. Every third tide drops from the top. Minimum 4."
         }
       }
+    },
+    "Temple Arrows": {
+      "parameters": {
+        "arrow_mode_enabled": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Shows the Temple Arrows cards on Home and Game Modes. Off hides them; a player already in a level can finish it."
+        },
+        "arrow_interstitial_every": {
+          "defaultValue": { "value": "3" },
+          "valueType": "NUMBER",
+          "description": "Temple Arrows levels between interstitials, shown only after a level is complete (the app's interstitial caps still apply). Minimum 1."
+        }
+      }
     }
   }
 }

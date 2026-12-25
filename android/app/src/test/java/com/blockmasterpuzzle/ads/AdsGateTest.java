@@ -14,7 +14,7 @@ public class AdsGateTest {
     @Test
     public void bannerOnEveryScreenExceptTutorialAndGameOver() {
         for (String screen : new String[]{"home", "level-selection", "modes", "game", "settings",
-                "leaderboard", "daily", "quests", "journey"}) {
+                "leaderboard", "daily", "quests", "journey", "arrow"}) {
             assertTrue(screen, AdsGate.isScreenAllowedForBanner(screen));
         }
 

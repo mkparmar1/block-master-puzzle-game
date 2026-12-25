@@ -80,11 +80,11 @@ public class RemoteSwitchesTest {
     }
 
     @Test
-    public void toJsonObjectContainsAll32Keys() {
+    public void toJsonObjectContainsAll34Keys() {
         RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
         JSONObject json = switches.toJsonObject();
 
-        assertEquals(32, json.length());
+        assertEquals(34, json.length());
         assertTrue(json.has(RemoteSwitches.KEY_ADS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_ANALYTICS_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_UPDATE_MIN_VERSION_CODE));
@@ -95,6 +95,19 @@ public class RemoteSwitchesTest {
         assertTrue(json.has(RemoteSwitches.KEY_SURGES_BOMB_MOVES));
         assertTrue(json.has(RemoteSwitches.KEY_TIDE_ENABLED));
         assertTrue(json.has(RemoteSwitches.KEY_TIDE_EVERY_MOVES));
+        assertTrue(json.has(RemoteSwitches.KEY_ARROW_MODE_ENABLED));
+        assertTrue(json.has(RemoteSwitches.KEY_ARROW_INTERSTITIAL_EVERY));
+    }
+
+    @Test
+    public void templeArrowsDefaultsAreOnWithAnInterstitialEvery3Levels() {
+        RemoteSwitches switches = new RemoteSwitches(new RemoteSwitches.DefaultsConfigSource());
+        assertTrue(switches.isArrowModeEnabled());
+        assertEquals(3L, switches.getArrowInterstitialEvery());
+
+        Map<String, Object> overrides = new HashMap<>();
+        overrides.put(RemoteSwitches.KEY_ARROW_INTERSTITIAL_EVERY, 0L);
+        assertEquals(1L, new RemoteSwitches(mapSource(overrides)).getArrowInterstitialEvery());
     }
 
     @Test

@@ -20,6 +20,11 @@ public class AnalyticsLoggerTest {
     @Test
     public void onlyProductEventsAndSafeParamsAreAllowlisted() {
         assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_LEVEL_COMPLETED));
+        assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_ARROW_LEVEL_START));
+        assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_ARROW_LEVEL_COMPLETE));
+        assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_ARROW_LEVEL_FAIL));
+        assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_ARROW_HINT_USED));
+        assertTrue(AnalyticsLogger.isAllowedParam("lives_left"));
         assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_GAME_OVER));
         assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_HIGH_SCORE));
         assertTrue(AnalyticsLogger.isAllowedEvent(AnalyticsLogger.EVENT_SCREEN_VIEW));

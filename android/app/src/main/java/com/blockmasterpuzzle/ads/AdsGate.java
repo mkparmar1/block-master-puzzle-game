@@ -230,6 +230,7 @@ public class AdsGate {
             case "daily":
             case "quests":
             case "journey":
+            case "arrow":
                 return true;
             default:
                 return false;

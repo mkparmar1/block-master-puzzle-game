@@ -5,16 +5,19 @@
 
 /**
  * Temple Arrows game screen. The board in progress is saved after every tap (useArrowStore), so
- * closing the app never loses the level. Hint limits, ads, analytics and the tutorial: step 4.
+ * closing the app never loses the level, and it is saved again right before any ad opens.
+ * Hints: ARROW_FREE_HINTS free, then one per rewarded ad. Out of lives: one rewarded extra life per
+ * level. Interstitial only between levels, every arrow_interstitial_every levels (Remote Config).
+ * Rewards are granted only when the ad reports a reward; if an ad fails, play simply continues.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Play, RotateCcw } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArrowBoard, BlockedFlash, LeavingArrow, leaveDuration } from '../components/ArrowBoard';
 import { generateLevel } from '../arrow/generator';
-import { ArrowGameState, START_LIVES, newGame, tapArrow, toSave } from '../arrow/game';
+import { ArrowGameState, START_LIVES, grantExtraLife, newGame, tapArrow, toSave } from '../arrow/game';
 import { resumeOrStart } from '../arrow/session';
 import { useArrowStore } from '../store/useArrowStore';
 import { ArrowLevel } from '../arrow/types';
@@ -22,7 +25,8 @@ import { freeArrows } from '../arrow/rules';
 import { pickArrow } from '../arrow/pick';
 import { useBackHandler } from '../lib/backHandlers';
 import { useGameStore } from '../store/useGameStore';
-import { getAppInfo } from '../lib/appServices';
+import { ProductEventName, getAppInfo, getRemoteSwitches, logProductEvent, showGameOverInterstitial, showRewardedAd } from '../lib/appServices';
+import { ArrowTutorial } from '../components/ArrowTutorial';
 import { playEffectAudio, triggerEffectHaptic } from '../lib/effectsRegistry';
 import lifeIcon from '../assets/art/arrow_life.jpg';
 import hintIcon from '../assets/art/arrow_hint.jpg';
@@ -43,6 +47,10 @@ function prepareLevel(level: number) {
   if (idle) idle(run); else setTimeout(run, 200);
 }
 
+/** Analytics: every Temple Arrows event carries the level and the lives left */
+const logArrow = (name: ProductEventName, s: ArrowGameState, extra?: Record<string, string | number>) =>
+  void logProductEvent(name, { level: s.level, lives_left: s.lives, ...extra });
+
 interface ArrowScreenProps {
   onBack: () => void;
 }
@@ -50,6 +58,8 @@ interface ArrowScreenProps {
 export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const { soundEnabled, soundVolume, hapticEnabled } = useGameStore();
   const storeLevel = useArrowStore((s) => s.level);
+  const hintsLeft = useArrowStore((s) => s.hintsLeft);
+  const tutorialSeen = useArrowStore((s) => s.tutorialSeen);
   const [game, setGame] = useState<ArrowGameState | null>(null);
   const level = game?.level ?? storeLevel;
   const [leaving, setLeaving] = useState<LeavingArrow[]>([]);
@@ -58,8 +68,26 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   const [popup, setPopup] = useState<'complete' | 'over' | null>(null);
   const [isDebug, setIsDebug] = useState(false);
   const popupTimer = useRef<number | undefined>(undefined);
+  /** A rewarded or interstitial ad is open: ignore taps and buttons until it closes */
+  const [adBusy, setAdBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+  const [interstitialEvery, setInterstitialEvery] = useState(3);
+  // Latest board, for code that runs after an ad closes
+  const gameRef = useRef<ArrowGameState | null>(null);
+  gameRef.current = game;
 
   useEffect(() => { void getAppInfo().then((i) => setIsDebug(Boolean(i?.isDebug))); }, []);
+  useEffect(() => { void getRemoteSwitches().then((sw) => setInterstitialEvery(Math.max(1, Math.round(sw.arrow_interstitial_every || 3)))); }, []);
+  useEffect(() => () => { window.clearTimeout(popupTimer.current); window.clearTimeout(noticeTimer.current); }, []);
+
+  const showNotice = (text: string) => {
+    setNotice(text);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2600);
+  };
+  /** Write the board now, before an ad opens (the effect below also saves, but only after a render) */
+  const saveNow = () => { const g = gameRef.current; if (g && g.status !== 'complete') useArrowStore.getState().saveBoard(toSave(g)); };
 
   /** Start the store's current level fresh (restart, retry, next level) */
   const startLevel = useCallback((fresh: boolean) => {
@@ -69,8 +97,9 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     // Build after the loading frame has painted, then prepare the following level
     window.setTimeout(() => {
       const { level: lv, save } = useArrowStore.getState();
-      const { state } = fresh ? { state: newGame(getLevel(lv)) } : resumeOrStart(save, lv, getLevel);
+      const { state, resumed } = fresh ? { state: newGame(getLevel(lv)), resumed: false } : resumeOrStart(save, lv, getLevel);
       setGame(state);
+      if (!resumed) logArrow('arrow_level_start', state);
       prepareLevel(lv + 1);
     }, 30);
   }, []);
@@ -85,11 +114,13 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
 
   const jumpToLevel = (lv: number) => { useArrowStore.getState().setLevel(lv); startLevel(true); };
 
-  // Android Back: close a popup first, otherwise leave the mode
-  useBackHandler(true, () => { if (popup) setPopup(null); else onBack(); });
+  const finishTutorial = () => useArrowStore.getState().markTutorialSeen();
+
+  // Android Back: close the tutorial first, otherwise leave the mode (an ad handles Back itself)
+  useBackHandler(true, () => { if (adBusy) return; if (!tutorialSeen) finishTutorial(); else onBack(); });
 
   const handleTap = useCallback((x: number, y: number) => {
-    if (!game || game.status !== 'playing') return;
+    if (!game || game.status !== 'playing' || adBusy) return;
     const pick = pickArrow(game.arrows, x, y);
     if (pick.kind !== 'arrow') return; // nothing there, or two arrows too close to tell apart
     const { state, outcome } = tapArrow(game, pick.id);
@@ -102,7 +133,10 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       triggerEffectHaptic(12, hapticEnabled);
       if (state.status === 'complete') {
         // Move on straight away: if the app closes now, the next launch starts the next level
-        useArrowStore.getState().completeLevel();
+        const store = useArrowStore.getState();
+        store.completeLevel();
+        store.setLevelsSinceInterstitial(store.levelsSinceInterstitial + 1);
+        logArrow('arrow_level_complete', state);
         popupTimer.current = window.setTimeout(() => {
           setPopup('complete');
           playEffectAudio('new_record', soundEnabled, soundVolume);
@@ -113,20 +147,72 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
       playEffectAudio('invalid', soundEnabled, soundVolume);
       triggerEffectHaptic([40, 30, 60], hapticEnabled);
       if (state.status === 'over') {
+        logArrow('arrow_level_fail', state);
         popupTimer.current = window.setTimeout(() => {
           setPopup('over');
           playEffectAudio('game_over', soundEnabled, soundVolume);
         }, 550);
       }
     }
-  }, [game, soundEnabled, soundVolume, hapticEnabled]);
+  }, [game, adBusy, soundEnabled, soundVolume, hapticEnabled]);
 
   const handleLeft = useCallback((id: number) => setLeaving((l) => l.filter((x) => x.arrow.id !== id)), []);
 
-  const showHint = () => {
-    if (!game || game.status !== 'playing') return;
-    const free = freeArrows(game.arrows, game.size);
-    if (free.length) setHintId(free[0].id);
+  /** Light up an arrow that can leave right now */
+  const highlightFree = (): boolean => {
+    const g = gameRef.current;
+    if (!g || g.status !== 'playing') return false;
+    const free = freeArrows(g.arrows, g.size);
+    if (!free.length) return false;
+    setHintId(free[0].id);
+    return true;
+  };
+
+  const showHint = async () => {
+    if (!game || game.status !== 'playing' || adBusy) return;
+    if (hintId !== null) return; // a hint is already showing
+    if (hintsLeft > 0) {
+      if (highlightFree()) {
+        useArrowStore.getState().setHintsLeft(hintsLeft - 1);
+        logArrow('arrow_hint_used', game, { kind: 'free' });
+      }
+      return;
+    }
+    // Free hints used up: one hint per rewarded ad
+    saveNow();
+    setAdBusy(true);
+    const { rewarded } = await showRewardedAd('arrow_hint');
+    setAdBusy(false);
+    if (!rewarded) { showNotice('No video right now. Try again in a moment.'); return; }
+    if (highlightFree() && gameRef.current) logArrow('arrow_hint_used', gameRef.current, { kind: 'ad' });
+  };
+
+  /** Out of lives: one extra life per level for a rewarded ad */
+  const watchForLife = async () => {
+    const g = gameRef.current;
+    if (!g || g.status !== 'over' || g.extraLifeUsed || adBusy) return;
+    saveNow();
+    setAdBusy(true);
+    const { rewarded } = await showRewardedAd('arrow_life');
+    setAdBusy(false);
+    if (!rewarded) { showNotice('No video right now. Try again in a moment.'); return; }
+    const cur = gameRef.current;
+    if (!cur) return;
+    setGame(grantExtraLife(cur));
+    setPopup(null);
+  };
+
+  /** Next level, with an interstitial first every few levels (never during play) */
+  const nextLevel = async () => {
+    if (adBusy) return;
+    const store = useArrowStore.getState();
+    if (store.levelsSinceInterstitial >= interstitialEvery) {
+      setAdBusy(true);
+      const shown = await showGameOverInterstitial(); // the app's own caps decide; a failed ad just skips
+      setAdBusy(false);
+      if (shown) store.setLevelsSinceInterstitial(0);
+    }
+    startLevel(true);
   };
 
   return (
@@ -176,13 +262,18 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
           </div>
         </div>
 
+        <p className="h-4 mb-1 text-[11px] font-bold text-amber-100/90" role="status">{notice ?? ''}</p>
+
         {/* Bottom bar: hint, restart */}
         <div className="w-full max-w-md flex items-center justify-center gap-6 pb-1">
-          <button onClick={showHint} className="flex flex-col items-center gap-1" aria-label="Hint">
+          <button onClick={() => void showHint()} disabled={adBusy} className="relative flex flex-col items-center gap-1" aria-label={hintsLeft > 0 ? `Hint, ${hintsLeft} free` : 'Hint, watch a video'}>
             <img src={hintIcon} alt="" className="w-14 h-14 rounded-full shadow-[0_0_16px_rgba(94,234,212,0.35)]" />
+            <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-400 text-slate-900 text-[11px] font-black flex items-center justify-center border-2 border-slate-900">
+              {hintsLeft > 0 ? hintsLeft : <Play size={11} fill="currentColor" />}
+            </span>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Hint</span>
           </button>
-          <button onClick={() => startLevel(true)} className="flex flex-col items-center gap-1" aria-label="Restart level">
+          <button onClick={() => startLevel(true)} disabled={adBusy} className="flex flex-col items-center gap-1" aria-label="Restart level">
             <span className="w-14 h-14 rounded-full aztlan-card-gold flex items-center justify-center"><RotateCcw size={24} className="text-amber-300" /></span>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Restart</span>
           </button>
@@ -201,14 +292,23 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
                   <img src={victoryArt} alt="" className="w-32 h-32 mx-auto -mt-2 mb-2 rounded-full" />
                   <h2 className="text-3xl font-black text-amber-300 tracking-tight">Temple Cleared!</h2>
                   <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mt-1 mb-5">Level {level} complete</p>
-                  <button onClick={() => startLevel(true)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">NEXT LEVEL</button>
+                  <button onClick={() => void nextLevel()} disabled={adBusy} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">NEXT LEVEL</button>
                 </>
               ) : (
                 <>
                   <img src={lifeIcon} alt="" className="w-24 h-24 mx-auto mb-2 rounded-full grayscale" />
                   <h2 className="text-3xl font-black text-white tracking-tight">Out of Lives</h2>
                   <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mt-1 mb-5">Level {level}</p>
-                  <button onClick={() => startLevel(true)} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">TRY AGAIN</button>
+                  {game && !game.extraLifeUsed && (
+                    <button onClick={() => void watchForLife()} disabled={adBusy} className="aztlan-btn-gold w-full py-3.5 mb-2 rounded-full font-black text-base flex items-center justify-center gap-2">
+                      <Play size={16} fill="currentColor" /> +1 LIFE
+                    </button>
+                  )}
+                  <button onClick={() => startLevel(true)} disabled={adBusy}
+                    className={game && !game.extraLifeUsed ? 'w-full py-3 rounded-full font-black text-sm border-2 border-amber-300/60 text-amber-200' : 'aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base'}>
+                    TRY AGAIN
+                  </button>
+                  {notice && <p className="mt-2 text-[11px] font-bold text-amber-100/90">{notice}</p>}
                 </>
               )}
               <button onClick={onBack} className="mt-3 text-xs font-bold text-slate-300 underline underline-offset-2">Back</button>
@@ -216,6 +316,9 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* First visit: the 3-step tutorial */}
+      <AnimatePresence>{!tutorialSeen && <ArrowTutorial onDone={finishTutorial} />}</AnimatePresence>
     </AztlanBackdrop>
   );
 };

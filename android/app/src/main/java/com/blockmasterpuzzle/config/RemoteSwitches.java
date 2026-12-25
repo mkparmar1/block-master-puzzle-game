@@ -81,6 +81,10 @@ public class RemoteSwitches {
     public static final String KEY_TIDE_ENABLED = "tide_enabled";
     public static final String KEY_TIDE_EVERY_MOVES = "tide_every_moves";
 
+    // Temple Arrows mode (off hides the entry cards; a level in progress can still finish)
+    public static final String KEY_ARROW_MODE_ENABLED = "arrow_mode_enabled";
+    public static final String KEY_ARROW_INTERSTITIAL_EVERY = "arrow_interstitial_every";
+
     public static final String DEFAULT_NOTIF_DAILY_MESSAGES_JSON =
             "[{\"title\":\"Your daily puzzle is ready\",\"text\":\"A fresh 8x8 daily challenge awaits. Keep your streak going!\",\"deeplink\":\"daily\"}," +
             "{\"title\":\"Daily Challenge Awaits\",\"text\":\"Your daily puzzle is ready — clear lines to earn bonus time!\",\"deeplink\":\"daily\"}," +
@@ -139,6 +143,9 @@ public class RemoteSwitches {
 
             map.put(KEY_TIDE_ENABLED, true);
             map.put(KEY_TIDE_EVERY_MOVES, 10L);
+
+            map.put(KEY_ARROW_MODE_ENABLED, true);
+            map.put(KEY_ARROW_INTERSTITIAL_EVERY, 3L);
             DEFAULTS = Collections.unmodifiableMap(map);
         }
 
@@ -450,6 +457,15 @@ public class RemoteSwitches {
         return source.getLong(KEY_TIDE_EVERY_MOVES, 10L);
     }
 
+    public boolean isArrowModeEnabled() {
+        return source.getBoolean(KEY_ARROW_MODE_ENABLED, true);
+    }
+
+    /** Temple Arrows levels between interstitials, never below 1 */
+    public long getArrowInterstitialEvery() {
+        return Math.max(1L, source.getLong(KEY_ARROW_INTERSTITIAL_EVERY, 3L));
+    }
+
     public JSONObject toJsonObject() {
         JSONObject obj = new JSONObject();
         try {
@@ -492,6 +508,9 @@ public class RemoteSwitches {
 
             obj.put(KEY_TIDE_ENABLED, isTideEnabled());
             obj.put(KEY_TIDE_EVERY_MOVES, getTideEveryMoves());
+
+            obj.put(KEY_ARROW_MODE_ENABLED, isArrowModeEnabled());
+            obj.put(KEY_ARROW_INTERSTITIAL_EVERY, getArrowInterstitialEvery());
         } catch (JSONException e) {
             Log.w(TAG, "Error serializing RemoteSwitches", e);
         }

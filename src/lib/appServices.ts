@@ -22,7 +22,11 @@ export type ProductEventName =
   | 'house_ad_click'
   | 'surge_reached'
   | 'bomb_defused'
-  | 'bomb_exploded';
+  | 'bomb_exploded'
+  | 'arrow_level_start'
+  | 'arrow_level_complete'
+  | 'arrow_level_fail'
+  | 'arrow_hint_used';
 
 export const DEFAULT_CONSENT_STATUS: ConsentStatusSnapshot = {
   canRequestAds: true,
@@ -33,7 +37,7 @@ export const DEFAULT_CONSENT_STATUS: ConsentStatusSnapshot = {
   analyticsStorageGranted: false,
 };
 
-export type RewardType = 'continue_game' | 'extra_hint' | 'no_ads_24h';
+export type RewardType = 'continue_game' | 'extra_hint' | 'no_ads_24h' | 'arrow_hint' | 'arrow_life';
 
 export interface AdsStateSnapshot {
   canRequestAds: boolean;
@@ -158,6 +162,9 @@ export interface RemoteSwitchesState {
   surges_bomb_moves: number;
   tide_enabled: boolean;
   tide_every_moves: number;
+
+  arrow_mode_enabled: boolean;
+  arrow_interstitial_every: number;
 }
 
 export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
@@ -214,6 +221,9 @@ export const DEFAULT_REMOTE_SWITCHES: RemoteSwitchesState = {
   surges_bomb_moves: 8,
   tide_enabled: true,
   tide_every_moves: 10,
+
+  arrow_mode_enabled: true,
+  arrow_interstitial_every: 3,
 };
 
 interface AppServicesPlugin {

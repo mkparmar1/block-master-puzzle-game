@@ -216,3 +216,21 @@ test('store: completing a level moves to the next one and drops the finished boa
   assert.ok(after.bestLevel >= 10);
   assert.equal(after.save, null);
 });
+
+test('tutorial boards: valid; step 1 clears in one tap; step 2 is blocked until the upward arrow leaves', async () => {
+  const { TUTORIAL_FREE, TUTORIAL_BLOCKED } = await import('./tutorial');
+  for (const L of [TUTORIAL_FREE, TUTORIAL_BLOCKED]) {
+    for (const a of L.arrows) assert.equal(arrowShapeProblem(a, L.size), null, `arrow ${a.id}`);
+    assert.equal(hasOverlap(L.arrows, L.size), false);
+    assert.ok(solve(L.arrows, L.size));
+  }
+  const one = tapArrow(newGame(TUTORIAL_FREE), 0);
+  assert.equal(one.state.status, 'complete');
+
+  let g = newGame(TUTORIAL_BLOCKED);
+  const blocked = tapArrow(g, 0);
+  assert.equal(blocked.outcome.kind, 'blocked');
+  g = tapArrow(g, 1).state;
+  g = tapArrow(g, 0).state;
+  assert.equal(g.status, 'complete');
+});
