@@ -7,7 +7,7 @@ import React from 'react';
 import { Leaf, Heart, Sun, Wind, Moon, Flame, Zap } from 'lucide-react';
 import { BlockSkin } from '../store/usePlayerStore';
 import { bombMovesLeft } from '../game/surges';
-import { ArtName, BLOCK_ART_BY_COLOR, GameArt, artUrl } from '../lib/gameArt';
+import { ArtName, BLOCK_ART_BY_COLOR, CUBE3D_ART_BY_COLOR, GameArt, artUrl } from '../lib/gameArt';
 
 const SPECIAL_ART: Record<string, ArtName> = {
   'sp:gold': 'tile_gold',
@@ -155,35 +155,50 @@ const getIconForColor = (color: string | null) => {
   return null;
 };
 
-/** Aztec Bevel Standard — multi-facet 3D gem/bevel tile with gold trim */
-const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ color, isGoldPlated = false }) => (
-  <div
-    className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
-    style={{
-      background: isGoldPlated
-        ? `linear-gradient(150deg, #FEF9C3 0%, #FACC15 35%, ${color} 72%, #92400E 115%)`
-        : `linear-gradient(155deg, ${color}FF 0%, ${color}DD 52%, #19082E 130%)`,
-      border: isGoldPlated ? '2px solid #FEF08A' : '1.5px solid rgba(245, 196, 67, 0.85)',
-      boxShadow: [
-        'inset 0 2px 3px rgba(255,255,255,0.65)',
-        'inset 0 -4px 6px rgba(0,0,0,0.55)',
-        `0 2px 8px ${color}66`,
-      ].join(', '),
-    }}
-  >
-    {/* Top specular facet & beveled 3D polygon highlight */}
-    <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
-      <polygon points="2,2 38,2 32,9 8,9" fill="rgba(255,255,255,0.45)" />
-      <polygon points="2,2 8,9 8,31 2,38" fill="rgba(255,255,255,0.18)" />
-      <polygon points="38,2 38,38 32,31 32,9" fill="rgba(0,0,0,0.20)" />
-      <polygon points="2,38 8,31 32,31 38,38" fill="rgba(0,0,0,0.36)" />
-      <rect x="8" y="9" width="24" height="22" rx="3" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-    </svg>
-    <div className="relative z-10 w-[44%] h-[44%] flex items-center justify-center opacity-45">
-      {getIconForColor(color)}
+/** Default 3D glossy cube skin (falls back to CSS bevel if a colour has no art) */
+const AztecBevelCell: React.FC<{ color: string; isGoldPlated?: boolean }> = ({ color, isGoldPlated = false }) => {
+  const cube3d = !isGoldPlated ? CUBE3D_ART_BY_COLOR[color.toUpperCase()] : undefined;
+  if (cube3d && artUrl(cube3d)) {
+    return (
+      <div
+        className="w-full h-full rounded-[6px] relative overflow-hidden"
+        style={{
+          boxShadow: `0 2px 6px rgba(0,0,0,0.45), 0 0 8px ${color}33`,
+        }}
+      >
+        <GameArt name={cube3d} fallback={null} className="w-full h-full object-cover rounded-[6px]" />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="w-full h-full rounded-[6px] flex items-center justify-center relative overflow-hidden"
+      style={{
+        background: isGoldPlated
+          ? `linear-gradient(150deg, #FEF9C3 0%, #FACC15 35%, ${color} 72%, #92400E 115%)`
+          : `linear-gradient(155deg, ${color}FF 0%, ${color}DD 52%, #19082E 130%)`,
+        border: isGoldPlated ? '2px solid #FEF08A' : '1.5px solid rgba(245, 196, 67, 0.85)',
+        boxShadow: [
+          'inset 0 2px 3px rgba(255,255,255,0.65)',
+          'inset 0 -4px 6px rgba(0,0,0,0.55)',
+          `0 2px 8px ${color}66`,
+        ].join(', '),
+      }}
+    >
+      {/* Top specular facet & beveled 3D polygon highlight */}
+      <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+        <polygon points="2,2 38,2 32,9 8,9" fill="rgba(255,255,255,0.45)" />
+        <polygon points="2,2 8,9 8,31 2,38" fill="rgba(255,255,255,0.18)" />
+        <polygon points="38,2 38,38 32,31 32,9" fill="rgba(0,0,0,0.20)" />
+        <polygon points="2,38 8,31 32,31 38,38" fill="rgba(0,0,0,0.36)" />
+        <rect x="8" y="9" width="24" height="22" rx="3" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+      </svg>
+      <div className="relative z-10 w-[44%] h-[44%] flex items-center justify-center opacity-45">
+        {getIconForColor(color)}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** Classic skin — premium 3D look optimised for dark backgrounds */
 const ClassicCell: React.FC<{ color: string }> = ({ color }) => (

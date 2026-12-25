@@ -42,32 +42,47 @@ interface HomeScreenProps {
   bannerPaddingPx?: number;
 }
 
-/** Home card for Temple Arrows: art, name, current level and a NEW badge */
+/** Home card for Temple Arrows: featured hero card right under PLAY */
 const TempleArrowsCard: React.FC<{ onClick: () => void }> = ({ onClick }) => {
   const level = useArrowStore((s) => s.level);
   return (
     <motion.button
       id="home-arrows-btn"
+      whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.97 }}
       onClick={onClick}
-      className="relative w-full mt-3 rounded-2xl pl-2 pr-4 py-2 flex items-center gap-3 text-left"
+      className="relative w-full mb-3.5 rounded-2xl pl-2.5 pr-3.5 py-2.5 flex items-center gap-3 text-left overflow-hidden"
       style={{
-        background: 'linear-gradient(135deg, rgba(20,83,99,0.95) 0%, rgba(30,16,60,0.96) 60%, rgba(56,30,8,0.95) 100%)',
-        border: '2px solid rgba(245,196,67,0.75)',
-        boxShadow: '0 0 18px rgba(45,212,191,0.28), inset 0 2px 4px rgba(255,255,255,0.18)',
+        background: 'linear-gradient(125deg, #0D6E6E 0%, #1B1E4E 48%, #5B340A 100%)',
+        border: '2px solid rgba(253,224,71,0.92)',
+        boxShadow: '0 0 24px rgba(45,212,191,0.48), 0 6px 18px rgba(0,0,0,0.45), inset 0 2px 6px rgba(255,255,255,0.28)',
       }}
     >
-      <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full text-[8px] font-black tracking-[0.14em] bg-emerald-400 text-[#06281E] shadow">
-        NEW
+      {/* Subtle diagonal shimmer sweep to draw attention */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -skew-x-12 animate-shine-sweep"
+      />
+      <span className="absolute top-1.5 right-2.5 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-[0.14em] bg-gradient-to-r from-emerald-300 to-teal-300 text-[#052E26] shadow-[0_0_10px_rgba(52,211,153,0.75)]">
+        ★ NEW
       </span>
-      <img src={templeArrowsArt} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-amber-300/60" />
-      <div className="flex-1 min-w-0">
-        <p className="text-[14px] font-black uppercase tracking-[0.08em] text-white leading-tight">Temple Arrows</p>
-        <p className="text-[10px] font-semibold text-teal-100/85 leading-tight mt-0.5">Tap arrows out of the temple</p>
+      <div className="relative flex-shrink-0 w-16 h-16 rounded-xl p-[2px] bg-gradient-to-br from-amber-300 via-teal-300 to-amber-500 shadow-[0_0_14px_rgba(45,212,191,0.55)]">
+        <img src={templeArrowsArt} alt="" className="w-full h-full rounded-[10px] object-cover" />
       </div>
-      <div className="text-right flex-shrink-0">
-        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-300/85">Level</p>
-        <p className="text-xl font-black text-white leading-none tabular-nums">{level}</p>
+      <div className="relative flex-1 min-w-0 pr-1">
+        <p className="text-[15px] font-black uppercase tracking-[0.07em] text-white leading-tight drop-shadow">
+          Temple Arrows
+        </p>
+        <p className="text-[10.5px] font-semibold text-teal-100/90 leading-tight mt-0.5">
+          Tap arrows out of the temple
+        </p>
+        <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full bg-black/35 border border-amber-300/45">
+          <span className="text-[9px] font-black uppercase tracking-[0.14em] text-amber-300">Level</span>
+          <span className="text-[11px] font-black text-white tabular-nums leading-none">{level}</span>
+        </div>
+      </div>
+      <div className="relative flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 border border-yellow-100/80 flex items-center justify-center shadow-[0_3px_10px_rgba(245,158,11,0.55)]">
+        <IconPlay3D size={16} />
       </div>
     </motion.button>
   );
@@ -245,56 +260,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </motion.button>
 
-          {/* Tier 1: Hero 3D Play Button(s) */}
-          {canContinue ? (
-            <div className="grid grid-cols-2 gap-3 w-full mb-3.5">
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                onClick={onContinue}
-                id="home-continue-btn"
-                className="game-btn-continue py-3.5 px-3 rounded-2xl font-black uppercase flex flex-col items-center justify-center gap-0.5"
-              >
-                <span className="flex items-center gap-1.5 text-sm tracking-wider">
-                  <IconPlay3D size={17} />
-                  CONTINUE
-                </span>
-                <span className="text-[11px] font-black tabular-nums opacity-85">
-                  {score.toLocaleString()} pts
-                </span>
-              </motion.button>
+          {/* Tier 1: Single Hero 3D Play Button (resumes current game if in progress) */}
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={canContinue ? onContinue : (onQuickPlay ?? onStart)}
+            id="home-play-btn"
+            className="game-btn-play w-full py-4 sm:py-4.5 px-6 rounded-2xl font-black text-lg sm:text-xl tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-3.5"
+          >
+            <IconPlay3D size={22} />
+            <span>PLAY</span>
+            <span className="ml-1 px-2 py-0.5 rounded-full bg-black/25 border border-white/25 text-[10px] font-black tracking-widest">
+              {canContinue ? `${score.toLocaleString()} PTS` : '8×8'}
+            </span>
+          </motion.button>
 
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                onClick={onQuickPlay ?? onStart}
-                id="home-play-btn"
-                className="game-btn-play py-3.5 px-3 rounded-2xl font-black uppercase text-white flex flex-col items-center justify-center gap-0.5"
-              >
-                <span className="flex items-center gap-1.5 text-sm tracking-wider">
-                  <IconPlay3D size={17} />
-                  NEW GAME
-                </span>
-                <span className="text-[11px] font-black opacity-85 normal-case">
-                  Classic 8×8
-                </span>
-              </motion.button>
-            </div>
-          ) : (
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={onQuickPlay ?? onStart}
-              id="home-play-btn"
-              className="game-btn-play w-full py-4 sm:py-4.5 px-6 rounded-2xl font-black text-lg sm:text-xl tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-3.5"
-            >
-              <IconPlay3D size={22} />
-              <span>PLAY CLASSIC</span>
-              <span className="ml-1 px-2 py-0.5 rounded-full bg-black/25 border border-white/25 text-[10px] font-black tracking-widest">
-                8×8
-              </span>
-            </motion.button>
-          )}
+          {/* Tier 2: Featured Temple Arrows card right below PLAY */}
+          {onArrows && <TempleArrowsCard onClick={onArrows} />}
 
-          {/* Tier 2: 2 Rich 3D Mode Cards (Adventure + All Modes) */}
+          {/* Tier 3: 2 Rich 3D Mode Cards (Adventure + All Modes) */}
           <div className="grid grid-cols-2 gap-3 w-full">
             <motion.button
               id="home-journey-btn"
@@ -337,9 +321,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             </motion.button>
           </div>
-
-          {/* Temple Arrows: new mode, full-width card with the current level */}
-          {onArrows && <TempleArrowsCard onClick={onArrows} />}
         </div>
 
         {/* Carved Bottom Game Dock (3 Pedestals) + Version Footer */}

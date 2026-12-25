@@ -15,6 +15,8 @@ import React from 'react';
 export type ArtName =
   // special cells and power pieces (square, shown at cell size)
   | 'tile_gold' | 'tile_chest' | 'tile_mystery' | 'tile_stone' | 'tile_bomb' | 'tile_bomb_piece' | 'tile_rainbow'
+  // 3D glossy default cubes, one per block colour
+  | 'cube3d_red' | 'cube3d_blue' | 'cube3d_yellow' | 'cube3d_green' | 'cube3d_purple' | 'cube3d_orange' | 'cube3d_cyan'
   // regular blocks for the "Gem Art" skin, one per block colour
   | 'block_red' | 'block_blue' | 'block_yellow' | 'block_green' | 'block_purple' | 'block_orange' | 'block_cyan'
   // board styles: texture shown inside the board frame
@@ -40,6 +42,17 @@ for (const [path, url] of Object.entries(files)) {
 /** URL of an art slot, or undefined while the image has not been added */
 export const artUrl = (name: ArtName): string | undefined => ART[name];
 export const hasArt = (name: ArtName): boolean => Boolean(ART[name]);
+
+/** Every block colour has its 3D glossy default cube image */
+export const CUBE3D_ART_BY_COLOR: Record<string, ArtName> = {
+  '#FF5252': 'cube3d_red',
+  '#448AFF': 'cube3d_blue',
+  '#FFD740': 'cube3d_yellow',
+  '#69F0AE': 'cube3d_green',
+  '#E040FB': 'cube3d_purple',
+  '#FFAB40': 'cube3d_orange',
+  '#40C4FF': 'cube3d_cyan',
+};
 
 /** Every block colour has its Gem Art image */
 export const BLOCK_ART_BY_COLOR: Record<string, ArtName> = {

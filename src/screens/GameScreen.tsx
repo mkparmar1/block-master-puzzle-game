@@ -48,6 +48,7 @@ import {
   notifyLevelCompleted,
   onAdsStateUpdated,
   requestNotificationPermissionAfterAction,
+  showGameOverInterstitial,
   showRewardedAd,
 } from '../lib/appServices';
 
@@ -335,6 +336,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [showHintButton, setShowHintButton] = useState(false);
   const [adsState, setAdsState] = useState<AdsStateSnapshot | null>(null);
   const [isLoadingHintAd, setIsLoadingHintAd] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
   const [showRewardedModal, setShowRewardedModal] = useState(false);
   const [rewardedPromptDismissed, setRewardedPromptDismissed] = useState(false);
   const lastMoveTime = useRef(Date.now());
@@ -391,6 +393,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       triggerGameOver();
     }
   }, [isLoadingHintAd, grantFreeRefreshTray, triggerGameOver]);
+
+  const handleRestartWithAd = useCallback(async () => {
+    if (isRestarting) return;
+    setIsRestarting(true);
+    try {
+      await showGameOverInterstitial();
+    } finally {
+      setIsRestarting(false);
+      resetGame();
+    }
+  }, [isRestarting, resetGame]);
 
   useEffect(() => {
     if (isOutOfMoves && adsState) {
@@ -842,6 +855,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             </div>
           </div>
 
+          <TempleIconBtn
+            onClick={() => void handleRestartWithAd()}
+            ariaLabel="Restart game"
+          >
+            <RotateCcw size={18} className={cn('text-amber-300', isRestarting && 'animate-spin')} />
+          </TempleIconBtn>
+
           <TempleIconBtn variant="red" onClick={() => setIsPaused(true)} ariaLabel="Pause">
             <IconPause3D size={20} />
           </TempleIconBtn>
@@ -1214,7 +1234,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               <button
                 onClick={() => {
                   setIsPaused(false);
-                  resetGame();
+                  void handleRestartWithAd();
                 }}
                 className="aztlan-card-gold w-full py-3 rounded-full font-black text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2"
               >
