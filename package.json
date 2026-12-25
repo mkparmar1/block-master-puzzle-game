@@ -11,7 +11,9 @@
     "lint": "tsc --noEmit",
     "mobile:sync": "npm run build && npx cap sync",
     "mobile:open": "npx cap open android",
-    "hosting:publish": "powershell -ExecutionPolicy Bypass -File scripts/publish-privacy-policy.ps1"
+    "hosting:publish": "powershell -ExecutionPolicy Bypass -File scripts/publish-privacy-policy.ps1",
+    "test": "tsx --test src/arrow/arrow.test.ts",
+    "arrow:stats": "tsx scripts/arrow-stats.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.0",

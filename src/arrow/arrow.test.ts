@@ -1,0 +1,149 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Temple Arrows tests. Run: npm test  (Node's built-in test runner through tsx; no extra packages)
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateLevel } from './generator';
+import { bandForLevel, GENERATOR_VERSION } from './config';
+import { arrowShapeProblem, blockedCount, cellKey, firstBlocker, hasOverlap, isFree, occupancy } from './rules';
+import { solve } from './solver';
+import { createRng, hashSeed } from './rng';
+import { ARROW_SAVE_VERSION, START_LIVES, fromSave, grantExtraLife, newGame, tapArrow, toSave } from './game';
+import { Arrow, ArrowLevel } from './types';
+
+const LEVELS = 500;
+
+test('levels 1-500: valid shapes, no overlaps, solvable, at least one blocked arrow', () => {
+  for (let lv = 1; lv <= LEVELS; lv++) {
+    const L = generateLevel(lv);
+    assert.equal(L.size, bandForLevel(lv).size, `level ${lv} size`);
+    assert.ok(L.arrows.length >= 2, `level ${lv} has ${L.arrows.length} arrows`);
+    for (const a of L.arrows) assert.equal(arrowShapeProblem(a, L.size), null, `level ${lv} arrow ${a.id}`);
+    assert.equal(hasOverlap(L.arrows, L.size), false, `level ${lv} overlaps`);
+    assert.ok(solve(L.arrows, L.size), `level ${lv} not solvable`);
+    assert.ok(blockedCount(L.arrows, L.size) >= 1, `level ${lv} has no blocked arrow`);
+  }
+});
+
+test('levels 1-500: reverse placement order always clears the board', () => {
+  for (let lv = 1; lv <= LEVELS; lv++) {
+    const L = generateLevel(lv);
+    const left = [...L.arrows];
+    while (left.length) {
+      const a = left.pop()!;
+      assert.ok(isFree(a, occupancy(left.concat(a), L.size), L.size), `level ${lv}: arrow ${a.id} blocked in reverse order`);
+    }
+  }
+});
+
+test('levels 1-500: identical when generated twice', () => {
+  for (let lv = 1; lv <= LEVELS; lv++) {
+    assert.equal(JSON.stringify(generateLevel(lv)), JSON.stringify(generateLevel(lv)), `level ${lv} differs`);
+  }
+});
+
+test('seeded random numbers repeat for the same seed', () => {
+  const a = createRng(hashSeed('x')), b = createRng(hashSeed('x'));
+  for (let i = 0; i < 100; i++) assert.equal(a.next(), b.next());
+});
+
+// A small hand-made 5x5 board:
+//   row 0:  .  .  .  .  .
+//   row 1:  a  a> .  B^ .     arrow 0 (a): cells (1,0)->(1,1), head (1,1) points right
+//   row 2:  .  .  .  B  .     arrow 1 (B): cells (3,3)->(2,3)->(1,3), head (1,3) points up
+//   row 3:  .  .  .  B  .
+// Arrow 1 sits on arrow 0's exit path, so arrow 0 is blocked and arrow 1 is free.
+const SMALL: ArrowLevel = {
+  level: 1,
+  size: 5,
+  generatorVersion: GENERATOR_VERSION,
+  arrows: [
+    { id: 0, cells: [[1, 0], [1, 1]], dir: 'R' },
+    { id: 1, cells: [[3, 3], [2, 3], [1, 3]], dir: 'U' },
+  ],
+};
+
+test('blocked tap: flashes the blocker, costs a life, board unchanged', () => {
+  const s = newGame(SMALL);
+  assert.equal(firstBlocker(s.arrows[0], occupancy(s.arrows, 5), 5), 1);
+  const { state, outcome } = tapArrow(s, 0);
+  assert.equal(outcome.kind, 'blocked');
+  assert.equal(outcome.kind === 'blocked' && outcome.blockerId, 1);
+  assert.equal(state.lives, START_LIVES - 1);
+  assert.equal(state.arrows.length, 2);
+  assert.equal(state.status, 'playing');
+});
+
+test('clear tap: the arrow is removed at once; a repeat tap on it is ignored', () => {
+  const s = newGame(SMALL);
+  const first = tapArrow(s, 1);
+  assert.equal(first.outcome.kind, 'cleared');
+  assert.deepEqual(first.state.arrows.map((a) => a.id), [0]);
+  assert.equal(first.state.lives, START_LIVES);
+  const again = tapArrow(first.state, 1);
+  assert.equal(again.outcome.kind, 'ignored');
+  assert.equal(again.state, first.state);
+});
+
+test('level complete when the last arrow leaves; later taps are ignored', () => {
+  let s = newGame(SMALL);
+  s = tapArrow(s, 1).state;
+  s = tapArrow(s, 0).state;
+  assert.equal(s.status, 'complete');
+  assert.equal(s.arrows.length, 0);
+  assert.equal(tapArrow(s, 0).outcome.kind, 'ignored');
+});
+
+test('last life: the third blocked tap ends the level; one rewarded extra life per level', () => {
+  let s = newGame(SMALL);
+  for (let i = 0; i < START_LIVES; i++) s = tapArrow(s, 0).state;
+  assert.equal(s.lives, 0);
+  assert.equal(s.status, 'over');
+  assert.equal(tapArrow(s, 1).outcome.kind, 'ignored');
+  s = grantExtraLife(s);
+  assert.equal(s.status, 'playing');
+  assert.equal(s.lives, 1);
+  s = tapArrow(s, 0).state;
+  assert.equal(s.status, 'over');
+  assert.equal(grantExtraLife(s).status, 'over', 'second extra life refused');
+});
+
+test('save and restore keep the exact board in progress', () => {
+  let s = newGame(generateLevel(37));
+  const free = s.arrows.find((a) => isFree(a, occupancy(s.arrows, s.size), s.size))!;
+  s = tapArrow(s, free.id).state;
+  const blocked = s.arrows.find((a) => !isFree(a, occupancy(s.arrows, s.size), s.size))!;
+  s = tapArrow(s, blocked.id).state;
+  const restored = fromSave(JSON.parse(JSON.stringify(toSave(s))));
+  assert.ok(restored);
+  assert.deepEqual(restored, s);
+  assert.equal(toSave(s).saveVersion, ARROW_SAVE_VERSION);
+});
+
+test('restore uses the saved board, not the generator (a later difficulty change cannot break it)', () => {
+  const s = newGame(SMALL); // not what generateLevel(1) builds
+  const restored = fromSave(JSON.parse(JSON.stringify(toSave(s))))!;
+  assert.deepEqual(restored.arrows, s.arrows);
+  assert.notDeepEqual(restored.arrows, generateLevel(1).arrows);
+});
+
+test('broken or foreign saves are rejected, so the level just starts fresh', () => {
+  const good = toSave(newGame(SMALL));
+  assert.equal(fromSave(null), null);
+  assert.equal(fromSave({ ...good, saveVersion: 99 }), null);
+  assert.equal(fromSave({ ...good, status: 'weird' }), null);
+  const overlapping = { ...good, arrows: [good.arrows[0], { ...good.arrows[0], id: 5 }] };
+  assert.equal(fromSave(overlapping), null);
+  const badShape = { ...good, arrows: [{ id: 0, cells: [[0, 0], [2, 2]] as [number, number][], dir: 'R' as const }] };
+  assert.equal(fromSave(badShape), null);
+});
+
+test('shape rules: the head must point straight out of the body', () => {
+  const bent: Arrow = { id: 0, cells: [[2, 1], [2, 2]], dir: 'U' }; // body is left of the head, head points up
+  assert.notEqual(arrowShapeProblem(bent, 5), null);
+  assert.equal(cellKey(2, 3, 5), 13);
+});
