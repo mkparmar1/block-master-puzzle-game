@@ -61,35 +61,53 @@ export const ArrowTutorial: React.FC<ArrowTutorialProps> = ({ onDone }) => {
 
   const { title, text } = STEP_TEXT[step];
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[210] flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
-      <div className="aztlan-card-gold w-full max-w-xs rounded-[2rem] p-5 text-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300/80">Step {step + 1} of 3</p>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[210] flex items-center justify-center p-5 bg-black/55 backdrop-blur-[3px]"
+    >
+      <div
+        className="w-full max-w-xs rounded-[2rem] p-5 text-center relative"
+        style={{
+          background: 'linear-gradient(180deg, rgba(66,30,98,0.97) 0%, rgba(30,12,50,0.98) 100%)',
+          border: '2.5px solid #F5C443',
+          boxShadow: '0 8px 0 #150526, 0 18px 40px rgba(0,0,0,0.65), inset 0 2px 4px rgba(255,255,255,0.25)',
+        }}
+      >
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">Step {step + 1} of 3</p>
         <h2 className="text-2xl font-black text-white tracking-tight mt-1">{title}</h2>
-        <p className="text-sm text-slate-200 mt-1 mb-4 leading-snug">{text}</p>
+        <p className="text-sm text-purple-100/90 mt-1.5 mb-4 leading-snug">{text}</p>
 
         {step < 2 ? (
-          <div className="w-full max-w-[240px] mx-auto">
+          <div className="w-full max-w-[240px] mx-auto rounded-2xl p-2 bg-black/35 border border-amber-300/35">
             <ArrowBoard size={game.size} arrows={game.arrows} leaving={leaving} flash={flash} hintId={null} onTap={handleTap} onLeft={handleLeft} />
           </div>
         ) : (
-          <div className="flex items-center justify-center gap-6 my-2">
+          <div className="flex items-center justify-center gap-6 my-3">
             <div className="flex flex-col items-center gap-1">
-              <div className="flex gap-1">{[0, 1, 2].map((i) => <img key={i} src={lifeIcon} alt="" className="w-9 h-9 rounded-full" />)}</div>
+              <div className="flex gap-1">{[0, 1, 2].map((i) => <img key={i} src={lifeIcon} alt="" className="w-9 h-9 rounded-full border border-amber-300/60" />)}</div>
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">3 lives</span>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <img src={hintIcon} alt="" className="w-12 h-12 rounded-full" />
+              <img src={hintIcon} alt="" className="w-12 h-12 rounded-full border border-amber-300/60" />
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Hint</span>
             </div>
           </div>
         )}
 
-        {step === 2 ? (
-          <button onClick={onDone} className="aztlan-btn-gold w-full mt-4 py-3.5 rounded-full font-black text-base">PLAY</button>
-        ) : (
-          <button onClick={onDone} className="mt-4 text-xs font-bold text-slate-300 underline underline-offset-2">Skip tutorial</button>
-        )}
+        <button
+          onClick={onDone}
+          className="w-full mt-5 py-3 rounded-full font-black text-base uppercase tracking-wider active:scale-95 transition-transform"
+          style={{
+            background: 'linear-gradient(180deg, #FFF066 0%, #FFC91A 45%, #F59E0B 100%)',
+            border: '2.5px solid #FEF08A',
+            color: '#5C2300',
+            boxShadow: '0 4px 0 #92400E, 0 8px 18px rgba(245,158,11,0.45), inset 0 2px 3px rgba(255,255,255,0.6)',
+          }}
+        >
+          {step === 2 ? 'PLAY' : 'Skip Tutorial'}
+        </button>
       </div>
     </motion.div>
   );

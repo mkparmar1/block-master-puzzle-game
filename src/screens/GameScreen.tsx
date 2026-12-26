@@ -764,8 +764,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const chamberProgressPct = chamberTarget > 0 ? Math.min(100, Math.round((chamberCurrent / chamberTarget) * 100)) : 0;
 
   return (
-    <AztlanBackdrop>
-      <div className="gs-root flex flex-col items-center h-full px-3 pt-safe pb-2 overflow-hidden relative">
+    <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
+      {/* Dedicated lush jungle temple gameplay background */}
+      <img
+        src="/assets/bg/temple-play-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ background: 'radial-gradient(circle at 50% 48%, rgba(20,10,8,0.12) 0%, rgba(16,8,28,0.42) 100%)' }}
+      />
+      <div className="gs-root flex flex-col items-center h-full px-3 pt-safe pb-2 overflow-hidden relative z-10">
       {/* Achievement Toast */}
       <AchievementToast achievements={newAchievements} onDone={clearNewAchievements} />
 
@@ -872,9 +883,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
             <RotateCcw size={17} className={cn('text-amber-300', isRestarting && 'animate-spin')} />
           </TempleIconBtn>
 
-          <TempleIconBtn variant="red" onClick={() => setIsPaused(true)} ariaLabel="Pause">
-            <IconPause3D size={19} />
-          </TempleIconBtn>
+          <button
+            type="button"
+            onClick={() => setIsPaused(true)}
+            aria-label="Pause"
+            className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
+            style={{
+              background: 'linear-gradient(180deg, #FFE066 0%, #F59E0B 65%, #D97706 100%)',
+              border: '2px solid #FEF08A',
+              boxShadow: '0 3px 0 #92400E, 0 6px 14px rgba(0,0,0,0.45), inset 0 2px 2px rgba(255,255,255,0.55)',
+            }}
+          >
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <span className="w-1.5 h-4 rounded-sm bg-[#5C2300]" />
+              <span className="w-1.5 h-4 rounded-sm bg-[#5C2300]" />
+            </span>
+          </button>
         </div>
 
         {/* Zen and Bomb Rush: one line saying what this mode is about */}
@@ -886,10 +910,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           </div>
         )}
 
-        {/* Temple Surges: what comes next and how close it is (Classic) */}
+        {/* Temple Surges: clean dark pill so progress reads clearly over jungle leaves */}
         {surgesActive && (
-          <div className="w-full flex items-center gap-2 px-1" aria-label={`Next surprise at ${nextSurgeAt}`}>
-            <div className="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden border border-amber-400/15">
+          <div className="w-full flex items-center gap-2 px-3 py-1 rounded-full bg-black/55 border border-amber-300/35 backdrop-blur-[2px]" aria-label={`Next surprise at ${nextSurgeAt}`}>
+            <div className="flex-1 h-2 rounded-full bg-black/60 overflow-hidden border border-amber-400/25">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
                 style={{ width: `${surgeProgressPct}%` }}
@@ -1108,7 +1132,22 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
           }}
           disabled={isLoadingHintAd || (!adsState?.canShowRewarded && refreshCharges <= 0)}
           aria-label="Watch ad to refresh blocks"
-          className="absolute -top-4 right-3 z-20 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] font-black text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200 disabled:opacity-45"
+          className="absolute -top-3.5 right-3 z-20 px-3 py-1 rounded-full font-black text-[11px] flex items-center gap-1 border-2 transition-opacity"
+          style={
+            isLoadingHintAd || adsState?.canShowRewarded || refreshCharges > 0
+              ? {
+                  background: 'linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)',
+                  borderColor: '#FEF9C3',
+                  color: '#451A03',
+                  boxShadow: '0 3px 10px rgba(0,0,0,0.45)',
+                }
+              : {
+                  background: 'rgba(38, 18, 58, 0.92)',
+                  borderColor: 'rgba(245, 196, 67, 0.4)',
+                  color: 'rgba(253, 230, 138, 0.55)',
+                  boxShadow: '0 3px 8px rgba(0,0,0,0.35)',
+                }
+          }
         >
           <RefreshCw size={12} className={isLoadingHintAd ? 'animate-spin' : undefined} />
           <IconBolt3D size={13} />
@@ -1117,19 +1156,29 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
         <div
           // No overflow clipping here: a dragged piece must stay visible over the board and outside the tray
-          className="w-full grid grid-cols-3 items-center rounded-[1.6rem] py-2.5 sm:py-3 px-1"
+          className="w-full grid grid-cols-3 gap-2 items-center rounded-2xl p-2"
           style={{
-            minHeight: '5.2rem',
-            background: 'rgba(18, 8, 35, 0.9)',
-            border: '1.5px solid rgba(229, 184, 66, 0.25)',
-            boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.5), 0 10px 28px rgba(0,0,0,0.45)',
+            minHeight: '5.6rem',
+            background: 'linear-gradient(180deg, #3A1D4D 0%, #1F0D2E 100%)',
+            border: '2.5px solid #D49A42',
+            boxShadow: '0 4px 0 #12061D, 0 10px 26px rgba(0,0,0,0.58), inset 0 2px 3px rgba(255,220,145,0.28)',
           }}
         >
           <AnimatePresence mode="popLayout">
             {localBlocks.map((block) => (
-              <motion.div key={block.id} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
+              <motion.div
+                key={block.id}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
                 transition={{ duration: 0.14 }}
-                className="group flex items-center justify-center w-full h-20 p-1 sm:p-2">
+                className="group flex items-center justify-center w-full h-[5.1rem] p-1.5 rounded-xl"
+                style={{
+                  background: 'radial-gradient(circle at 50% 45%, rgba(28,16,42,0.92) 0%, rgba(12,6,22,0.96) 100%)',
+                  border: '1.5px solid rgba(212,154,66,0.38)',
+                  boxShadow: 'inset 0 3px 8px rgba(0,0,0,0.75), 0 1px 0 rgba(255,220,145,0.12)',
+                }}
+              >
                 <DraggableBlock
                   block={block}
                   gridRef={gridRef}
@@ -1147,24 +1196,36 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
 
       {/* Opening-move Boosters (Classic / Tide / Sudoku / Bomb Rush / Adventure, before first move) */}
       {blocksPlaced === 0 && !activePuzzle && !isDailyChallenge && !isGameOver && (
-        <div className="flex items-center justify-center gap-2 w-full max-w-md py-1 z-10">
+        <div className="flex items-center justify-center gap-3 w-full max-w-md pt-2 pb-1 z-10">
           <button
             type="button"
             disabled={playerStars < 20 || availableBlocks.every((b) => Boolean(b.power))}
             onClick={() => { if (grantStarterPower('bomb', 20)) vibrate(30); }}
-            className="aztlan-card-gold px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200 flex items-center gap-1 disabled:opacity-40"
+            className="flex-1 max-w-[165px] py-2 px-4 rounded-full text-xs font-black uppercase tracking-wider text-white flex items-center justify-center gap-1.5 disabled:opacity-45 active:scale-95 transition-transform"
+            style={{
+              background: 'linear-gradient(180deg, #4E2278 0%, #240B40 100%)',
+              border: '2px solid #F5C443',
+              boxShadow: '0 3px 0 #140526, 0 6px 14px rgba(0,0,0,0.45), inset 0 1px 2px rgba(255,255,255,0.22)',
+            }}
           >
-            <span>💣 Bomb</span>
-            <span className="text-amber-300">20★</span>
+            <span className="text-sm">💣</span>
+            <span>Bomb</span>
+            <span className="text-amber-300 tabular-nums">20★</span>
           </button>
           <button
             type="button"
             disabled={playerStars < 30 || availableBlocks.every((b) => Boolean(b.power))}
             onClick={() => { if (grantStarterPower('rainbow', 30)) vibrate(30); }}
-            className="aztlan-card-gold px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200 flex items-center gap-1 disabled:opacity-40"
+            className="flex-1 max-w-[165px] py-2 px-4 rounded-full text-xs font-black uppercase tracking-wider text-white flex items-center justify-center gap-1.5 disabled:opacity-45 active:scale-95 transition-transform"
+            style={{
+              background: 'linear-gradient(180deg, #4E2278 0%, #240B40 100%)',
+              border: '2px solid #F5C443',
+              boxShadow: '0 3px 0 #140526, 0 6px 14px rgba(0,0,0,0.45), inset 0 1px 2px rgba(255,255,255,0.22)',
+            }}
           >
-            <span>🌈 Rainbow</span>
-            <span className="text-amber-300">30★</span>
+            <span className="text-sm">🌈</span>
+            <span>Rainbow</span>
+            <span className="text-amber-300 tabular-nums">30★</span>
           </button>
         </div>
       )}
@@ -1401,6 +1462,6 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         return <BeamFx key={f.id} rect={f.rect} x={f.x} y={f.y} cell={f.cell} />;
       })}
       </div>
-    </AztlanBackdrop>
+    </div>
   );
 };

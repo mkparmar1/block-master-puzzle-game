@@ -48,10 +48,10 @@ function getStarRating(score: number, difficulty: string): number {
 const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string | number; accent?: boolean }> = ({
   icon, label, value, accent
 }) => (
-  <div className="aztlan-card flex flex-col items-center gap-1 p-3 rounded-2xl border border-amber-400/20">
+  <div className="aztlan-card flex flex-col items-center gap-0.5 px-2 py-2 rounded-xl border border-amber-400/20">
     <div className={`${accent ? 'text-amber-400' : 'text-amber-300/75'}`}>{icon}</div>
-    <span className={`text-xl font-black ${accent ? 'text-amber-300' : 'text-white'}`}>{value}</span>
-    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest text-center">{label}</span>
+    <span className={`text-base font-black leading-none ${accent ? 'text-amber-300' : 'text-white'}`}>{value}</span>
+    <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider text-center">{label}</span>
   </div>
 );
 
@@ -211,36 +211,38 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
   }, [isNewBest, currentTheme]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 bg-black/75 backdrop-blur-md overflow-y-auto">
       <motion.div
-        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        initial={{ scale: 0.9, opacity: 0, y: 16 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-        className="aztlan-card-gold w-full max-w-[92vw] sm:max-w-sm rounded-[2.2rem] overflow-hidden"
+        className="aztlan-card-gold w-full max-w-[92vw] sm:max-w-sm max-h-[94dvh] rounded-[1.8rem] overflow-y-auto no-scrollbar"
       >
-        <div className="p-6 text-center relative overflow-hidden">
-          <SuccessModalHeader
-            variant={isNewBest ? 'newbest' : 'victory'}
-            title={isNewBest ? 'NEW BEST!' : 'GAME OVER'}
-            subtitle={isNewBest ? 'New High Score' : undefined}
-          />
+        <div className="px-4 py-4 text-center relative overflow-hidden">
+          <div className="-mt-2 -mb-2 scale-90 origin-top">
+            <SuccessModalHeader
+              variant={isNewBest ? 'newbest' : 'victory'}
+              title={isNewBest ? 'NEW BEST!' : 'GAME OVER'}
+              subtitle={isNewBest ? 'New High Score' : undefined}
+            />
+          </div>
 
           {/* Star Rating */}
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            transition={{ delay: 0.3, type: 'spring', stiffness: 300 }}
-            className="flex items-center justify-center gap-1 mb-4"
+            transition={{ delay: 0.25, type: 'spring', stiffness: 300 }}
+            className="flex items-center justify-center gap-1 mb-2.5"
           >
             {[1, 2, 3].map((s) => (
               <motion.div
                 key={s}
                 initial={{ rotate: -30, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
-                transition={{ delay: 0.3 + s * 0.1, type: 'spring', stiffness: 400 }}
+                transition={{ delay: 0.25 + s * 0.08, type: 'spring', stiffness: 400 }}
               >
                 <Star
-                  size={26}
+                  size={22}
                   className={s <= stars ? 'text-amber-400' : 'text-slate-700'}
                   fill={s <= stars ? 'currentColor' : 'none'}
                 />
@@ -249,82 +251,92 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
           </motion.div>
 
           {/* Main Scores */}
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="aztlan-card p-3.5 rounded-2xl border border-amber-400/20">
-              <span className="block text-[9px] font-black uppercase tracking-widest text-amber-300/75 mb-1">SCORE</span>
-              <span className="text-2xl font-black text-white">{score.toLocaleString()}</span>
+          <div className="grid grid-cols-2 gap-2 mb-2.5">
+            <div className="aztlan-card px-2.5 py-2 rounded-xl border border-amber-400/20 min-w-0 overflow-hidden">
+              <span className="block text-[8px] font-black uppercase tracking-widest text-amber-300/75 mb-0.5">SCORE</span>
+              <span className="text-xl font-black text-white tabular-nums truncate block">{score.toLocaleString()}</span>
             </div>
-            <div className="aztlan-card p-3.5 rounded-2xl border border-amber-400/20">
-              <span className="block text-[9px] font-black uppercase tracking-widest text-amber-300/75 mb-1">BEST</span>
-              <span className="text-2xl font-black text-amber-300">
+            <div className="aztlan-card px-2.5 py-2 rounded-xl border border-amber-400/20 min-w-0 overflow-hidden">
+              <span className="block text-[8px] font-black uppercase tracking-widest text-amber-300/75 mb-0.5">BEST</span>
+              <span className="text-xl font-black text-amber-300 tabular-nums truncate block">
                 {highScore.toLocaleString()}
               </span>
             </div>
           </div>
 
           {/* Session Stats */}
-          <div className="grid grid-cols-3 gap-2 mb-4">
-            <StatCard icon={<LayoutGrid size={16} />} label="Blocks" value={blocksPlaced} />
-            <StatCard icon={<Target size={16} />} label="Lines" value={totalLinesCleared} />
-            <StatCard icon={<Zap size={16} />} label="Max Combo" value={`${maxCombo}x`} accent={maxCombo >= 3} />
+          <div className="grid grid-cols-3 gap-1.5 mb-2.5">
+            <StatCard icon={<LayoutGrid size={14} />} label="Blocks" value={blocksPlaced} />
+            <StatCard icon={<Target size={14} />} label="Lines" value={totalLinesCleared} />
+            <StatCard icon={<Zap size={14} />} label="Combo" value={`${maxCombo}x`} accent={maxCombo >= 3} />
           </div>
 
-          {/* Native Ad or House Ad fallback slot — below score & stats, separated from Play Again */}
+          {/* Native Ad or Dot Widgets promo fallback slot — always clickable to Google Play */}
           {adsState?.canShowNative && (
             <div
               ref={nativeSlotRef}
-              className="w-full mb-5 rounded-2xl overflow-hidden"
+              className="w-full mb-2.5 rounded-xl overflow-hidden"
               style={{ minHeight: nativeLoaded ? 88 : 1 }}
             />
           )}
-          {!nativeLoaded && houseAd && (
-            <div className="w-full mb-5">
-              <HouseAdCard item={houseAd} placement="game_over" />
+          {!nativeLoaded && (
+            <div className="w-full mb-2.5">
+              <HouseAdCard
+                item={houseAd ?? {
+                  package: 'com.dotwidgets.pro',
+                  title: 'Dot Widgets',
+                  text: 'Dot-matrix widgets for your home screen',
+                  icon_url: '',
+                  cta: 'Install',
+                  weight: 1,
+                }}
+                placement="game_over"
+              />
             </div>
           )}
 
           {/* XP / Rank bar */}
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="aztlan-card p-3 rounded-2xl border border-white/10 mb-5"
+            transition={{ delay: 0.4 }}
+            className="aztlan-card px-3 py-2 rounded-xl border border-white/10 mb-3"
           >
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">{rank.emoji}</span>
-                <span className="font-black text-white text-sm">{rank.title}</span>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-base leading-none">{rank.emoji}</span>
+                <span className="font-black text-white text-xs">{rank.title}</span>
               </div>
-              <span className="text-[10px] font-bold text-amber-300">{xp.toLocaleString()} XP</span>
+              <span className="text-[10px] font-bold text-amber-300 tabular-nums">{xp.toLocaleString()} XP</span>
             </div>
             <div className="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: nextRank ? `${Math.min(100, ((xp - rank.minXP) / (nextRank.minXP - rank.minXP)) * 100)}%` : '100%' }}
-                transition={{ duration: 1, delay: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.8, delay: 0.45, ease: 'easeOut' }}
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200"
               />
             </div>
             {nextRank && (
-              <p className="text-[9px] text-slate-400 mt-1 text-right">
+              <p className="text-[8.5px] text-slate-400 mt-1 text-right leading-none">
                 {(nextRank.minXP - xp).toLocaleString()} XP to {nextRank.emoji} {nextRank.title}
               </p>
             )}
           </motion.div>
 
-          {/* Buttons: Big Animated Watch Ad CTA first, smaller compact secondary controls below */}
-          <div className="flex flex-col gap-2.5">
+          {/* Buttons: Big Animated Watch Ad CTA first, compact secondary controls below */}
+          <div className="flex flex-col gap-2">
             {adsState?.canShowRewarded && !hasUsedAdContinue && (
               <motion.button
                 whileTap={{ scale: 0.96 }}
                 disabled={rewardBusy !== null}
                 onClick={() => void handleRewardContinue()}
-                className="aztlan-watch-ad-btn flex items-center justify-center gap-3 w-full py-4 px-5 rounded-full font-black text-base uppercase tracking-wide disabled:opacity-60"
+                className="aztlan-watch-ad-btn flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-full font-black text-sm uppercase tracking-wide disabled:opacity-60"
               >
-                <span className="w-8 h-8 rounded-full bg-[#06281E]/20 border border-[#06281E]/30 flex items-center justify-center flex-shrink-0">
-                  <Play size={16} fill="#06281E" className="ml-0.5" />
+                <span className="w-7 h-7 rounded-full bg-[#06281E]/20 border border-[#06281E]/30 flex items-center justify-center flex-shrink-0">
+                  <Play size={14} fill="#06281E" className="ml-0.5" />
                 </span>
-                <span>{rewardBusy === 'continue' ? 'LOADING AD...' : 'WATCH AD • CONTINUE GAME'}</span>
+                <span>{rewardBusy === 'continue' ? 'LOADING AD...' : 'WATCH AD • CONTINUE'}</span>
               </motion.button>
             )}
 

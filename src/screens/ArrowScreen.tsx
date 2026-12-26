@@ -14,8 +14,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Play, RotateCcw } from 'lucide-react';
-import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { ChevronLeft, Play, RotateCcw, Star } from 'lucide-react';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { safeConfetti } from '../lib/safeConfetti';
+import { TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArrowBoard, BlockedFlash, LeavingArrow, leaveDuration } from '../components/ArrowBoard';
 import { generateLevel } from '../arrow/generator';
 import { EXTREME_FROM_SIZE } from '../arrow/config';
@@ -71,6 +73,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   /** A rewarded or interstitial ad is open: ignore taps and buttons until it closes */
   const [adBusy, setAdBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [clearStats, setClearStats] = useState<{ stars: number; bonus: number; lives: number; isNewBest: boolean; isMilestone: boolean } | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
   const [interstitialEvery, setInterstitialEvery] = useState(10);
   // Latest board, for code that runs after an ad closes
@@ -140,9 +143,21 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
         logArrow('arrow_level_complete', state);
         // A level never cleared before counts like a new high score for the Play rating prompt
         const newBest = useArrowStore.getState().bestLevel > prevBest;
+        const livesLeft = Math.max(1, state.lives);
+        const starsEarned = livesLeft >= START_LIVES ? 3 : livesLeft === 2 ? 2 : 1;
+        const bonusStars = starsEarned * 10;
+        const isMilestone = state.level % 5 === 0;
+        usePlayerStore.getState().addStars(bonusStars);
+        setClearStats({ stars: starsEarned, bonus: bonusStars, lives: livesLeft, isNewBest: newBest, isMilestone });
         popupTimer.current = window.setTimeout(() => {
           setPopup('complete');
           playEffectAudio('new_record', soundEnabled, soundVolume);
+          safeConfetti({
+            particleCount: isMilestone ? 90 : 55,
+            spread: 75,
+            origin: { y: 0.52 },
+            colors: ['#F5C443', '#2DD4BF', '#38B6F6', '#F02E2E', '#55D43C', '#C042F5'],
+          });
           // Play's in-app rating card, over the "Temple Cleared!" popup (the app's review rules decide)
           void notifyLevelCompleted(newBest);
         }, leaveDuration(outcome.arrow, state.size) + 150);
@@ -227,24 +242,42 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <AztlanBackdrop>
-      <div className="flex flex-col items-center h-full px-3 pt-safe pb-3 overflow-hidden">
+    <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
+      {/* Dedicated lush jungle temple background matching Home & Classic Play */}
+      <img
+        src="/assets/bg/temple-play-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ background: 'radial-gradient(circle at 50% 48%, rgba(20,10,8,0.12) 0%, rgba(16,8,28,0.44) 100%)' }}
+      />
+      <div className="relative z-10 flex flex-col items-center h-full px-3 pt-safe pb-3 overflow-hidden">
         {/* Top bar: back, level, lives */}
         <div className="w-full max-w-md flex items-center justify-between gap-2 pt-2">
           <TempleIconBtn onClick={onBack} ariaLabel="Back">
             <ChevronLeft size={22} className="text-amber-300" />
           </TempleIconBtn>
-          <div className="aztlan-card-gold rounded-2xl px-4 py-1.5 text-center">
+          <div
+            className="rounded-2xl px-5 py-1.5 text-center"
+            style={{
+              background: 'linear-gradient(180deg, #4E2278 0%, #240B40 100%)',
+              border: '2px solid #F5C443',
+              boxShadow: '0 3px 0 #140526, 0 6px 14px rgba(0,0,0,0.45)',
+            }}
+          >
             {game && game.size >= EXTREME_FROM_SIZE ? (
               <p className="text-[9px] font-black uppercase tracking-[0.2em] text-red-400">Extreme</p>
             ) : (
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/80">Temple Arrows</p>
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/90">Temple Arrows</p>
             )}
             <p className="text-lg font-black text-white leading-tight">Level {level}</p>
           </div>
           <div className="flex items-center gap-1" aria-label={`${game?.lives ?? START_LIVES} lives left`}>
             {Array.from({ length: START_LIVES }, (_, i) => (
-              <img key={i} src={lifeIcon} alt="" className="w-8 h-8 rounded-full transition-all"
+              <img key={i} src={lifeIcon} alt="" className="w-8 h-8 rounded-full border border-amber-300/60 transition-all"
                 style={{ opacity: game && i < game.lives ? 1 : 0.22, filter: game && i < game.lives ? 'none' : 'grayscale(1)' }} />
             ))}
           </div>
@@ -288,10 +321,75 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
               className="aztlan-card-gold w-full max-w-xs rounded-[2rem] p-6 text-center">
               {popup === 'complete' ? (
                 <>
-                  <img src={victoryArt} alt="" className="w-32 h-32 mx-auto -mt-2 mb-2 rounded-full" />
-                  <h2 className="text-3xl font-black text-amber-300 tracking-tight">Temple Cleared!</h2>
-                  <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mt-1 mb-5">Level {level} complete</p>
-                  <button onClick={() => void nextLevel()} disabled={adBusy} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base">NEXT LEVEL</button>
+                  <div className="relative w-28 h-28 mx-auto -mt-10 mb-1">
+                    <motion.img
+                      src={victoryArt}
+                      alt=""
+                      initial={{ scale: 0.5, rotate: -10 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+                      className="w-full h-full rounded-full border-2 border-amber-300 shadow-[0_0_28px_rgba(245,196,67,0.55)]"
+                    />
+                    {(clearStats?.isMilestone || clearStats?.isNewBest) && (
+                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-300 to-teal-300 text-[#052E26] text-[9px] font-black uppercase tracking-[0.14em] shadow">
+                        {clearStats.isMilestone ? `★ MILESTONE LV ${level}` : '🏆 NEW BEST'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Animated 1–3 Star Rating */}
+                  <div className="flex items-center justify-center gap-2 mt-3 mb-1">
+                    {[1, 2, 3].map((i) => {
+                      const earned = (clearStats?.stars ?? 3) >= i;
+                      return (
+                        <motion.div
+                          key={i}
+                          initial={{ scale: 0, rotate: -25 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ delay: 0.12 * i, type: 'spring', stiffness: 320, damping: 14 }}
+                          className={i === 2 ? '-mt-2' : undefined}
+                        >
+                          <Star
+                            size={i === 2 ? 36 : 28}
+                            className={earned ? 'text-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,0.85)]' : 'text-slate-600'}
+                            fill={earned ? '#FCD34D' : 'none'}
+                            strokeWidth={2}
+                          />
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+
+                  <h2 className="text-3xl font-black text-amber-300 tracking-tight leading-tight">
+                    {(clearStats?.stars ?? 3) === 3 ? 'FLAWLESS!' : clearStats?.stars === 2 ? 'AWESOME!' : 'CLUTCH CLEAR!'}
+                  </h2>
+                  <p className="text-xs font-semibold text-teal-100/90 mt-0.5">
+                    {(clearStats?.stars ?? 3) === 3
+                      ? 'Perfect run — zero mistakes!'
+                      : clearStats?.stars === 2
+                        ? 'Sharp eyes, temple master!'
+                        : 'You conquered the temple!'}
+                  </p>
+
+                  {/* Challenge Stats & Star Reward Strip */}
+                  <div className="grid grid-cols-3 gap-2 my-4">
+                    <div className="rounded-xl bg-black/35 border border-amber-300/25 py-2 px-1">
+                      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Level</p>
+                      <p className="text-sm font-black text-white tabular-nums">{level}</p>
+                    </div>
+                    <div className="rounded-xl bg-black/35 border border-amber-300/25 py-2 px-1">
+                      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Lives</p>
+                      <p className="text-sm font-black text-rose-300 tabular-nums">{clearStats?.lives ?? START_LIVES}/{START_LIVES}</p>
+                    </div>
+                    <div className="rounded-xl bg-amber-400/15 border border-amber-300/50 py-2 px-1">
+                      <p className="text-[9px] font-black uppercase tracking-wider text-amber-300">Reward</p>
+                      <p className="text-sm font-black text-amber-200 tabular-nums">+{clearStats?.bonus ?? 30} ★</p>
+                    </div>
+                  </div>
+
+                  <button onClick={() => void nextLevel()} disabled={adBusy} className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base shadow-[0_6px_20px_rgba(245,196,67,0.4)]">
+                    NEXT LEVEL →
+                  </button>
                 </>
               ) : (
                 <>
@@ -318,6 +416,6 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
 
       {/* First visit: the 3-step tutorial */}
       <AnimatePresence>{!tutorialSeen && <ArrowTutorial onDone={finishTutorial} />}</AnimatePresence>
-    </AztlanBackdrop>
+    </div>
   );
 };

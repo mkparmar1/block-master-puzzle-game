@@ -17,6 +17,8 @@ import { JourneyScreen } from './screens/JourneyScreen';
 import { ModesScreen } from './screens/ModesScreen';
 import { PuzzlesScreen } from './screens/PuzzlesScreen';
 import { ArrowScreen } from './screens/ArrowScreen';
+import { TrafficScreen } from './screens/TrafficScreen';
+import { DotWidgetsPromoBadge } from './components/HouseAdCard';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
 import { useThemeStore } from './store/useThemeStore';
@@ -40,12 +42,13 @@ import {
   startFlexibleUpdate,
 } from './lib/appServices';
 
-type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles' | 'arrow';
+type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles' | 'arrow' | 'traffic';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   // Temple Arrows can open from Home or More Modes; Back returns to where it was opened
   const [arrowReturn, setArrowReturn] = useState<Screen>('home');
+  const [trafficReturn, setTrafficReturn] = useState<Screen>('modes');
   // Remote Config arrow_mode_enabled: off hides the entry cards only, so a level in progress can finish
   const [arrowEnabled, setArrowEnabled] = useState(true);
   useEffect(() => {
@@ -364,6 +367,7 @@ export default function App() {
               }}
               onPuzzles={() => setCurrentScreen('puzzles')}
               onArrows={arrowEnabled ? () => { setArrowReturn('modes'); setCurrentScreen('arrow'); } : undefined}
+              onTraffic={() => { setTrafficReturn('modes'); setCurrentScreen('traffic'); }}
               onCustom={handleGoToSelection}
             />
           </motion.div>
@@ -371,6 +375,11 @@ export default function App() {
         {!isSplashVisible && currentScreen === 'arrow' && (
           <motion.div key="arrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <ArrowScreen onBack={() => setCurrentScreen(arrowReturn)} />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'traffic' && (
+          <motion.div key="traffic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <TrafficScreen onBack={() => setCurrentScreen(trafficReturn)} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'puzzles' && (
@@ -530,6 +539,11 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Compact Dot Widgets promo pill shown across screens — opens Google Play directly */}
+      {!isSplashVisible && !isGameOver && currentScreen !== 'tutorial' && currentScreen !== 'home' && currentScreen !== 'traffic' && (
+        <DotWidgetsPromoBadge placement={currentScreen} bottomOffsetPx={screenBottomPx} />
+      )}
     </div>
   );
 }

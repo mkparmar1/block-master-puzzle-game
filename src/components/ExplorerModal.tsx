@@ -50,12 +50,12 @@ const SPIN_WEDGES = [
 const SPIN_COOLDOWN_MS = 4 * 60 * 60 * 1000;
 
 const COLLECTION_THEMES = [
-  { id: 'aztlan_classic', title: 'Classic Temple', subtitle: 'PURPLE & GOLD', swatch: '#1E1136', img: '/assets/bg/aztec-temple.jpg', cost: 0 },
-  { id: 'emerald_jungle', title: 'Emerald Jungle', subtitle: 'FOREST EMERALD', swatch: '#0D3B26', img: '/assets/bg/emerald-jungle.jpg', cost: 0 },
-  { id: 'volcano_caldera', title: 'Volcano Lava', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', img: '/assets/bg/volcano-lava.jpg', cost: 200 },
-  { id: 'arctic', title: 'Arctic Ice', subtitle: 'CRYSTAL FROST', swatch: '#0B2942', img: '/assets/bg/arctic-ice.jpg', cost: 250 },
-  { id: 'sunset', title: 'Golden Palace', subtitle: 'ROYAL TREASURE', swatch: '#422006', img: '/assets/bg/golden-palace.jpg', cost: 300 },
-  { id: 'cyber_matrix', title: 'Cyber Neon', subtitle: 'SYNTHWAVE GRID', swatch: '#1E1B4B', img: '/assets/bg/cyber-neon.jpg', cost: 350 },
+  { id: 'aztlan_classic', title: 'Classic', subtitle: 'TEMPLE GATE', swatch: '#1E1136', img: '/assets/bg/temple-home-bright.jpg', cost: 0 },
+  { id: 'emerald_jungle', title: 'Jungle', subtitle: 'EMERALD', swatch: '#0D3B26', img: '/assets/bg/emerald-jungle.jpg', cost: 0 },
+  { id: 'arctic', title: 'Ocean Ice', subtitle: 'CRYSTAL FROST', swatch: '#0B2942', img: '/assets/bg/arctic-ice.jpg', cost: 250 },
+  { id: 'volcano_caldera', title: 'Volcano', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', img: '/assets/bg/volcano-lava.jpg', cost: 200 },
+  { id: 'sunset', title: 'Palace', subtitle: 'ROYAL TREASURE', swatch: '#422006', img: '/assets/bg/golden-palace.jpg', cost: 300 },
+  { id: 'cyber_matrix', title: 'Neon', subtitle: 'SYNTHWAVE GRID', swatch: '#1E1B4B', img: '/assets/bg/cyber-neon.jpg', cost: 350 },
 ];
 
 const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
@@ -70,6 +70,7 @@ const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; 
 
 export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab, onClose }) => {
   const [tab, setTab] = useState<ExplorerTab>(initialTab);
+  const [collectionSubTab, setCollectionSubTab] = useState<'themes' | 'skins' | 'boards'>('themes');
   const [isSpinning, setIsSpinning] = useState(false);
   const [wheelAngle, setWheelAngle] = useState(0);
   const [spinMessage, setSpinMessage] = useState<string | null>(null);
@@ -318,22 +319,43 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
             </button>
           </div>
 
-          {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* Compact Body */}
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
             {tab === 'collections' && (
               <>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-2xl font-black italic tracking-tight text-amber-300">
-                      TEMPLE COLLECTIONS
-                    </h2>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300/80 mt-1">
-                      UNLOCK THEMES AND BLOCK SKINS WITH STARS.
-                    </p>
+                {/* Compact Header Row: carved wooden THEMES pill + Stars pill */}
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className="px-4 py-1 rounded-full"
+                    style={{
+                      background: 'linear-gradient(180deg, #8B4C20 0%, #562B0E 100%)',
+                      border: '2px solid #F5C443',
+                      boxShadow: '0 2px 0 #2D1405, 0 4px 10px rgba(0,0,0,0.4)',
+                    }}
+                  >
+                    <span className="text-xs font-black uppercase tracking-[0.2em] text-amber-200">THEMES</span>
                   </div>
-                  <div className="px-3 py-1.5 rounded-full border border-amber-400/50 bg-amber-500/10 flex items-center gap-1.5 flex-shrink-0">
-                    <Star size={13} fill="#F5C443" className="text-amber-300" />
-                    <span className="text-xs font-black text-amber-300">{stars}</span>
+                  <div className="px-2.5 py-1 rounded-full border border-amber-400/60 bg-amber-500/15 flex items-center gap-1 flex-shrink-0">
+                    <Star size={12} fill="#F5C443" className="text-amber-300" />
+                    <span className="text-xs font-black text-amber-200 tabular-nums">{stars}</span>
+                  </div>
+                </div>
+
+                {/* Compact 1-line Ad Unlock Progress + optional Watch Ad button */}
+                <div className={`px-3 py-2 rounded-xl border ${dailyAdUnlockTokens > 0 ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-amber-400/30 bg-black/30'}`}>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <p className="text-[10px] font-black text-white">
+                      {dailyAdUnlockTokens > 0 ? '🎁 Free Unlock Ready!' : '🎬 10 Ads = Free Unlock'}
+                    </p>
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${dailyAdUnlockTokens > 0 ? 'bg-emerald-500/25 text-emerald-200' : 'bg-amber-400/15 text-amber-300'}`}>
+                      {dailyAdUnlockTokens > 0 ? `${dailyAdUnlockTokens} FREE` : `${clampedDailyAds}/10`}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden bg-[#120624]/80">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 to-emerald-400"
+                      style={{ width: `${Math.min(100, (clampedDailyAds / 10) * 100)}%` }}
+                    />
                   </div>
                 </div>
 
@@ -353,42 +375,39 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                         }
                       });
                     }}
-                    className="aztlan-watch-ad-btn w-full py-3.5 px-4 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2.5 disabled:opacity-60"
+                    className="aztlan-watch-ad-btn w-full py-2 px-3 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60"
                   >
-                    <Play size={15} fill="#06281E" />
-                    <span>{rewardAdBusy ? 'LOADING AD...' : 'WATCH AD • FREE +25 ★ & +1 REFRESH'}</span>
+                    <Play size={13} fill="#06281E" />
+                    <span>{rewardAdBusy ? 'LOADING AD...' : 'WATCH AD • +25 ★ & +1 REFRESH'}</span>
                   </button>
                 )}
 
-                {/* Daily 10-Ad Free Unlock Progress */}
-                <div className={`p-3.5 rounded-2xl border ${dailyAdUnlockTokens > 0 ? 'aztlan-card-gold border-emerald-400/70' : 'aztlan-card border-amber-400/35'}`}>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <p className="text-xs font-black text-white">
-                      {dailyAdUnlockTokens > 0 ? '🎁 Free Unlock Ready!' : '🎬 Watch 10 Ads Today'}
-                    </p>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${dailyAdUnlockTokens > 0 ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50' : 'bg-amber-400/15 text-amber-300 border border-amber-400/35'}`}>
-                      {dailyAdUnlockTokens > 0 ? `${dailyAdUnlockTokens} FREE UNLOCK` : `${clampedDailyAds} / 10`}
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-semibold text-amber-100/80 mb-2">
-                    {dailyAdUnlockTokens > 0
-                      ? 'Tap any locked Theme, Block Skin, or Board Style below to unlock it FREE!'
-                      : 'Watch 10 ads in a day to unlock ANY Theme, Block Skin, or Board Style for free.'}
-                  </p>
-                  <div className="h-2 w-full rounded-full overflow-hidden bg-[#120624]/80 border border-amber-400/25">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 to-emerald-400"
-                      style={{ width: `${Math.min(100, (clampedDailyAds / 10) * 100)}%` }}
-                    />
-                  </div>
+                {/* Compact 3-way sub-tabs so nothing stacks into a long scroll */}
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-black/35 border border-amber-400/25">
+                  {([
+                    { id: 'themes', label: 'Themes' },
+                    { id: 'skins', label: 'Skins' },
+                    { id: 'boards', label: 'Boards' },
+                  ] as const).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setCollectionSubTab(st.id)}
+                      className={`py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider transition-all ${
+                        collectionSubTab === st.id
+                          ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-[#451A03] shadow'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
                 </div>
 
-                {/* COSMIC THEMES */}
+                {/* TALL PORTRAIT THEME CARDS (fits cleanly without scrolling!) */}
+                {collectionSubTab === 'themes' && (
                 <div className="space-y-2.5">
-                  <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
-                    BOARD THEMES
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {COLLECTION_THEMES.map((item) => {
                       const unlocked = isUnlocked(item.id);
                       const active = themeId === item.id;
@@ -398,43 +417,48 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                           key={item.id}
                           onClick={() => handleSelectTheme(item.id, item.cost)}
                           disabled={!canUnlock}
-                          className={`p-2.5 rounded-2xl text-left transition-all ${
-                            active ? 'aztlan-card-gold' : 'aztlan-card'
-                          } ${!canUnlock ? 'opacity-60' : ''}`}
+                          className="relative aspect-[9/14] rounded-2xl overflow-hidden text-center transition-transform active:scale-95"
+                          style={{
+                            border: active ? '2.5px solid #FEF08A' : '2px solid rgba(245,196,67,0.6)',
+                            boxShadow: active
+                              ? '0 0 18px rgba(250,204,21,0.55), 0 6px 16px rgba(0,0,0,0.55)'
+                              : '0 6px 14px rgba(0,0,0,0.45)',
+                            opacity: canUnlock ? 1 : 0.72,
+                          }}
                         >
+                          <img src={item.img} alt={item.title} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
                           <div
-                            className="w-full aspect-[2/1] rounded-xl border border-amber-400/40 mb-2 overflow-hidden shadow-inner"
-                            style={{ background: item.swatch }}
-                          >
-                            <img src={item.img} alt={item.title} decoding="async" className="w-full h-full object-cover" />
-                          </div>
-                          <p className="font-black text-xs text-white truncate">{item.title}</p>
-                          <div className="flex items-center justify-between gap-1 mt-0.5">
-                            <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
-                              {item.subtitle}
-                            </p>
-                            <span
-                              className={`text-[9px] font-black flex-shrink-0 ${
-                                active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'
-                              }`}
-                            >
-                              {active ? 'ON' : unlocked ? 'USE' : dailyAdUnlockTokens > 0 ? 'FREE' : `${item.cost} ★`}
+                            className="absolute inset-0"
+                            style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.12) 48%, rgba(18,8,34,0.92) 100%)' }}
+                          />
+                          {active && (
+                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-400 text-[#052E26] text-[8px] font-black uppercase tracking-wider shadow">
+                              ON
                             </span>
+                          )}
+                          <div className="relative z-10 h-full flex flex-col items-center justify-end pb-2.5 px-1">
+                            {!unlocked && (
+                              <span className="mb-1 px-1.5 py-0.5 rounded-full bg-black/55 border border-amber-300/50 text-[8px] font-black text-amber-200 tabular-nums">
+                                {dailyAdUnlockTokens > 0 ? 'FREE' : `🔒 ${item.cost}★`}
+                              </span>
+                            )}
+                            <p className="font-black text-[12px] text-white leading-tight drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
+                              {item.title}
+                            </p>
                           </div>
                         </button>
                       );
                     })}
                   </div>
                   {/* ALL COLOR PALETTES */}
-                  <div className="pt-2">
-                    <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400 mb-2.5">
-                      MORE COLOR THEMES
-                    </p>
+                  <div className="pt-1">
                     <ThemePicker />
                   </div>
                 </div>
+                )}
 
                 {/* BLOCK SKINS */}
+                {collectionSubTab === 'skins' && (
                 <div className="space-y-2.5">
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
                     BLOCK SKINS
@@ -478,8 +502,10 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     })}
                   </div>
                 </div>
+                )}
 
                 {/* BOARD STYLES */}
+                {collectionSubTab === 'boards' && (
                 <div className="space-y-2.5">
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
                     BOARD STYLES
@@ -522,7 +548,10 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     })}
                   </div>
                 </div>
+                )}
 
+                {collectionSubTab === 'boards' && (
+                  <>
                 {/* TEMPLE POWER-UPS */}
                 <div className="space-y-2.5">
                   <p className="text-[10px] font-black italic tracking-[0.2em] uppercase text-slate-400">
@@ -690,6 +719,8 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                     </div>
                   );
                 })()}
+                  </>
+                )}
               </>
             )}
 

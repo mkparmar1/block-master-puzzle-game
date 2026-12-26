@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Waves, MoveUpRight } from 'lucide-react';
+import { ChevronLeft, Grid3x3, SlidersHorizontal, Puzzle, Leaf, Bomb, Waves, MoveUpRight, Car } from 'lucide-react';
 import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
 import { ArtName, GameArt } from '../lib/gameArt';
 
@@ -17,6 +17,7 @@ interface ModesScreenProps {
   onTide: () => void;
   onPuzzles?: () => void;
   onArrows?: () => void;
+  onTraffic?: () => void;
   onCustom: () => void;
   bannerPaddingPx?: number;
 }
@@ -47,7 +48,7 @@ const ModeCard: React.FC<{ id: string; title: string; text: string; icon: React.
   </motion.button>
 );
 
-export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onTide, onPuzzles, onArrows, onCustom, bannerPaddingPx = 0 }) => (
+export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku, onZen, onBombRush, onTide, onPuzzles, onArrows, onTraffic, onCustom, bannerPaddingPx = 0 }) => (
   <AztlanBackdrop>
     <div
       className="flex-1 flex flex-col items-center justify-start px-5 pt-safe overflow-y-auto overflow-x-hidden"
@@ -89,6 +90,9 @@ export const ModesScreen: React.FC<ModesScreenProps> = ({ onBack, onBlockSudoku,
         <ModeCard id="modes-zen" title="Zen" text="No game over and no timer. When you're stuck, two rows clear." icon={Leaf} art="mode_zen" onClick={onZen} isNew />
         {onArrows && (
           <ModeCard id="modes-temple-arrows" title="Temple Arrows" text="Tap an arrow to send it out of the temple. If another arrow is in the way, you lose a life." icon={MoveUpRight} art="mode_arrows" onClick={onArrows} isNew />
+        )}
+        {onTraffic && (
+          <ModeCard id="modes-traffic-escape" title="Traffic Escape" text="Tap clear vehicles to match the passenger queue and empty the lot." icon={Car} art="mode_traffic" onClick={onTraffic} isNew />
         )}
         {onPuzzles && (
           <ModeCard id="modes-puzzles" title="Puzzles" text="Clear the entire board using only the exact pieces given." icon={Puzzle} art="mode_puzzles" onClick={onPuzzles} isNew />

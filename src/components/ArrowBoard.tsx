@@ -30,28 +30,54 @@ interface ArrowBoardProps {
   onLeft: (arrowId: number) => void;
 }
 
-const GOLD = '#F5C443';
-const GOLD_LIGHT = '#FEF3C7';
-const HINT = '#5EEAD4';
-const RED = '#EF4444';
+interface JewelPalette { base: string; light: string; deep: string; glow: string; bezel: string }
+
+const JEWEL_PALETTES: JewelPalette[] = [
+  { base: '#38B6F6', light: '#B3EEFF', deep: '#094B7C', glow: 'rgba(56,182,246,0.34)', bezel: '#E8C068' }, // Cyan
+  { base: '#F02E2E', light: '#FF9898', deep: '#7A0808', glow: 'rgba(240,46,46,0.34)',  bezel: '#E8C068' }, // Ruby Red
+  { base: '#55D43C', light: '#B7FF8C', deep: '#135C0B', glow: 'rgba(85,212,60,0.34)',  bezel: '#E8C068' }, // Emerald Green
+  { base: '#F7C61F', light: '#FFF59E', deep: '#7D5302', glow: 'rgba(247,198,31,0.34)', bezel: '#F5DA82' }, // Golden Yellow
+  { base: '#C042F5', light: '#F0A8FF', deep: '#4E0A78', glow: 'rgba(192,66,245,0.34)', bezel: '#E8C068' }, // Amethyst Purple
+  { base: '#F9961E', light: '#FFE18A', deep: '#8A3D02', glow: 'rgba(249,150,30,0.34)', bezel: '#E8C068' }, // Amber Orange
+  { base: '#4B67F5', light: '#A5BCFF', deep: '#122078', glow: 'rgba(75,103,245,0.34)', bezel: '#E8C068' }, // Sapphire Blue
+];
+const HINT_PALETTE: JewelPalette = { base: '#2DD4BF', light: '#CCFBF1', deep: '#115E59', glow: 'rgba(94,234,212,0.58)', bezel: '#FEF3C7' };
+const FLASH_PALETTE: JewelPalette = { base: '#EF4444', light: '#FECACA', deep: '#7F1D1D', glow: 'rgba(239,68,68,0.62)', bezel: '#FCA5A5' };
+const jewelFor = (id: number): JewelPalette => JEWEL_PALETTES[Math.abs(id) % JEWEL_PALETTES.length];
 /** Cells per second while sliding out */
 const LEAVE_SPEED = 20;
 const FLASH_MS = 450;
 
 export const leaveDuration = (arrow: Arrow, size: number) => Math.max(260, (leaveTrack(arrow, size).travel / LEAVE_SPEED) * 1000);
 
-/** One gold arrow: glow, body line, highlight line and chevron head */
-const ArrowShape: React.FC<{ d: string; head: string; color: string; glow: string; dash?: string; dashOffset?: number; stroke: number }> = ({
-  d, head, color, glow, dash, dashOffset, stroke,
-}) => (
-  <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-    <path d={d} stroke={glow} strokeWidth={stroke * 2.1} strokeDasharray={dash} strokeDashoffset={dashOffset} />
-    <path d={d} stroke={color} strokeWidth={stroke} strokeDasharray={dash} strokeDashoffset={dashOffset} />
-    <path d={d} stroke={GOLD_LIGHT} strokeOpacity={0.55} strokeWidth={stroke * 0.32} strokeDasharray={dash} strokeDashoffset={dashOffset} />
-    <path d={head} stroke={glow} strokeWidth={stroke * 2.1} />
-    <path d={head} stroke={color} strokeWidth={stroke * 0.95} />
-  </g>
-);
+/** One crystal jewel arrow: glow, champagne-gold bezel, deep edge, jewel core, facet ridge and white gloss highlight */
+const ArrowShape: React.FC<{ d: string; head: string; palette: JewelPalette; glowOverride?: string; dash?: string; dashOffset?: number; stroke: number }> = ({
+  d, head, palette, glowOverride, dash, dashOffset, stroke,
+}) => {
+  const glow = glowOverride ?? palette.glow;
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+      {/* Ambient jewel glow */}
+      <path d={d} stroke={glow} strokeWidth={stroke * 2.15} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke={glow} strokeWidth={stroke * 2.15} />
+      {/* Champagne-gold outer metallic bezel */}
+      <path d={d} stroke={palette.bezel} strokeWidth={stroke * 1.48} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke={palette.bezel} strokeWidth={stroke * 1.48} />
+      {/* Deep crystal inner border */}
+      <path d={d} stroke={palette.deep} strokeWidth={stroke * 1.12} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke={palette.deep} strokeWidth={stroke * 1.12} />
+      {/* Vibrant jewel core fill */}
+      <path d={d} stroke={palette.base} strokeWidth={stroke * 0.88} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke={palette.base} strokeWidth={stroke * 0.88} />
+      {/* Bright luminous crystal ridge */}
+      <path d={d} stroke={palette.light} strokeOpacity={0.78} strokeWidth={stroke * 0.42} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke={palette.light} strokeOpacity={0.82} strokeWidth={stroke * 0.40} />
+      {/* Crisp white specular gloss filament */}
+      <path d={d} stroke="#FFFFFF" strokeOpacity={0.72} strokeWidth={stroke * 0.16} strokeDasharray={dash} strokeDashoffset={dashOffset} />
+      <path d={head} stroke="#FFFFFF" strokeOpacity={0.78} strokeWidth={stroke * 0.16} />
+    </g>
+  );
+};
 
 export const ArrowBoard: React.FC<ArrowBoardProps> = ({ size, arrows, leaving, flash, hintId, onTap, onLeft }) => {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -118,11 +144,11 @@ export const ArrowBoard: React.FC<ArrowBoardProps> = ({ size, arrows, leaving, f
             const isFlash = flashing?.arrowId === a.id;
             const isBlocker = flashing?.blockerId === a.id;
             const isHint = hintId === a.id;
-            const color = isFlash ? RED : isHint ? HINT : GOLD;
-            const glow = isFlash ? 'rgba(239,68,68,0.45)' : isBlocker ? 'rgba(254,243,199,0.55)' : isHint ? 'rgba(94,234,212,0.5)' : 'rgba(245,196,67,0.22)';
+            const palette = isFlash ? FLASH_PALETTE : isHint ? HINT_PALETTE : jewelFor(a.id);
+            const glowOverride = isBlocker ? 'rgba(254,243,199,0.68)' : undefined;
             return (
               <g key={a.id} transform={isFlash ? `translate(${shake} 0)` : undefined} className={isHint ? 'ta-hint' : undefined}>
-                <ArrowShape d={toPath(bodyPoints(a))} head={chevron(a)} color={color} glow={glow} stroke={stroke} />
+                <ArrowShape d={toPath(bodyPoints(a))} head={chevron(a)} palette={palette} glowOverride={glowOverride} stroke={stroke} />
               </g>
             );
           })}
@@ -137,8 +163,8 @@ export const ArrowBoard: React.FC<ArrowBoardProps> = ({ size, arrows, leaving, f
                 key={`leave-${l.arrow.id}`}
                 d={toPath(track.points)}
                 head={chevron(l.arrow, travelled)}
-                color={GOLD}
-                glow="rgba(254,243,199,0.4)"
+                palette={jewelFor(l.arrow.id)}
+                glowOverride="rgba(254,243,199,0.5)"
                 dash={`${len} ${track.length + 4}`}
                 dashOffset={-travelled}
                 stroke={stroke}

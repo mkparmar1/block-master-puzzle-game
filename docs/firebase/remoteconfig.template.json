@@ -214,6 +214,15 @@
           "description": "Seconds between Temple Arrows interstitials (before Restart and Try Again, and between levels). 0 = every time. Separate from the block game's ads_interstitial_* caps; consent, grace period and the no-ads pass still apply."
         }
       }
+    },
+    "Traffic Escape": {
+      "parameters": {
+        "traffic_mode_enabled": {
+          "defaultValue": { "value": "true" },
+          "valueType": "BOOLEAN",
+          "description": "Shows the Traffic Escape card in Game Modes. Off hides it; a player already in a level can finish it."
+        }
+      }
     }
   }
 }

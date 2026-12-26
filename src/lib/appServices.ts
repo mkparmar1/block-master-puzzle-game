@@ -808,16 +808,19 @@ export async function recordHouseAdShown(targetPackage: string, placement: strin
 }
 
 export async function openHouseAd(targetPackage: string, placement: string): Promise<void> {
+  const pkg = targetPackage?.trim() || 'com.dotwidgets.pro';
+  const fallbackUrl =
+    pkg === 'com.dotwidgets.pro'
+      ? 'https://play.google.com/store/apps/details?id=com.dotwidgets.pro&hl=en_IN'
+      : `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}`;
   if (!isNativeAndroid()) {
-    const ref = encodeURIComponent('utm_source=com.blockmasterpuzzle&utm_medium=house_ad');
-    const url = `https://play.google.com/store/apps/details?id=${encodeURIComponent(targetPackage)}&referrer=${ref}`;
-    window.open(url, '_blank', 'noopener');
+    window.open(fallbackUrl, '_blank', 'noopener');
     return;
   }
   try {
-    await NativeAppServices.openHouseAd({ targetPackage, placement });
+    await NativeAppServices.openHouseAd({ targetPackage: pkg, placement });
   } catch {
-    // No-op fallback
+    window.open(fallbackUrl, '_blank', 'noopener');
   }
 }
 

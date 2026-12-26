@@ -5,24 +5,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { LayoutGrid } from 'lucide-react';
+import { Gamepad2, Gift, Map, MapPin, Palette, Play, Plus, Settings } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
-import { useArrowStore } from '../store/useArrowStore';
-import templeArrowsArt from '../assets/art/mode_arrows.jpg';
-import { AppInfo, getAppInfo, openRateAppWithVerification } from '../lib/appServices';
-import { AztlanBackdrop } from '../components/AztlanBackdrop';
+import { AppInfo, getAppInfo } from '../lib/appServices';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
-import { GameArt } from '../lib/gameArt';
-import {
-  IconCalendar3D,
-  IconGear3D,
-  IconGift3D,
-  IconMap3D,
-  IconPlay3D,
-  IconShop3D,
-  RankBadgeShield,
-} from '../assets/GameIconsPack';
 
 interface HomeScreenProps {
   onContinue?: () => void;
@@ -42,65 +29,40 @@ interface HomeScreenProps {
   bannerPaddingPx?: number;
 }
 
-/** Home card for Temple Arrows: featured hero card right under PLAY */
-const TempleArrowsCard: React.FC<{ onClick: () => void }> = ({ onClick }) => {
-  const level = useArrowStore((s) => s.level);
-  return (
-    <motion.button
-      id="home-arrows-btn"
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.97 }}
-      onClick={onClick}
-      className="relative w-full mb-3.5 rounded-2xl pl-2.5 pr-3.5 py-2.5 flex items-center gap-3 text-left overflow-hidden"
-      style={{
-        background: 'linear-gradient(125deg, #0D6E6E 0%, #1B1E4E 48%, #5B340A 100%)',
-        border: '2px solid rgba(253,224,71,0.92)',
-        boxShadow: '0 0 24px rgba(45,212,191,0.48), 0 6px 18px rgba(0,0,0,0.45), inset 0 2px 6px rgba(255,255,255,0.28)',
-      }}
-    >
-      {/* Subtle diagonal shimmer sweep to draw attention */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -skew-x-12 animate-shine-sweep"
-      />
-      <span className="absolute top-1.5 right-2.5 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-[0.14em] bg-gradient-to-r from-emerald-300 to-teal-300 text-[#052E26] shadow-[0_0_10px_rgba(52,211,153,0.75)]">
-        ★ NEW
-      </span>
-      <div className="relative flex-shrink-0 w-16 h-16 rounded-xl p-[2px] bg-gradient-to-br from-amber-300 via-teal-300 to-amber-500 shadow-[0_0_14px_rgba(45,212,191,0.55)]">
-        <img src={templeArrowsArt} alt="" className="w-full h-full rounded-[10px] object-cover" />
-      </div>
-      <div className="relative flex-1 min-w-0 pr-1">
-        <p className="text-[15px] font-black uppercase tracking-[0.07em] text-white leading-tight drop-shadow">
-          Temple Arrows
-        </p>
-        <p className="text-[10.5px] font-semibold text-teal-100/90 leading-tight mt-0.5">
-          Tap arrows out of the temple
-        </p>
-        <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full bg-black/35 border border-amber-300/45">
-          <span className="text-[9px] font-black uppercase tracking-[0.14em] text-amber-300">Level</span>
-          <span className="text-[11px] font-black text-white tabular-nums leading-none">{level}</span>
-        </div>
-      </div>
-      <div className="relative flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 border border-yellow-100/80 flex items-center justify-center shadow-[0_3px_10px_rgba(245,158,11,0.55)]">
-        <IconPlay3D size={16} />
-      </div>
-    </motion.button>
-  );
+const PURPLE_PILL_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(180deg, #5B2890 0%, #381562 55%, #240B42 100%)',
+  border: '2px solid #F5C443',
+  boxShadow: '0 4px 0 #1A0633, 0 8px 18px rgba(0,0,0,0.52), inset 0 2px 3px rgba(255,255,255,0.28)',
 };
+
+const DOCK_TILE_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(180deg, #3D1B54 0%, #240E34 65%, #170822 100%)',
+  border: '2px solid #EAB308',
+  boxShadow: '0 4px 0 #11051B, 0 8px 16px rgba(0,0,0,0.5), inset 0 2px 2px rgba(255,255,255,0.2)',
+};
+
+/** Golden stylized bow-and-arrow SVG matching the reference Temple Arrows pill icon */
+const GoldenBowIcon: React.FC = () => (
+  <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <path d="M9 11 C15 7, 25 11, 25 25" stroke="#FBBF24" strokeWidth="3.2" strokeLinecap="round" />
+    <path d="M9 11 L25 25" stroke="#FEF3C7" strokeWidth="1.5" strokeLinecap="round" opacity="0.85" />
+    <line x1="8" y1="28" x2="27" y2="9" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" />
+    <polygon points="30,6 22,8.5 27.5,14" fill="#FEF08A" stroke="#92400E" strokeWidth="1" strokeLinejoin="round" />
+    <polygon points="7,29 10.5,27 9,25.5" fill="#FDE68A" />
+  </svg>
+);
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onContinue,
   onQuickPlay,
   onStart,
   onSettings,
-  onLeaderboard,
-  onDaily,
   onJourney,
   onModes,
   onArrows,
   bannerPaddingPx = 0,
 }) => {
-  const { highScore, grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
+  const { grid, score, isGameOver, isDailyChallenge, journeyLevel } = useGameStore();
   // A classic or custom run left mid-game is kept on the board and can be resumed
   const canContinue =
     Boolean(onContinue) &&
@@ -108,75 +70,88 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     !isDailyChallenge &&
     !journeyLevel &&
     grid.some((row) => row.some((cell) => cell !== null));
-  const { xp, level, stars, playStreak, rateBonusClaimed, claimRateBonus } = usePlayerStore();
+  const { xp, level, stars } = usePlayerStore();
   const [explorerTab, setExplorerTab] = useState<ExplorerTab | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
-  const [rateNotice, setRateNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void getAppInfo().then(setAppInfo);
   }, []);
 
-  const rank = getRankForXP(xp);
-
-  const dockActions = [
-    { id: 'home-daily-btn', label: 'DAILY', renderIcon: () => <IconCalendar3D size={24} />, onClick: onDaily },
-    { id: 'home-rewards-btn', label: 'REWARDS', renderIcon: () => <IconGift3D size={24} />, onClick: () => setExplorerTab('calendar') },
-    { id: 'home-shop-btn', label: 'THEMES', renderIcon: () => <IconShop3D size={24} />, onClick: () => setExplorerTab('collections') },
-  ];
+  const rankInitial = (getRankForXP(xp).title[0] || 'M').toUpperCase();
 
   return (
-    <AztlanBackdrop>
+    <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1B1028' }}>
+      {/* Exact Bright Blue-Sky Aztec Guardian Temple Gate + Waterfalls + 4 Torches */}
+      <img
+        src="/assets/bg/temple-home-bright.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top z-0 select-none"
+      />
+      {/* Subtle lower shading so pill buttons pop crisply against sunlit steps */}
       <div
-        className="flex-1 flex flex-col items-center justify-between px-4 pt-safe overflow-y-auto overflow-x-hidden no-scrollbar"
-        style={{
-          paddingBottom: `${Math.max(14, 14 + bannerPaddingPx)}px`,
-        }}
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ background: 'linear-gradient(180deg, rgba(16,8,30,0.06) 0%, rgba(16,8,30,0.02) 48%, rgba(16,8,30,0.34) 100%)' }}
+      />
+
+      <div
+        className="relative z-10 h-full w-full flex flex-col items-center justify-between px-4 pt-safe overflow-y-auto overflow-x-hidden no-scrollbar"
+        style={{ paddingBottom: `${Math.max(14, 14 + bannerPaddingPx)}px` }}
       >
-        {/* Top Game HUD: Rank Badge on Left, Stars + Settings on Right */}
+        {/* Top Bar: [M] Lv.1 on Left | [coin] 120 [+] & Gear on Right */}
         <motion.div
-          initial={{ y: -16, opacity: 0 }}
+          initial={{ y: -14, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', damping: 22 }}
-          className="w-full max-w-md flex items-center justify-between gap-2 pt-3 z-10 flex-shrink-0"
+          className="w-full max-w-md flex items-center justify-between gap-2 pt-3 flex-shrink-0"
         >
           <button
             type="button"
             onClick={() => setExplorerTab('collections')}
-            className="aztlan-card-gold rounded-full py-1.5 pl-1.5 pr-3.5 flex items-center gap-2 text-left"
+            className="relative flex items-center rounded-full pl-9 pr-4 py-1.5"
+            style={{
+              background: 'linear-gradient(180deg, #3B1A5E 0%, #210B3B 100%)',
+              border: '2px solid #F5C443',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
+            }}
           >
-            <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/75 flex items-center justify-center flex-shrink-0">
-              <RankBadgeShield size={24} level={level} />
+            <div
+              className="absolute -left-1 w-10 h-10 rounded-full flex items-center justify-center font-black text-lg text-white"
+              style={{
+                background: 'linear-gradient(180deg, #5B2E91 0%, #2D1154 100%)',
+                border: '2.5px solid #FCD34D',
+                boxShadow: '0 3px 8px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.25)',
+              }}
+            >
+              {rankInitial}
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-black tracking-wide text-white uppercase">
-                LV.{level}
-              </span>
-              <span className="text-[10px] font-bold tracking-wider text-amber-300/90 uppercase">
-                {rank.title}
-              </span>
-            </div>
+            <span className="text-sm font-black tracking-wide text-white tabular-nums pl-1.5">Lv.{level}</span>
           </button>
 
           <div className="flex items-center gap-2">
-            {(playStreak ?? 0) > 0 && (
-              <motion.button
-                whileTap={{ scale: 0.94 }}
-                onClick={() => setExplorerTab('calendar')}
-                className="aztlan-card-gold rounded-full px-2.5 py-1.5 flex items-center gap-1"
-                aria-label="Play Streak"
-              >
-                <span className="text-sm leading-none">🔥</span>
-                <span className="text-xs font-black text-amber-300 tabular-nums">{playStreak}d</span>
-              </motion.button>
-            )}
             <motion.button
               whileTap={{ scale: 0.94 }}
               onClick={() => setExplorerTab('collections')}
-              className="aztlan-card-gold rounded-full px-3 py-1.5 flex items-center gap-1.5"
+              className="rounded-full pl-1.5 pr-1.5 py-1 flex items-center gap-2"
+              style={{
+                background: 'linear-gradient(180deg, #3B1A5E 0%, #210B3B 100%)',
+                border: '2px solid #F5C443',
+                boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
+              }}
             >
-              <img src="/assets/game/star-coin.jpg" alt="Stars" className="w-5 h-5 rounded-full object-cover border border-amber-300" />
-              <span className="text-sm font-black text-white tabular-nums">{stars}</span>
+              <img src="/assets/game/star-coin.jpg" alt="Stars" className="w-6 h-6 rounded-full object-cover border border-amber-300" />
+              <span className="text-sm font-black text-white tabular-nums min-w-[26px] text-center">{stars}</span>
+              <span
+                className="w-6 h-6 rounded-full flex items-center justify-center"
+                style={{
+                  background: 'linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)',
+                  border: '1.5px solid #BBF7D0',
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.5)',
+                }}
+              >
+                <Plus size={14} strokeWidth={3.5} className="text-white" />
+              </span>
             </motion.button>
 
             <motion.button
@@ -184,195 +159,151 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               whileTap={{ scale: 0.9 }}
               onClick={onSettings}
               aria-label="Settings"
-              className="w-10 h-10 rounded-full border-2 border-amber-400/80 bg-[#1B0B33]/95 flex items-center justify-center shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{
+                background: 'linear-gradient(180deg, #3B1A5E 0%, #210B3B 100%)',
+                border: '2px solid #F5C443',
+                boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
+              }}
             >
-              <IconGear3D size={20} />
+              <Settings size={21} strokeWidth={2.5} className="text-amber-300 fill-amber-400/30" />
             </motion.button>
           </div>
         </motion.div>
 
-        {/* Center Hero: Gem Emblem + Title + Trophy Plaque + 2-Tier 3D Play Controls */}
-        <div className="w-full max-w-sm flex flex-col items-center my-auto py-2">
-          {/* Floating Gem Cluster around Main Logo */}
-          <motion.div
+        {/* Spacer letting the smiling glowing-eye stone guardian shine clearly at top-center */}
+        <div className="flex-1 min-h-[12vh]" />
+
+        {/* Logo + Tagline + PLAY Pill + Secondary Pills + 3-Tile Bottom Dock */}
+        <div className="w-full max-w-[350px] flex flex-col items-center flex-shrink-0">
+          {/* 3D Cartoon Golden BLOCK MASTER PUZZLE Transparent Logo */}
+          <motion.img
+            src="/assets/game/block-master-logo.png"
+            alt="Block Master Puzzle"
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 200 }}
-            className="flex flex-col items-center mb-5"
-          >
-            <div className="relative flex items-center justify-center mb-3">
-              {/* Left & Right Accent Gem Cubes */}
-              <motion.div
-                animate={{ y: [0, -5, 0] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-9 h-9 rounded-lg overflow-hidden border border-amber-300/70 shadow-lg -rotate-12 -mr-2 z-0 opacity-90"
-              >
-                <GameArt name="block_cyan" fallback={<div className="w-full h-full bg-cyan-400" />} className="w-full h-full object-cover" />
-              </motion.div>
+            transition={{ type: 'spring', stiffness: 210, damping: 18 }}
+            className="w-[86%] max-w-[295px] h-auto select-none pointer-events-none drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]"
+            draggable={false}
+          />
 
-              <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-3xl p-1 border-2 border-amber-400 bg-[#0C0518] shadow-[0_0_32px_rgba(245,196,67,0.42)] overflow-hidden z-10">
-                <img
-                  src="/logo.jpg"
-                  alt="Block Master"
-                  className="w-full h-full object-cover rounded-2xl"
-                />
-              </div>
-
-              <motion.div
-                animate={{ y: [0, 5, 0] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="w-9 h-9 rounded-lg overflow-hidden border border-amber-300/70 shadow-lg rotate-12 -ml-2 z-0 opacity-90"
-              >
-                <GameArt name="block_red" fallback={<div className="w-full h-full bg-rose-500" />} className="w-full h-full object-cover" />
-              </motion.div>
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl font-black tracking-tight leading-none text-center select-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]">
-              <span className="bg-gradient-to-b from-amber-200 via-amber-400 to-amber-500 bg-clip-text text-transparent">
-                BLOCK
-              </span>
-              <span className="text-white">MASTER</span>
-            </h1>
-
-            <div className="flex items-center gap-3 mt-1.5">
-              <div className="h-[1px] w-8 bg-amber-400/50" />
-              <span className="text-[10px] font-black italic tracking-[0.26em] uppercase text-amber-300/90">
-                MASTER THE GRID
-              </span>
-              <div className="h-[1px] w-8 bg-amber-400/50" />
-            </div>
-          </motion.div>
-
-          {/* Best Score Trophy Plaque */}
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            type="button"
-            onClick={onLeaderboard}
-            id="home-best-score-card"
-            className="aztlan-card-gold px-6 py-2.5 rounded-full flex items-center gap-3 mb-6"
-          >
-            <img src="/assets/game/trophy.jpg" alt="Best" className="w-6 h-6 rounded-full object-cover border border-amber-300" />
-            <span className="text-[10px] font-black italic uppercase tracking-[0.18em] text-amber-300/90">
-              BEST
+          {/* — MASTER THE GRID — */}
+          <div className="flex items-center justify-center gap-2.5 w-full mt-1 mb-3.5">
+            <span className="h-[1.5px] w-7 rounded-full bg-amber-200/80" />
+            <span className="text-[11px] font-black uppercase tracking-[0.24em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+              MASTER THE GRID
             </span>
-            <span className="text-xl font-black text-white leading-none tabular-nums">
-              {highScore.toLocaleString()}
-            </span>
-          </motion.button>
+            <span className="h-[1.5px] w-7 rounded-full bg-amber-200/80" />
+          </div>
 
-          {/* Tier 1: Single Hero 3D Play Button (resumes current game if in progress) */}
+          {/* Glossy Sunny Yellow-to-Orange Pill PLAY Button with dark-brown text */}
           <motion.button
             whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.96 }}
             onClick={canContinue ? onContinue : (onQuickPlay ?? onStart)}
             id="home-play-btn"
-            className="game-btn-play w-full py-4 sm:py-4.5 px-6 rounded-2xl font-black text-lg sm:text-xl tracking-wider uppercase text-white flex items-center justify-center gap-3 mb-3.5"
+            className="w-full py-3.5 px-6 rounded-full flex items-center justify-center gap-3 mb-4 relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(180deg, #FFF066 0%, #FFC91A 45%, #F59E0B 82%, #D97706 100%)',
+              border: '3px solid #FEF08A',
+              boxShadow: '0 6px 0 #92400E, 0 12px 26px rgba(245,158,11,0.5), inset 0 4px 6px rgba(255,255,255,0.65)',
+            }}
           >
-            <IconPlay3D size={22} />
-            <span>PLAY</span>
-            <span className="ml-1 px-2 py-0.5 rounded-full bg-black/25 border border-white/25 text-[10px] font-black tracking-widest">
-              {canContinue ? `${score.toLocaleString()} PTS` : '8×8'}
+            <Play size={26} fill="#5C2300" color="#5C2300" strokeWidth={2} />
+            <span
+              className="text-3xl font-black uppercase tracking-wider leading-none"
+              style={{ color: '#5C2300', textShadow: '0 1px 0 rgba(255,255,255,0.45)' }}
+            >
+              PLAY
             </span>
+            {canContinue && (
+              <span className="ml-1 px-2 py-0.5 rounded-full bg-[#5C2300]/15 text-[10px] font-black text-[#5C2300] tabular-nums">
+                {score.toLocaleString()}
+              </span>
+            )}
           </motion.button>
 
-          {/* Tier 2: Featured Temple Arrows card right below PLAY */}
-          {onArrows && <TempleArrowsCard onClick={onArrows} />}
-
-          {/* Tier 3: 2 Rich 3D Mode Cards (Adventure + All Modes) */}
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <motion.button
-              id="home-journey-btn"
-              whileTap={{ scale: 0.96 }}
-              onClick={onJourney}
-              className="game-tile-adventure relative rounded-2xl px-3 py-3.5 flex flex-col items-center justify-center gap-1.5 text-center"
-            >
-              <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/50 flex items-center justify-center">
-                <IconMap3D size={24} />
-              </div>
-              <span className="text-[13px] font-black uppercase tracking-[0.08em] text-white leading-tight">
-                Adventure
-              </span>
-              <span className="text-[10px] font-semibold text-amber-200/80 leading-tight">
-                Temple stages
-              </span>
-            </motion.button>
+          {/* Secondary Row: Pill TEMPLE ARROWS | Pill GAME MODES */}
+          <div className="grid grid-cols-2 gap-3 w-full mb-4">
+            {onArrows && (
+              <motion.button
+                id="home-arrows-btn"
+                whileTap={{ scale: 0.95 }}
+                onClick={onArrows}
+                className="rounded-full py-2.5 px-3 flex items-center justify-center gap-2"
+                style={PURPLE_PILL_STYLE}
+              >
+                <GoldenBowIcon />
+                <span className="text-[12px] font-black uppercase tracking-[0.04em] text-white leading-[1.08] text-left">
+                  Temple<br />Arrows
+                </span>
+              </motion.button>
+            )}
 
             <motion.button
               id="home-modes-btn"
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.95 }}
               onClick={onModes ?? onStart}
-              className="game-tile-modes relative rounded-2xl px-3 py-3.5 flex flex-col items-center justify-center gap-1.5 text-center"
+              className={`rounded-full py-2.5 px-3 flex items-center justify-center gap-2 ${!onArrows ? 'col-span-2' : ''}`}
+              style={PURPLE_PILL_STYLE}
             >
-              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[8px] font-black tracking-[0.14em] whitespace-nowrap bg-emerald-400 text-[#06281E] shadow">
-                RISING TIDE
-              </span>
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-sky-300/60 bg-sky-500/20 flex items-center justify-center">
-                <GameArt
-                  name="tile_rainbow"
-                  fallback={<LayoutGrid size={22} className="text-sky-200" />}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="text-[13px] font-black uppercase tracking-[0.08em] text-white leading-tight">
-                Game Modes
-              </span>
-              <span className="text-[10px] font-semibold text-sky-200/85 leading-tight">
-                Tide · Sudoku · Bomb
+              <Gamepad2 size={28} className="text-indigo-100 fill-indigo-200/80 flex-shrink-0" strokeWidth={2} />
+              <span className="text-[12px] font-black uppercase tracking-[0.04em] text-white leading-[1.08] text-left">
+                Game<br />Modes
               </span>
             </motion.button>
           </div>
-        </div>
 
-        {/* Carved Bottom Game Dock (3 Pedestals) + Version Footer */}
-        <div className="w-full max-w-sm flex flex-col items-center gap-2 z-10 flex-shrink-0">
-          {!rateBonusClaimed && (
+          {/* Bottom 3-Tile Dock: ADVENTURE | REWARDS (1 badge) | THEMES */}
+          <div className="grid grid-cols-3 gap-2.5 w-full mb-1.5">
             <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={() => {
-                setRateNotice(null);
-                void openRateAppWithVerification((completed) => {
-                  if (completed) {
-                    claimRateBonus(50);
-                  } else {
-                    setRateNotice('Finish rating on Google Play first to get +50 ★');
-                    setTimeout(() => setRateNotice(null), 4000);
-                  }
-                });
-              }}
-              className="w-full px-4 py-2 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/20 via-purple-900/60 to-amber-500/20 flex items-center justify-between shadow-[0_4px_16px_rgba(245,158,11,0.2)]"
+              id="home-journey-btn"
+              whileTap={{ scale: 0.94 }}
+              onClick={onJourney}
+              className="relative rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1"
+              style={DOCK_TILE_STYLE}
             >
-              <div className="flex items-center gap-2 text-left">
-                <span className="text-amber-300 text-xs tracking-tighter">★★★★★</span>
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-100">
-                  {rateNotice ?? 'Enjoying the game? Rate Us!'}
-                </span>
+              <div className="relative">
+                <Map size={28} className="text-amber-300 fill-amber-400/85" strokeWidth={2} />
+                <MapPin size={14} className="absolute -top-1 -right-1 text-rose-500 fill-rose-500 drop-shadow" />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-[#1A0B2E] flex-shrink-0">
-                +50 ★
+              <span className="text-[9.5px] font-black uppercase tracking-[0.08em] text-white leading-none">
+                Adventure
               </span>
             </motion.button>
-          )}
-          <div className="aztlan-card-gold w-full rounded-3xl px-4 py-2.5 grid grid-cols-3 gap-2">
-            {dockActions.map((act) => (
-              <motion.button
-                key={act.id}
-                id={act.id}
-                whileTap={{ scale: 0.92 }}
-                onClick={act.onClick}
-                className="flex flex-col items-center gap-1 py-0.5"
-              >
-                <div className="w-11 h-11 rounded-2xl border border-amber-400/70 bg-gradient-to-b from-[#2A144A] to-[#140826] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.45),inset_0_1px_2px_rgba(255,255,255,0.2)]">
-                  {act.renderIcon()}
-                </div>
-                <span className="text-[9px] font-black uppercase tracking-wider text-amber-200/90">
-                  {act.label}
-                </span>
-              </motion.button>
-            ))}
+
+            <motion.button
+              id="home-rewards-btn"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setExplorerTab('calendar')}
+              className="relative rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1"
+              style={DOCK_TILE_STYLE}
+            >
+              <span className="absolute -top-2 -right-1.5 w-6 h-6 rounded-full bg-rose-500 border-2 border-white text-[11px] font-black text-white flex items-center justify-center shadow-md">
+                1
+              </span>
+              <Gift size={28} className="text-amber-300 fill-amber-400/85" strokeWidth={2} />
+              <span className="text-[9.5px] font-black uppercase tracking-[0.08em] text-white leading-none">
+                Rewards
+              </span>
+            </motion.button>
+
+            <motion.button
+              id="home-shop-btn"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setExplorerTab('collections')}
+              className="relative rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1"
+              style={DOCK_TILE_STYLE}
+            >
+              <Palette size={28} className="text-amber-300 fill-amber-400/85" strokeWidth={2} />
+              <span className="text-[9.5px] font-black uppercase tracking-[0.08em] text-white leading-none">
+                Themes
+              </span>
+            </motion.button>
           </div>
 
-          <p className="text-[9px] font-black italic tracking-[0.32em] uppercase text-slate-400/80 pb-0.5">
-            {appInfo && appInfo.versionName !== 'web' ? `V${appInfo.versionName} • BLOCK MASTER` : 'V1.2.6 • BLOCK MASTER'}
+          <p className="text-[8.5px] font-black italic tracking-[0.26em] uppercase text-white/65 drop-shadow">
+            {appInfo && appInfo.versionName !== 'web' ? `V${appInfo.versionName} • BLOCK MASTER` : 'V1.6.1 • BLOCK MASTER'}
           </p>
         </div>
       </div>
@@ -382,6 +313,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         initialTab={explorerTab ?? 'collections'}
         onClose={() => setExplorerTab(null)}
       />
-    </AztlanBackdrop>
+    </div>
   );
 };
