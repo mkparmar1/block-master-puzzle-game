@@ -10,6 +10,9 @@ import { useGameStore } from '../store/useGameStore';
 import { usePlayerStore, getRankForXP } from '../store/usePlayerStore';
 import { AppInfo, getAppInfo } from '../lib/appServices';
 import { ExplorerModal, ExplorerTab } from '../components/ExplorerModal';
+import { DotWidgetsHomeBanner } from '../components/HouseAdCard';
+import { useThemeBackdropSrc } from '../components/AztlanBackdrop';
+import { ThemeAtmosphere } from '../components/ThemeAtmosphere';
 
 interface HomeScreenProps {
   onContinue?: () => void;
@@ -79,12 +82,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, []);
 
   const rankInitial = (getRankForXP(xp).title[0] || 'M').toUpperCase();
+  const homeBgSrc = useThemeBackdropSrc('home');
 
   return (
     <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1B1028' }}>
-      {/* Exact Bright Blue-Sky Aztec Guardian Temple Gate + Waterfalls + 4 Torches */}
+      {/* Theme-consistent Home Hero Backdrop */}
       <img
-        src="/assets/bg/temple-home-bright.jpg"
+        src={homeBgSrc}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top z-0 select-none"
@@ -94,6 +98,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         className="pointer-events-none absolute inset-0 z-0"
         style={{ background: 'linear-gradient(180deg, rgba(16,8,30,0.06) 0%, rgba(16,8,30,0.02) 48%, rgba(16,8,30,0.34) 100%)' }}
       />
+      <ThemeAtmosphere />
 
       <div
         className="relative z-10 h-full w-full flex flex-col items-center justify-between px-4 pt-safe overflow-y-auto overflow-x-hidden no-scrollbar"
@@ -300,6 +305,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 Themes
               </span>
             </motion.button>
+          </div>
+
+          {/* Small Personal App Promo Banner — Home Screen Only */}
+          <div className="w-full mt-1 mb-1">
+            <DotWidgetsHomeBanner />
           </div>
 
           <p className="text-[8.5px] font-black italic tracking-[0.26em] uppercase text-white/65 drop-shadow">

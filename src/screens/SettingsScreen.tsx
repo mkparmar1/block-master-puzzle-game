@@ -34,7 +34,8 @@ import { HouseAdCard } from '../components/HouseAdCard';
 import { useGameStore } from '../store/useGameStore';
 import { RankBadgeShield } from '../assets/GameIconsPack';
 import { usePlayerStore, getRankForXP, getNextRank, RANKS } from '../store/usePlayerStore';
-import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { AztlanBackdrop, TempleIconBtn, WoodBannerHeader } from '../components/AztlanBackdrop';
+import { useBackHandler } from '../lib/backHandlers';
 import { VfxPreviewModal } from '../components/VfxPreviewModal';
 
 // Local utility for tailwind class merging
@@ -79,16 +80,18 @@ const ToggleRow: React.FC<{
     <button
       onClick={onChange}
       className={cn(
-        "relative w-12 h-6 rounded-full transition-all duration-300 focus:outline-none border",
-        checked ? "border-amber-200/80 shadow-[0_0_12px_rgba(245,196,67,0.55)]" : "bg-[#120624] border-amber-400/35 shadow-inner"
+        'px-3.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider transition-all border',
+        checked
+          ? 'text-white border-emerald-200/70 shadow-[0_0_12px_rgba(34,197,94,0.45)]'
+          : 'bg-[#120624] text-slate-400 border-white/15',
       )}
-      style={checked ? { background: 'linear-gradient(90deg, #F59E0B, #FDE047)' } : {}}
+      style={
+        checked
+          ? { background: 'linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)', boxShadow: '0 2px 0 #14532D' }
+          : undefined
+      }
     >
-      <motion.div
-        animate={{ x: checked ? 24 : 2 }}
-        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-        className={cn("absolute top-1 w-4 h-4 rounded-full shadow-sm", checked ? "bg-[#1A0B2E]" : "bg-amber-200/50")}
-      />
+      {checked ? 'ON' : 'OFF'}
     </button>
   </motion.div>
 );
@@ -133,6 +136,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
   const rank = getRankForXP(xp);
   const nextRank = getNextRank(xp);
+  useBackHandler(true, onBack);
 
   const handleReset = () => {
     if (showResetConfirm) {
@@ -151,13 +155,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md mx-auto relative z-10 px-5 pt-5 pb-safe">
 
           {/* Header */}
-          <div className="flex items-center justify-between mb-8 mt-2 w-full">
-            <TempleIconBtn onClick={onBack} ariaLabel="Back">
-              <ChevronLeft size={22} className="text-amber-300" />
-            </TempleIconBtn>
-            <h1 className="text-3xl font-black italic text-amber-300 tracking-tight uppercase">SETTINGS</h1>
-            <div className="w-11 h-11" /> {/* Spacer to center title */}
-          </div>
+          <WoodBannerHeader title="SETTINGS" onBack={onBack} />
 
         {/* Player Progression Card */}
         <div className="aztlan-card-gold relative p-5 rounded-3xl mb-8 overflow-hidden">

@@ -32,7 +32,8 @@ const SURGE_ART: Record<string, ArtName> = {
 };
 import { StarShop } from '../components/StarShop';
 import { RewardedAdModal } from '../components/RewardedAdModal';
-import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { AztlanBackdrop, TempleIconBtn, useThemeBackdropSrc } from '../components/AztlanBackdrop';
+import { ThemeAtmosphere } from '../components/ThemeAtmosphere';
 import { MagicSunburstRays, StarCoinVector } from '../components/GameVectors';
 import { SuccessModalHeader } from '../components/SuccessModalStyles';
 import { ComboWordArtBanner } from '../assets/GameVfxPack';
@@ -47,6 +48,8 @@ import {
   logProductEvent,
   notifyLevelCompleted,
   onAdsStateUpdated,
+  preloadInterstitial,
+  requestConsentInfo,
   requestNotificationPermissionAfterAction,
   showGameOverInterstitial,
   showRewardedAd,
@@ -341,7 +344,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const [rewardedPromptDismissed, setRewardedPromptDismissed] = useState(false);
   const lastMoveTime = useRef(Date.now());
 
+  // Preload interstitial & rewarded state as soon as gameplay begins so stuck ads fire immediately
   useEffect(() => {
+    void preloadInterstitial();
     void getAdsState().then(setAdsState);
     let unsub: (() => void) | undefined;
     void onAdsStateUpdated(setAdsState).then((fn) => {
@@ -382,15 +387,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
   const handleRewardedHint = useCallback(async (endRunOnSkip = false) => {
     if (isLoadingHintAd) return;
     setIsLoadingHintAd(true);
-    const { rewarded } = await showRewardedAd('extra_hint');
-    setIsLoadingHintAd(false);
-    if (rewarded) {
-      setShowRewardedModal(false);
-      setRewardedPromptDismissed(false);
-      deadlockAdFiredRef.current = false;
-      grantFreeRefreshTray();
-    } else if (endRunOnSkip) {
-      triggerGameOver();
+    try {
+      const { rewarded } = await showRewardedAd('extra_hint');
+      if (rewarded) {
+        setShowRewardedModal(false);
+        setRewardedPromptDismissed(false);
+        deadlockAdFiredRef.current = false;
+        grantFreeRefreshTray();
+      } else if (endRunOnSkip) {
+        // Priority: show ad FIRST before the Game Over modal appears
+        await showGameOverInterstitial();
+        triggerGameOver();
+      }
+    } finally {
+      setIsLoadingHintAd(false);
     }
   }, [isLoadingHintAd, grantFreeRefreshTray, triggerGameOver]);
 
@@ -411,8 +421,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
       if (adsState.canShowRewarded && !deadlockAdFiredRef.current) {
         deadlockAdFiredRef.current = true;
         void handleRewardedHint(true);
-      } else if (!adsState.canShowRewarded && refreshCharges <= 0 && !hasJourneyUndo) {
-        triggerGameOver();
+      } else if (!adsState.canShowRewarded && refreshCharges <= 0 && !hasJourneyUndo && !deadlockAdFiredRef.current) {
+        deadlockAdFiredRef.current = true;
+        // No rewarded ad available: show interstitial FIRST, then open Game Over modal
+        void showGameOverInterstitial().finally(() => {
+          triggerGameOver();
+        });
       }
     } else if (!noMovesLeft) {
       deadlockAdFiredRef.current = false;
@@ -763,11 +777,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
     : blocksPlaced;
   const chamberProgressPct = chamberTarget > 0 ? Math.min(100, Math.round((chamberCurrent / chamberTarget) * 100)) : 0;
 
+  const playBgSrc = useThemeBackdropSrc('play');
+
   return (
     <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
-      {/* Dedicated lush jungle temple gameplay background */}
+      {/* Theme-consistent gameplay background */}
       <img
-        src="/assets/bg/temple-play-bg.jpg"
+        src={playBgSrc}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
@@ -776,6 +792,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
         className="pointer-events-none absolute inset-0 z-0"
         style={{ background: 'radial-gradient(circle at 50% 48%, rgba(20,10,8,0.12) 0%, rgba(16,8,28,0.42) 100%)' }}
       />
+      <ThemeAtmosphere />
       <div className="gs-root flex flex-col items-center h-full px-3 pt-safe pb-2 overflow-hidden relative z-10">
       {/* Achievement Toast */}
       <AchievementToast achievements={newAchievements} onDone={clearNewAchievements} />
@@ -1128,30 +1145,36 @@ export const GameScreen: React.FC<GameScreenProps> = ({ onHome }) => {
               void handleRewardedHint();
             } else if (refreshCharges > 0) {
               handleRefresh();
+            } else if (!isLoadingHintAd) {
+              void (async () => {
+                setIsLoadingHintAd(true);
+                try {
+                  await requestConsentInfo();
+                  const next = await getAdsState();
+                  setAdsState(next);
+                  if (next.canShowRewarded) {
+                    setIsLoadingHintAd(false);
+                    await handleRewardedHint();
+                  }
+                } finally {
+                  setIsLoadingHintAd(false);
+                }
+              })();
             }
           }}
-          disabled={isLoadingHintAd || (!adsState?.canShowRewarded && refreshCharges <= 0)}
+          disabled={isLoadingHintAd}
           aria-label="Watch ad to refresh blocks"
           className="absolute -top-3.5 right-3 z-20 px-3 py-1 rounded-full font-black text-[11px] flex items-center gap-1 border-2 transition-opacity"
-          style={
-            isLoadingHintAd || adsState?.canShowRewarded || refreshCharges > 0
-              ? {
-                  background: 'linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)',
-                  borderColor: '#FEF9C3',
-                  color: '#451A03',
-                  boxShadow: '0 3px 10px rgba(0,0,0,0.45)',
-                }
-              : {
-                  background: 'rgba(38, 18, 58, 0.92)',
-                  borderColor: 'rgba(245, 196, 67, 0.4)',
-                  color: 'rgba(253, 230, 138, 0.55)',
-                  boxShadow: '0 3px 8px rgba(0,0,0,0.35)',
-                }
-          }
+          style={{
+            background: 'linear-gradient(180deg, #FDE047 0%, #F59E0B 100%)',
+            borderColor: '#FEF9C3',
+            color: '#451A03',
+            boxShadow: '0 3px 10px rgba(0,0,0,0.45)',
+          }}
         >
           <RefreshCw size={12} className={isLoadingHintAd ? 'animate-spin' : undefined} />
           <IconBolt3D size={13} />
-          <span>{isLoadingHintAd ? '...' : adsState?.canShowRewarded ? 'AD' : refreshCharges}</span>
+          <span>{isLoadingHintAd ? '...' : !adsState?.canShowRewarded && refreshCharges > 0 ? refreshCharges : 'AD'}</span>
         </button>
 
         <div

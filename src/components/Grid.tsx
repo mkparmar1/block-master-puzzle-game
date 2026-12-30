@@ -11,6 +11,7 @@ import { HintSparkle } from './ParticleEffect';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { useDragGhostStore, GhostBlockState } from '../store/useDragGhostStore';
 import { getBoardStyle } from '../lib/boardStyles';
+import { VOID_CELL } from '../game/gridLogic';
 import { ArtName, artUrl } from '../lib/gameArt';
 
 function cn(...classes: any[]) {
@@ -29,6 +30,17 @@ interface GridProps {
   sudokuBoxes?: boolean;
 }
 
+const BOARD_ART_PADDING: Record<string, string> = {
+  temple: '4.5%',
+  ice: '10.5%',
+  jade: '13.2%',
+  neon: '13.5%',
+  royal: '14.5%',
+  lava: '18.5%',
+  stone: '7.5%',
+  wood: '7.5%',
+};
+
 export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostProp, hintCell, onCellClick, sudokuBoxes = false }) => {
   const size = grid.length;
   const blockSkin = usePlayerStore((s) => s.blockSkin);
@@ -41,10 +53,10 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
     () =>
       boardArt
         ? {
-            background: board.id === 'temple' ? 'rgba(54,32,16,0.72)' : 'rgba(8,4,18,0.38)',
+            background: board.id === 'temple' ? 'rgba(54,32,16,0.72)' : 'rgba(6, 12, 16, 0.42)',
             boxShadow: board.id === 'temple'
               ? 'inset 0 2px 4px rgba(0,0,0,0.58), inset 0 0 0 1px rgba(188,128,68,0.22)'
-              : 'inset 0 2px 5px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)',
+              : 'inset 0 2px 5px rgba(0,0,0,0.58), inset 0 0 0 1px rgba(255,255,255,0.14)',
           }
         : board.emptyCell,
     [boardArt, board.emptyCell, board.id]
@@ -85,24 +97,29 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
   } else if (ghostBlock && ghostBlock.isValid) {
     const { row: gR, col: gC, shape } = ghostBlock;
     const isFilledAfterDrop = (r: number, c: number): boolean => {
+      if (grid[r][c] === VOID_CELL) return true;
       if (grid[r][c] !== null) return true;
       const sr = r - gR;
       const sc = c - gC;
       return sr >= 0 && sr < shape.length && sc >= 0 && sc < shape[0].length && shape[sr][sc] === 1;
     };
     for (let r = 0; r < size; r++) {
+      let playable = 0;
       let rowFull = true;
       for (let c = 0; c < size; c++) {
+        if (grid[r][c] !== VOID_CELL) playable++;
         if (!isFilledAfterDrop(r, c)) { rowFull = false; break; }
       }
-      if (rowFull) clearingRows.add(r);
+      if (playable > 0 && rowFull) clearingRows.add(r);
     }
     for (let c = 0; c < size; c++) {
+      let playable = 0;
       let colFull = true;
       for (let r = 0; r < size; r++) {
+        if (grid[r][c] !== VOID_CELL) playable++;
         if (!isFilledAfterDrop(r, c)) { colFull = false; break; }
       }
-      if (colFull) clearingCols.add(c);
+      if (playable > 0 && colFull) clearingCols.add(c);
     }
     if (sudokuBoxes && size % 3 === 0) {
       for (let br = 0; br < size; br += 3) {
@@ -133,7 +150,7 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
             }
           : {}),
         borderRadius: '1rem',
-        padding: boardArt ? (board.id === 'temple' ? '4.5%' : '7%') : '8px',
+        padding: boardArt ? (BOARD_ART_PADDING[board.id] ?? '10%') : '8px',
         display: 'grid',
         gridTemplateColumns: `repeat(${size}, 1fr)`,
         gridTemplateRows: `repeat(${size}, 1fr)`,
@@ -171,6 +188,10 @@ export const Grid: React.FC<GridProps> = React.memo(({ grid, ghostBlock: ghostPr
           const isClearingPreview = Boolean(
             ghostBlock?.isValid && (clearingRows.has(r) || clearingCols.has(c) || blastCells.has(`${r}-${c}`))
           );
+
+          if (cell === VOID_CELL) {
+            return <div key={`${r}-${c}`} className="relative pointer-events-none opacity-0" style={CELL_WRAPPER_STYLE} />;
+          }
 
           return (
             <div

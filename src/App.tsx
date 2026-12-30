@@ -18,7 +18,6 @@ import { ModesScreen } from './screens/ModesScreen';
 import { PuzzlesScreen } from './screens/PuzzlesScreen';
 import { ArrowScreen } from './screens/ArrowScreen';
 import { TrafficScreen } from './screens/TrafficScreen';
-import { DotWidgetsPromoBadge } from './components/HouseAdCard';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
 import { useThemeStore } from './store/useThemeStore';
@@ -539,11 +538,6 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Compact Dot Widgets promo pill shown across screens — opens Google Play directly */}
-      {!isSplashVisible && !isGameOver && currentScreen !== 'tutorial' && currentScreen !== 'home' && currentScreen !== 'traffic' && (
-        <DotWidgetsPromoBadge placement={currentScreen} bottomOffsetPx={screenBottomPx} />
-      )}
     </div>
   );
 }

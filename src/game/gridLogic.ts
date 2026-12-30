@@ -7,10 +7,49 @@ import { Shape } from './blockShapes';
 
 export type Grid = (string | null)[][];
 
+export type BoardShape = 'square' | 'star' | 'curve' | 'diamond' | 'cross';
+export const VOID_CELL = 'sp:void';
+
 export const createEmptyGrid = (size: number): Grid => {
   return Array(size)
     .fill(null)
     .map(() => Array(size).fill(null));
+};
+
+/** Builds a square or shaped challenge grid where masked cells are marked `sp:void` */
+export const createShapedGrid = (size: number, shape: BoardShape = 'square'): Grid => {
+  const g = createEmptyGrid(size);
+  if (shape === 'square') return g;
+  const mid = (size - 1) / 2;
+  const cut = Math.max(1, Math.floor(size / 4));
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const dr = Math.abs(r - mid);
+      const dc = Math.abs(c - mid);
+      let isVoid = false;
+
+      if (shape === 'curve') {
+        // Stepped rounded corners forming a curved octagon
+        isVoid = dr + dc > size - 1 - Math.max(1, Math.floor(size / 5));
+      } else if (shape === 'diamond') {
+        // Tighter stepped diamond arena
+        isVoid = dr + dc > mid + 1.1;
+      } else if (shape === 'cross') {
+        // 4 corner quadrant cutouts forming a temple cross
+        isVoid = (r < cut || r >= size - cut) && (c < cut || c >= size - cut);
+      } else if (shape === 'star') {
+        // 8-point / 4-arm star: keep center + axial arms + inner diagonals, carve mid-edge notches
+        const inCore = dr <= Math.max(1.6, size * 0.22) && dc <= Math.max(1.6, size * 0.22);
+        const inArm = dr <= Math.max(1.1, size * 0.14) || dc <= Math.max(1.1, size * 0.14);
+        const inDiag = Math.abs(dr - dc) <= 0.8 && dr <= mid * 0.85;
+        isVoid = !(inCore || inArm || inDiag);
+      }
+
+      if (isVoid) g[r][c] = VOID_CELL;
+    }
+  }
+  return g;
 };
 
 export const canPlaceBlock = (
@@ -66,7 +105,9 @@ export const relieveBoard = (grid: Grid): Grid => {
     .sort((a, b) => b.filled - a.filled)
     .slice(0, 2)
     .map((x) => x.r);
-  return grid.map((row, r) => (fullest.includes(r) ? row.map(() => null) : [...row]));
+  return grid.map((row, r) =>
+    fullest.includes(r) ? row.map((cell) => (cell === VOID_CELL ? VOID_CELL : null)) : [...row],
+  );
 };
 
 /** Full 3×3 squares (Block Sudoku), as [boxRow, boxCol] in square units */
@@ -96,23 +137,27 @@ export const checkLines = (grid: Grid, boxes = false): { newGrid: Grid; clearedL
   const colsToClear: number[] = [];
   const boxesToClear = boxes ? fullBoxes(grid) : [];
 
-  // Check rows
+  // Check rows (skip void cells; require at least 1 playable cell)
   for (let r = 0; r < size; r++) {
-    if (newGrid[r].every((cell) => cell !== null)) {
+    const playable = newGrid[r].filter((cell) => cell !== VOID_CELL);
+    if (playable.length > 0 && playable.every((cell) => cell !== null)) {
       rowsToClear.push(r);
     }
   }
 
-  // Check columns
+  // Check columns (skip void cells; require at least 1 playable cell)
   for (let c = 0; c < size; c++) {
+    let playableCount = 0;
     let full = true;
     for (let r = 0; r < size; r++) {
+      if (newGrid[r][c] === VOID_CELL) continue;
+      playableCount++;
       if (newGrid[r][c] === null) {
         full = false;
         break;
       }
     }
-    if (full) {
+    if (playableCount > 0 && full) {
       colsToClear.push(c);
     }
   }
@@ -130,11 +175,12 @@ export const checkLines = (grid: Grid, boxes = false): { newGrid: Grid; clearedL
     }
   });
 
-  // Clear marked cells (2-hit ice cracks to sp:ice1 on first clear, then disappears on second)
+  // Clear marked cells (never clear void cells; 2-hit ice cracks to sp:ice1 first)
   toClear.forEach((key) => {
     const [rStr, cStr] = key.split('-');
     const r = Number(rStr);
     const c = Number(cStr);
+    if (newGrid[r][c] === VOID_CELL) return;
     if (newGrid[r][c] === 'sp:ice2') {
       newGrid[r][c] = 'sp:ice1';
     } else {

@@ -5,10 +5,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Clock, Play, Star, Award, Trophy } from 'lucide-react';
-import { useGameStore } from '../store/useGameStore';
+import { Award, Clock, Play, Star, Trophy } from 'lucide-react';
+import { ThemeBackdrop, WoodBannerHeader } from '../components/AztlanBackdrop';
+import { useBackHandler } from '../lib/backHandlers';
 import { getTodayChallengeId } from '../lib/dailySeed';
-import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { useGameStore } from '../store/useGameStore';
 import { IconFlame3D } from '../assets/GameIconsPack';
 
 interface DailyChallengeScreenProps {
@@ -24,12 +25,14 @@ const getCountdownString = () => {
   const h = Math.floor(diff / (1000 * 60 * 60));
   const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   const s = Math.floor((diff % (1000 * 60)) / 1000);
-  return `${String(h).padStart(2, '0')} : ${String(m).padStart(2, '0')} : ${String(s).padStart(2, '0')}`;
+  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 };
 
 export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({ onBack, onStart }) => {
   const { startGame, dailyStreak, lastDailyDate, highScore } = useGameStore();
   const [countdown, setCountdown] = useState(getCountdownString);
+
+  useBackHandler(true, onBack);
 
   useEffect(() => {
     const timer = setInterval(() => setCountdown(getCountdownString()), 1000);
@@ -45,127 +48,109 @@ export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({ onBa
   };
 
   return (
-    <AztlanBackdrop>
+    <ThemeBackdrop variant="play">
       <div className="flex-1 flex flex-col items-center px-4 pt-safe pb-6 overflow-y-auto overflow-x-hidden no-scrollbar">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md pt-4 flex flex-col"
+          className="w-full max-w-md pt-3 flex flex-col"
         >
-          {/* Header */}
-          <div className="flex items-center gap-4 mb-6">
-            <TempleIconBtn onClick={onBack} ariaLabel="Back">
-              <ChevronLeft size={22} className="text-amber-300" />
-            </TempleIconBtn>
-            <h1 className="text-3xl font-black italic tracking-tight text-amber-300 uppercase">
-              DAILY CHALLENGE
-            </h1>
+          <WoodBannerHeader title="DAILY CHALLENGE" onBack={onBack} />
+
+          {/* Countdown Pill */}
+          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-amber-200 mb-3">
+            <Clock size={14} className="text-amber-300" />
+            <span>Ends in {countdown}</span>
           </div>
 
-          {/* Main Solar Disk Card */}
-          <div className="aztlan-card-gold rounded-[2rem] p-5 sm:p-6 space-y-6">
-            {/* Reset Countdown Pill */}
-            <div className="aztlan-card rounded-2xl px-4 py-3 flex items-center justify-between border border-amber-400/20">
-              <div className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.16em] text-amber-300">
-                <Clock size={14} />
-                RESET COUNTDOWN
-              </div>
-              <span className="text-sm font-black tracking-widest text-amber-200 font-mono whitespace-nowrap">
-                {countdown}
-              </span>
-            </div>
-
-            {/* Sun Disk Header */}
-            <div className="text-center space-y-2">
-              <p className="text-[10px] font-black italic uppercase tracking-[0.25em] text-amber-300/80">
-                DAILY CHALLENGE
-              </p>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
-                SUN DISK • <span className="whitespace-nowrap">{todayDateId}</span>
-              </h2>
-              <span className="inline-block px-4 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">
-                MEDIUM
-              </span>
-            </div>
-
-            {/* Mission Box */}
-            <div className="aztlan-card rounded-2xl p-4 text-center space-y-2 border border-white/10">
-              <p className="text-[10px] font-black italic uppercase tracking-[0.22em] text-amber-300">
-                TODAY&apos;S GOAL
-              </p>
-              <p className="text-xs font-bold text-slate-200 leading-relaxed">
-                Reach a 3x Combo by clearing lines back-to-back.
-              </p>
-            </div>
-
-            {/* Reward Pills */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="aztlan-card rounded-2xl p-3 flex items-center gap-3 border border-white/10">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center flex-shrink-0">
-                  <Star size={16} fill="#F5C443" className="text-amber-300" />
-                </div>
-                <div>
-                  <p className="text-[8px] font-black uppercase tracking-widest text-amber-300/80">
-                    REWARD STARS
-                  </p>
-                  <p className="text-sm font-black text-white">+50 Stars</p>
-                </div>
-              </div>
-
-              <div className="aztlan-card rounded-2xl p-3 flex items-center gap-3 border border-white/10">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-400/40 flex items-center justify-center flex-shrink-0">
-                  <Award size={16} className="text-purple-300" />
-                </div>
-                <div>
-                  <p className="text-[8px] font-black uppercase tracking-widest text-amber-300/80">
-                    REWARD EXP
-                  </p>
-                  <p className="text-sm font-black text-white">+200 XP</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Streak + Best Result */}
-            <div className="border-t border-white/10 pt-4 flex items-center justify-between">
-              <div>
-                <p className="text-[9px] font-black italic uppercase tracking-widest text-amber-300/80">
-                  SACRED STREAK
-                </p>
-                <p className="text-sm font-black text-amber-200 mt-0.5 flex items-center gap-1.5">
-                  <IconFlame3D size={16} />
-                  {dailyStreak} DAYS STREAK
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[9px] font-black italic uppercase tracking-widest text-amber-300/80">
-                  BEST RESULT
-                </p>
-                <p className="text-sm font-black text-amber-200 mt-0.5 flex items-center justify-end gap-1">
-                  <Trophy size={13} className="text-amber-300" />
-                  {highScore > 0 ? highScore.toLocaleString() : '—'}
-                </p>
-              </div>
-            </div>
-
-            {alreadyPlayed && (
-              <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 text-center text-xs font-black text-emerald-300 uppercase tracking-wide">
-                Challenge completed today! Play again to beat your score.
-              </div>
-            )}
-
-            {/* Play Challenge CTA */}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={handleStart}
-              className="aztlan-btn-red w-full py-4 rounded-full font-black text-sm tracking-[0.12em] uppercase text-white flex items-center justify-center gap-2.5"
+          {/* Glowing Golden Trophy Hero (Ref Tile 8) */}
+          <div className="flex flex-col items-center justify-center my-2 relative">
+            <div
+              className="w-28 h-28 rounded-full flex items-center justify-center relative"
+              style={{
+                background: 'radial-gradient(circle, rgba(250,204,21,0.38) 0%, rgba(250,204,21,0) 72%)',
+              }}
             >
-              <Play size={16} fill="white" />
-              PLAY CHALLENGE
-            </motion.button>
+              <div
+                className="w-20 h-20 rounded-full flex items-center justify-center"
+                style={{
+                  background: 'linear-gradient(180deg, #FEF08A 0%, #F59E0B 65%, #B45309 100%)',
+                  border: '3px solid #FFFBEB',
+                  boxShadow: '0 6px 0 #78350F, 0 0 30px rgba(250,204,21,0.65)',
+                }}
+              >
+                <Trophy size={40} className="text-[#451A03]" strokeWidth={2.4} />
+              </div>
+            </div>
+            <span className="mt-1 px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-[10px] font-black uppercase tracking-widest text-amber-200">
+              Sun Disk · {todayDateId}
+            </span>
           </div>
+
+          {/* Challenge Goal Card */}
+          <div
+            className="rounded-2xl p-4 text-center my-3"
+            style={{
+              background: 'linear-gradient(180deg, rgba(49,23,82,0.95) 0%, rgba(25,10,48,0.96) 100%)',
+              border: '1.5px solid rgba(245,196,67,0.55)',
+              boxShadow: '0 4px 0 #110524',
+            }}
+          >
+            <p className="text-sm font-black text-white">
+              Beat Today&apos;s Challenge &amp; win rewards!
+            </p>
+            <p className="text-xs font-semibold text-slate-300 mt-1">
+              Reach a 3x Combo by clearing lines back-to-back.
+            </p>
+          </div>
+
+          {/* Reward Strip */}
+          <div
+            className="rounded-2xl p-3.5 mb-3"
+            style={{
+              background: 'linear-gradient(180deg, rgba(49,23,82,0.95) 0%, rgba(25,10,48,0.96) 100%)',
+              border: '1.5px solid rgba(245,196,67,0.55)',
+              boxShadow: '0 4px 0 #110524',
+            }}
+          >
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300 text-center mb-2">
+              REWARD
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl bg-black/35 border border-amber-300/30 py-2 px-3 flex items-center justify-center gap-2">
+                <Star size={16} fill="#FDE047" className="text-amber-300" />
+                <span className="text-sm font-black text-white">+50 Stars</span>
+              </div>
+              <div className="rounded-xl bg-black/35 border border-purple-300/30 py-2 px-3 flex items-center justify-center gap-2">
+                <Award size={16} className="text-purple-300" />
+                <span className="text-sm font-black text-white">+200 XP</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mt-3 pt-2 border-t border-white/10">
+              <span className="flex items-center gap-1 text-amber-200">
+                <IconFlame3D size={14} /> {dailyStreak} Day Streak
+              </span>
+              <span>Best: {highScore > 0 ? highScore.toLocaleString() : '—'}</span>
+            </div>
+          </div>
+
+          {alreadyPlayed && (
+            <div className="mb-3 p-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-center text-xs font-black text-emerald-200">
+              Completed today! Play again to beat your high score.
+            </div>
+          )}
+
+          {/* Glossy Gold-Orange Play Challenge Pill */}
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={handleStart}
+            className="aztlan-btn-gold w-full py-3.5 rounded-full font-black text-base tracking-wider uppercase flex items-center justify-center gap-2"
+          >
+            <Play size={17} fill="currentColor" />
+            PLAY CHALLENGE
+          </motion.button>
         </motion.div>
       </div>
-    </AztlanBackdrop>
+    </ThemeBackdrop>
   );
 };

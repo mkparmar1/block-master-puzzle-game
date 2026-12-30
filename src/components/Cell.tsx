@@ -228,6 +228,118 @@ const ClassicCell: React.FC<{ color: string }> = ({ color }) => (
   </div>
 );
 
+/** 3D Fire / Magma block — charred obsidian bevel with glowing lava core & cracks */
+const Fire3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[6px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `radial-gradient(circle at 38% 35%, #FEF08A 0%, ${color} 48%, #450A0A 100%)`,
+      border: '1.5px solid rgba(251,146,60,0.85)',
+      boxShadow: `inset 0 2px 3px rgba(254,240,138,0.65), inset 0 -4px 6px rgba(0,0,0,0.75), 0 0 12px ${color}88`,
+    }}
+  >
+    <svg viewBox="0 0 40 40" className="w-full h-full pointer-events-none">
+      <polygon points="2,2 38,2 32,8 8,8" fill="rgba(254,240,138,0.35)" />
+      <polygon points="2,38 8,32 32,32 38,38" fill="rgba(0,0,0,0.5)" />
+      <path d="M6 12 L15 18 L11 27 L20 22 L28 31 L34 15" stroke="rgba(254,240,138,0.72)" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <circle cx="15" cy="18" r="2" fill="#FEF9C3" opacity="0.85" />
+    </svg>
+  </div>
+);
+
+/** 3D Frost / Ice block — crisp faceted translucent ice crystal with snow-white top rim */
+const Ice3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[6px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `linear-gradient(145deg, #F0F9FF 0%, ${color}CC 45%, #0C4A6E 100%)`,
+      border: '1.5px solid rgba(224,242,254,0.9)',
+      boxShadow: `inset 0 3px 4px rgba(255,255,255,0.85), inset 0 -3px 6px rgba(8,47,73,0.65), 0 3px 10px ${color}55`,
+    }}
+  >
+    <svg viewBox="0 0 40 40" className="w-full h-full pointer-events-none">
+      <polygon points="2,2 38,2 30,10 10,10" fill="rgba(255,255,255,0.65)" />
+      <polygon points="2,2 10,10 10,30 2,38" fill="rgba(255,255,255,0.3)" />
+      <polygon points="38,2 38,38 30,30 30,10" fill="rgba(12,74,110,0.3)" />
+      <path d="M12 12 L28 28 M28 12 L12 28" stroke="rgba(255,255,255,0.5)" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  </div>
+);
+
+/** 3D Nature / Leaf block — carved wood-moss bevel with sunlit jewel leaf face */
+const Nature3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[7px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `linear-gradient(155deg, ${color} 0%, #15803D 75%, #052E16 100%)`,
+      border: '1.5px solid #A7F3D0',
+      boxShadow: `inset 0 2px 4px rgba(255,255,255,0.55), inset 0 -4px 6px rgba(2,44,34,0.72), 0 3px 8px rgba(0,0,0,0.45)`,
+    }}
+  >
+    <svg viewBox="0 0 40 40" className="w-full h-full pointer-events-none">
+      <polygon points="2,2 38,2 32,8 8,8" fill="rgba(255,255,255,0.35)" />
+      <path d="M10 30 C11 19, 18 11, 30 9 C28 21, 21 28, 10 30 Z" fill="rgba(255,255,255,0.22)" />
+      <path d="M11 29 L27 12" stroke="rgba(255,255,255,0.6)" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  </div>
+);
+
+/** 3D Galaxy / Nebula block — deep cosmic prism with twinkling starlight */
+const Galaxy3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[6px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `radial-gradient(circle at 30% 30%, ${color} 0%, #3B0764 58%, #090314 100%)`,
+      border: `1.5px solid ${color}`,
+      boxShadow: `inset 0 2px 4px rgba(255,255,255,0.5), inset 0 -4px 6px rgba(0,0,0,0.8), 0 0 12px ${color}66`,
+    }}
+  >
+    <svg viewBox="0 0 40 40" className="w-full h-full pointer-events-none">
+      <circle cx="13" cy="13" r="1.8" fill="#FFFFFF" />
+      <circle cx="27" cy="16" r="1.2" fill="#E9D5FF" />
+      <circle cx="21" cy="27" r="1.5" fill="#FDE047" />
+      <path d="M20 7 L21.5 11.5 L26 13 L21.5 14.5 L20 19 L18.5 14.5 L14 13 L18.5 11.5 Z" fill="rgba(255,255,255,0.72)" />
+    </svg>
+  </div>
+);
+
+/** 3D Candy / Jelly block — ultra-glossy rounded dome cube */
+const Candy3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[9px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `radial-gradient(circle at 32% 24%, #FFFFFFAA 0%, ${color} 40%, ${color} 100%)`,
+      border: '1.5px solid rgba(255,255,255,0.75)',
+      boxShadow: `inset 0 4px 6px rgba(255,255,255,0.72), inset 0 -5px 8px rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.4)`,
+    }}
+  >
+    <div
+      className="absolute top-[12%] left-[14%] w-[46%] h-[22%] rounded-full pointer-events-none"
+      style={{ background: 'rgba(255,255,255,0.65)', transform: 'rotate(-16deg)' }}
+    />
+    <div className="absolute bottom-[14%] right-[16%] w-[14%] h-[14%] rounded-full bg-white/45 pointer-events-none" />
+  </div>
+);
+
+/** 3D Cyber / Circuit block — beveled dark carbon with neon circuit trace */
+const Cyber3DCell: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className="w-full h-full rounded-[5px] relative overflow-hidden flex items-center justify-center"
+    style={{
+      background: `linear-gradient(155deg, #1E293B 0%, #0F172A 65%, #020617 100%)`,
+      border: `1.5px solid ${color}`,
+      boxShadow: `inset 0 0 10px ${color}55, 0 0 10px ${color}66`,
+    }}
+  >
+    <svg viewBox="0 0 40 40" className="w-full h-full pointer-events-none">
+      <rect x="6" y="6" width="28" height="28" rx="3" fill="none" stroke={color} strokeOpacity="0.45" strokeWidth="1.2" />
+      <path d="M8 20 H16 L20 14 L24 26 L28 20 H32" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="11" cy="11" r="1.5" fill={color} />
+      <circle cx="29" cy="29" r="1.5" fill={color} />
+    </svg>
+  </div>
+);
+
 /** Neon skin — dark fill with glowing neon border */
 const NeonCell: React.FC<{ color: string }> = ({ color }) => (
   <div
@@ -351,6 +463,12 @@ export const Cell: React.FC<CellProps> = React.memo(({
         ) :
         skin === 'aztec_bevel' ? <AztecBevelCell color={color} /> :
         skin === 'gold_aztec' ? <AztecBevelCell color={color} isGoldPlated /> :
+        skin === 'fire_3d' ? <Fire3DCell color={color} /> :
+        skin === 'ice_3d' ? <Ice3DCell color={color} /> :
+        skin === 'nature_3d' ? <Nature3DCell color={color} /> :
+        skin === 'galaxy_3d' ? <Galaxy3DCell color={color} /> :
+        skin === 'candy_3d' ? <Candy3DCell color={color} /> :
+        skin === 'cyber_3d' ? <Cyber3DCell color={color} /> :
         skin === 'neon' ? <NeonCell color={color} /> :
         skin === 'crystal' ? <CrystalCell color={color} /> :
         skin === 'matrix' ? <MatrixCell color={color} /> :

@@ -7,6 +7,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { useThemeStore } from '../store/useThemeStore';
 import { TemplePatternBg } from '../assets/GameVfxPack';
+import { ThemeAtmosphere } from './ThemeAtmosphere';
 
 interface AztlanBackdropProps {
   children?: React.ReactNode;
@@ -81,14 +82,64 @@ const CornerLeafSvg: React.FC<{
   </svg>
 );
 
+export type BackdropVariant = 'home' | 'play' | 'adventure';
+
 const BG_IMAGE_MAP: Record<string, string> = {
-  aztlan_classic: '/assets/bg/golden-palace.jpg',
+  aztlan_classic: '/assets/bg/temple-play-bg.jpg',
   emerald_jungle: '/assets/bg/emerald-jungle.jpg',
+  forest: '/assets/bg/emerald-jungle.jpg',
   volcano_caldera: '/assets/bg/volcano-lava.jpg',
   inferno: '/assets/bg/volcano-lava.jpg',
   arctic: '/assets/bg/arctic-ice.jpg',
+  ocean: '/assets/bg/arctic-ice.jpg',
+  liquid_glass: '/assets/bg/arctic-ice.jpg',
   sunset: '/assets/bg/golden-palace.jpg',
+  galaxy: '/assets/bg/cyber-neon.jpg',
   cyber_matrix: '/assets/bg/cyber-neon.jpg',
+  sakura_zen: '/assets/bg/sakura-zen.jpg',
+  desert_gold: '/assets/bg/golden-palace.jpg',
+  aurora_night: '/assets/bg/aurora-night.jpg',
+  royal_amethyst: '/assets/bg/aztec-temple.jpg',
+  storm_thunder: '/assets/bg/cyber-neon.jpg',
+  atlantis_coral: '/assets/bg/atlantis-coral.jpg',
+};
+
+/** Returns the consistent background artwork URL for the active theme and screen kind */
+export function useThemeBackdropSrc(variant: BackdropVariant = 'play'): string {
+  const themeId = useThemeStore((s) => s.themeId);
+  if (themeId === 'emerald_jungle' || themeId === 'aztlan_classic') {
+    if (variant === 'home') return '/assets/bg/temple-home-bright.jpg';
+    if (variant === 'adventure') return '/assets/bg/adventure-jungle-bg.jpg';
+    return '/assets/bg/temple-play-bg.jpg';
+  }
+  return BG_IMAGE_MAP[themeId] ?? BG_IMAGE_MAP.emerald_jungle;
+}
+
+/** Shared theme-consistent backdrop for all 3D temple-redesigned screens */
+export function ThemeBackdrop({
+  variant = 'play',
+  vignette = 'radial-gradient(circle at 50% 42%, rgba(22,10,38,0.28) 0%, rgba(14,6,26,0.68) 100%)',
+  children,
+}: {
+  variant?: BackdropVariant;
+  vignette?: string;
+  children: React.ReactNode;
+}) {
+  const src = useThemeBackdropSrc(variant);
+  return (
+    <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
+      />
+      <div className="pointer-events-none absolute inset-0 z-0" style={{ background: vignette }} />
+      <ThemeAtmosphere />
+      <div className="relative z-10 h-full w-full flex flex-col">{children}</div>
+    </div>
+  );
 };
 
 export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
@@ -98,7 +149,7 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
 }) => {
   const themeId = useThemeStore((s) => s.themeId);
   const palette = LEAF_PALETTES[themeId] ?? LEAF_PALETTES.aztlan_classic;
-  const bgImage = BG_IMAGE_MAP[themeId] ?? BG_IMAGE_MAP.aztlan_classic;
+  const bgImage = useThemeBackdropSrc('play');
 
   return (
     <div
@@ -119,6 +170,7 @@ export const AztlanBackdrop: React.FC<AztlanBackdropProps> = ({
         className="pointer-events-none absolute inset-0 z-0"
         style={{ background: 'radial-gradient(circle at 50% 48%, rgba(12,5,24,0.18) 0%, rgba(12,5,24,0.45) 100%)' }}
       />
+      <ThemeAtmosphere />
 
       {/* Subtle Temple Geometric Pattern BG */}
       <TemplePatternBg />
@@ -212,4 +264,42 @@ export const TempleIconBtn: React.FC<TempleIconBtnProps> = ({
   >
     {children}
   </motion.button>
+);
+
+export const WoodBannerHeader: React.FC<{
+  title: string;
+  subtitle?: string;
+  onBack: () => void;
+  right?: React.ReactNode;
+}> = ({ title, subtitle, onBack, right }) => (
+  <div className="relative flex items-center justify-center mb-4 flex-shrink-0">
+    <div className="absolute left-0">
+      <TempleIconBtn onClick={onBack} ariaLabel="Back">
+        <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] text-amber-300" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </TempleIconBtn>
+    </div>
+    <div
+      className="px-6 py-1.5 rounded-2xl text-center"
+      style={{
+        background: 'linear-gradient(180deg, #8A5026 0%, #562E14 100%)',
+        border: '2px solid #F5C443',
+        boxShadow: '0 4px 0 #2D1506, 0 8px 18px rgba(0,0,0,0.5)',
+      }}
+    >
+      <h1
+        className="text-lg sm:text-xl font-black tracking-wide uppercase leading-tight"
+        style={{ color: '#FDE68A', textShadow: '0 2px 0 #3B1A06' }}
+      >
+        {title}
+      </h1>
+      {subtitle && (
+        <p className="text-[10px] font-extrabold uppercase tracking-widest text-amber-200/85">
+          {subtitle}
+        </p>
+      )}
+    </div>
+    {right && <div className="absolute right-0">{right}</div>}
+  </div>
 );

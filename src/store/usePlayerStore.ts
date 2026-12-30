@@ -9,7 +9,21 @@ import { debouncedLocalStorage } from '../lib/debouncedStorage';
 import { BoardStyleId, DEFAULT_BOARD_STYLE, FREE_BOARD_STYLES } from '../lib/boardStyles';
 import { ALL_RELICS, RELIC_SETS, RelicItem, RelicSet } from '../lib/relics';
 
-export type BlockSkin = 'aztec_bevel' | 'gold_aztec' | 'classic' | 'neon' | 'crystal' | 'matrix' | 'gold' | 'gem_art';
+export type BlockSkin =
+  | 'aztec_bevel'
+  | 'gold_aztec'
+  | 'classic'
+  | 'neon'
+  | 'crystal'
+  | 'matrix'
+  | 'gold'
+  | 'gem_art'
+  | 'fire_3d'
+  | 'ice_3d'
+  | 'nature_3d'
+  | 'galaxy_3d'
+  | 'candy_3d'
+  | 'cyber_3d';
 
 export const getSkinUnlockLevel = (skin: BlockSkin): number => {
   switch (skin) {
@@ -462,12 +476,16 @@ export const usePlayerStore = create<PlayerState>()(
     }),
     { 
       name: 'block-master-player',
-      version: 3,
+      version: 5,
       migrate: (persistedState: unknown) => {
         const s = (persistedState && typeof persistedState === 'object' ? persistedState : {}) as Record<string, unknown>;
+        const prevBoards = Array.isArray(s.unlockedBoards) ? (s.unlockedBoards as BoardStyleId[]) : [...FREE_BOARD_STYLES];
+        const unlockedBoards = Array.from(new Set<BoardStyleId>([...prevBoards, ...FREE_BOARD_STYLES]));
         return {
           ...s,
           blockSkin: s.blockSkin === 'classic' || !s.blockSkin ? 'aztec_bevel' : s.blockSkin,
+          boardStyle: !s.boardStyle || s.boardStyle === 'jade' ? DEFAULT_BOARD_STYLE : s.boardStyle,
+          unlockedBoards,
           refreshCharges: typeof s.refreshCharges === 'number' ? s.refreshCharges : 3,
           unlockedThemes: Array.isArray(s.unlockedThemes) ? s.unlockedThemes : ['aztlan_classic', 'emerald_jungle'],
           unlockedSkins: Array.isArray(s.unlockedSkins) ? s.unlockedSkins : ['aztec_bevel', 'classic'],

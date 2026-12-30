@@ -9,7 +9,8 @@ import { ChevronLeft, Target, CheckCircle, Lock, Star, Zap, Play, Gift } from 'l
 import { usePlayerStore } from '../store/usePlayerStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
-import { AztlanBackdrop, TempleIconBtn } from '../components/AztlanBackdrop';
+import { ThemeBackdrop, WoodBannerHeader } from '../components/AztlanBackdrop';
+import { useBackHandler } from '../lib/backHandlers';
 
 const getResetTime = () => {
   const now = new Date();
@@ -79,35 +80,21 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     });
   };
 
+  useBackHandler(true, onBack);
+
   return (
-    <AztlanBackdrop>
-      <div className="flex flex-col h-full py-5 px-5 relative safe-area-inset overflow-hidden">
+    <ThemeBackdrop variant="play">
+      <div className="flex flex-col h-full py-4 px-4 relative safe-area-inset overflow-hidden">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md mx-auto relative z-10 flex flex-col h-full"
         >
-          {/* Header */}
-          <div className="flex flex-col mb-8 mt-2">
-            <div className="flex justify-between items-center w-full mb-4">
-              <TempleIconBtn onClick={onBack} ariaLabel="Back">
-                <ChevronLeft size={22} className="text-amber-300" />
-              </TempleIconBtn>
-            <div className="aztlan-card-gold px-4 py-2 rounded-full flex items-center gap-2">
-              <Zap size={14} className="text-amber-300" />
-              <span className="text-xs font-black tracking-wide text-amber-100">Resets in {resetTime}</span>
-            </div>
-          </div>
-          
-          <div className="text-center mt-2">
-            <h1 className="text-4xl font-black italic text-amber-300 tracking-tight uppercase">
-              CHAMBER TRIALS
-            </h1>
-            <p className="text-sm font-bold mt-2 text-amber-200/75">
-              <span className="text-amber-300">{completedCount}</span> of {quests.length} Completed
-            </p>
-          </div>
-        </div>
+          <WoodBannerHeader
+            title="REWARDS"
+            subtitle={`${completedCount} / ${quests.length} Trials · Resets in ${resetTime}`}
+            onBack={onBack}
+          />
 
         {/* Quests List */}
         <div className="space-y-5 pb-10 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
@@ -269,6 +256,6 @@ export const QuestsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       </motion.div>
       </div>
-    </AztlanBackdrop>
+    </ThemeBackdrop>
   );
 };

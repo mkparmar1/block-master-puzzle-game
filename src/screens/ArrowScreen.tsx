@@ -17,7 +17,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, Play, RotateCcw, Star } from 'lucide-react';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { safeConfetti } from '../lib/safeConfetti';
-import { TempleIconBtn } from '../components/AztlanBackdrop';
+import { TempleIconBtn, useThemeBackdropSrc } from '../components/AztlanBackdrop';
+import { ThemeAtmosphere } from '../components/ThemeAtmosphere';
 import { ArrowBoard, BlockedFlash, LeavingArrow, leaveDuration } from '../components/ArrowBoard';
 import { generateLevel } from '../arrow/generator';
 import { EXTREME_FROM_SIZE } from '../arrow/config';
@@ -241,11 +242,13 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
     startLevel(true);
   };
 
+  const playBgSrc = useThemeBackdropSrc('play');
+
   return (
     <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
-      {/* Dedicated lush jungle temple background matching Home & Classic Play */}
+      {/* Theme-consistent background matching Home & Classic Play */}
       <img
-        src="/assets/bg/temple-play-bg.jpg"
+        src={playBgSrc}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
@@ -254,6 +257,7 @@ export const ArrowScreen: React.FC<ArrowScreenProps> = ({ onBack }) => {
         className="pointer-events-none absolute inset-0 z-0"
         style={{ background: 'radial-gradient(circle at 50% 48%, rgba(20,10,8,0.12) 0%, rgba(16,8,28,0.44) 100%)' }}
       />
+      <ThemeAtmosphere />
       <div className="relative z-10 flex flex-col items-center h-full px-3 pt-safe pb-3 overflow-hidden">
         {/* Top bar: back, level, lives */}
         <div className="w-full max-w-md flex items-center justify-between gap-2 pt-2">

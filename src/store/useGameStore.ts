@@ -6,12 +6,14 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { debouncedLocalStorage } from '../lib/debouncedStorage';
-import { 
-  Grid, 
-  createEmptyGrid, 
-  canPlaceBlock, 
-  placeBlock, 
-  checkLines, 
+import {
+  BoardShape,
+  Grid,
+  createEmptyGrid,
+  createShapedGrid,
+  canPlaceBlock,
+  placeBlock,
+  checkLines,
   isGameOver,
   isTrueDeadlock,
   relieveBoard
@@ -147,7 +149,7 @@ interface GameState {
   
   // Actions
   gameMode: GameMode;
-  startGame: (size: number, difficulty: Difficulty, isDaily?: boolean, mode?: GameMode) => void;
+  startGame: (size: number, difficulty: Difficulty, isDaily?: boolean, mode?: GameMode, boardShape?: BoardShape) => void;
   placeBlock: (blockId: string, row: number, col: number, shape?: number[][]) => boolean;
   refreshBlocks: () => boolean;
   undoMove: () => boolean;
@@ -310,11 +312,11 @@ export const useGameStore = create<GameState>()(
 
       gameMode: 'classic',
 
-      startGame: (size, difficulty, isDaily = false, mode = 'classic') => {
+      startGame: (size, difficulty, isDaily = false, mode = 'classic', boardShape = 'square') => {
         // A run left unfinished on Home is kept in the leaderboard before it is replaced
         get().recordCurrentRun();
         set({
-          grid: createEmptyGrid(size),
+          grid: createShapedGrid(size, boardShape),
           gridSize: size,
           difficulty,
           score: 0,

@@ -13,12 +13,13 @@ import { getActiveSeasonalEvent } from '../lib/events';
 import { SuccessModalHeader } from './SuccessModalStyles';
 import { safeConfetti as confetti } from '../lib/safeConfetti';
 import { usePlayerStore, BlockSkin, getSkinUnlockLevel } from '../store/usePlayerStore';
+import { Cell } from './Cell';
 import { ThemePicker } from './ThemePicker';
 import { useThemeStore } from '../store/useThemeStore';
 import { AdsStateSnapshot, getAdsState, onAdsStateUpdated, showRewardedAd } from '../lib/appServices';
 import { useBackHandler } from '../lib/backHandlers';
 import { BOARD_STYLES, BoardStyleId } from '../lib/boardStyles';
-import { hasGemArtSkin } from '../lib/gameArt';
+import { artUrl, hasGemArtSkin, ArtName } from '../lib/gameArt';
 
 export type ExplorerTab = 'collections' | 'calendar' | 'spin';
 
@@ -56,11 +57,23 @@ const COLLECTION_THEMES = [
   { id: 'volcano_caldera', title: 'Volcano', subtitle: 'OBSIDIAN MAGMA', swatch: '#3B1115', img: '/assets/bg/volcano-lava.jpg', cost: 200 },
   { id: 'sunset', title: 'Palace', subtitle: 'ROYAL TREASURE', swatch: '#422006', img: '/assets/bg/golden-palace.jpg', cost: 300 },
   { id: 'cyber_matrix', title: 'Neon', subtitle: 'SYNTHWAVE GRID', swatch: '#1E1B4B', img: '/assets/bg/cyber-neon.jpg', cost: 350 },
+  { id: 'sakura_zen', title: 'Sakura Zen', subtitle: 'BLOSSOM GARDEN', swatch: '#4A1238', img: '/assets/bg/sakura-zen.jpg', cost: 150 },
+  { id: 'desert_gold', title: 'Pharaoh', subtitle: 'DESERT GOLD', swatch: '#45210A', img: '/assets/bg/golden-palace.jpg', cost: 180 },
+  { id: 'aurora_night', title: 'Aurora', subtitle: 'NORTHERN LIGHTS', swatch: '#0E313E', img: '/assets/bg/aurora-night.jpg', cost: 220 },
+  { id: 'royal_amethyst', title: 'Amethyst', subtitle: 'CRYSTAL HALL', swatch: '#2E1054', img: '/assets/bg/aztec-temple.jpg', cost: 250 },
+  { id: 'storm_thunder', title: 'Storm', subtitle: 'THUNDER BOLT', swatch: '#112252', img: '/assets/bg/cyber-neon.jpg', cost: 280 },
+  { id: 'atlantis_coral', title: 'Atlantis', subtitle: 'OCEAN TEMPLE', swatch: '#0A3846', img: '/assets/bg/atlantis-coral.jpg', cost: 320 },
 ];
 
 const COLLECTION_SKINS: Array<{ id: BlockSkin; title: string; subtitle: string; cost: number }> = [
   { id: 'aztec_bevel', title: 'Aztec Bevel', subtitle: 'GLOSSY CRYSTAL', cost: 0 },
   { id: 'gold_aztec', title: 'Gold Aztec', subtitle: 'SOLID GOLD', cost: 120 },
+  { id: 'fire_3d', title: 'Fire Magma', subtitle: '3D MOLTEN LAVA', cost: 140 },
+  { id: 'ice_3d', title: 'Frost Ice', subtitle: '3D FROZEN CUBE', cost: 140 },
+  { id: 'nature_3d', title: 'Nature Leaf', subtitle: '3D JUNGLE GEM', cost: 140 },
+  { id: 'galaxy_3d', title: 'Cosmic Galaxy', subtitle: '3D STARLIGHT', cost: 180 },
+  { id: 'candy_3d', title: 'Glossy Candy', subtitle: '3D JELLY DOME', cost: 180 },
+  { id: 'cyber_3d', title: 'Cyber Circuit', subtitle: '3D NEON TECH', cost: 200 },
   { id: 'classic', title: 'Classic', subtitle: 'BEVEL & SHINE', cost: 0 },
   { id: 'neon', title: 'Neon', subtitle: 'GLOW PULSE', cost: 0 },
   { id: 'crystal', title: 'Crystal', subtitle: 'FROSTED ICE', cost: 0 },
@@ -480,22 +493,27 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                           key={skin.id}
                           onClick={() => handleSelectSkin(skin.id, skin.cost, isLevelSkin && highestLevel >= unlockLevel)}
                           disabled={!canUnlockSkin}
-                          className={`p-3 rounded-2xl text-left transition-all flex flex-col justify-between gap-1.5 ${
+                          className={`p-2.5 rounded-2xl text-left transition-all flex items-center gap-2.5 ${
                             active ? 'aztlan-card-gold' : 'aztlan-card'
                           } ${!canUnlockSkin ? 'opacity-60' : ''}`}
                         >
-                          <p className="font-black text-xs text-white truncate">{skin.title}</p>
-                          <div className="flex items-center justify-between gap-1">
-                            <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
-                              {skin.subtitle}
-                            </p>
-                            <span
-                              className={`text-[9px] font-black flex-shrink-0 ${
-                                active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'
-                              }`}
-                            >
-                              {active ? 'ON' : unlocked ? 'USE' : lockedLabel}
-                            </span>
+                          <div className="w-9 h-9 flex-shrink-0">
+                            <Cell color={skin.id === 'ice_3d' ? '#40C4FF' : skin.id === 'nature_3d' ? '#69F0AE' : skin.id === 'galaxy_3d' ? '#E040FB' : '#FF5252'} skin={skin.id} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-black text-xs text-white truncate">{skin.title}</p>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">
+                                {skin.subtitle}
+                              </p>
+                              <span
+                                className={`text-[9px] font-black flex-shrink-0 ${
+                                  active ? 'text-amber-300' : unlocked ? 'text-white' : dailyAdUnlockTokens > 0 ? 'text-emerald-300' : 'text-amber-200'
+                                }`}
+                              >
+                                {active ? 'ON' : unlocked ? 'USE' : lockedLabel}
+                              </span>
+                            </div>
                           </div>
                         </button>
                       );
@@ -515,6 +533,7 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                       const unlocked = unlockedBoards.includes(b.id);
                       const active = boardStyle === b.id;
                       const canUnlockBoard = unlocked || dailyAdUnlockTokens > 0 || stars >= b.cost;
+                      const boardArtUrl = artUrl(`board_${b.id}` as ArtName);
                       return (
                         <button
                           key={b.id}
@@ -523,19 +542,15 @@ export const ExplorerModal: React.FC<ExplorerModalProps> = ({ isOpen, initialTab
                           disabled={!canUnlockBoard}
                           className={`p-2.5 rounded-2xl text-left transition-all ${active ? 'aztlan-card-gold' : 'aztlan-card'} ${!canUnlockBoard ? 'opacity-60' : ''}`}
                         >
-                          {/* small board preview in this style */}
+                          {/* 3D board artwork preview */}
                           <div
-                            className="w-full aspect-[2/1] rounded-xl p-1.5 grid grid-cols-6 gap-1 mb-2"
-                            style={{ ...b.frame, borderWidth: 1.5 }}
-                          >
-                            {Array.from({ length: 12 }, (_, i) => (
-                              <div
-                                key={i}
-                                className="rounded-[3px]"
-                                style={i === 4 || i === 5 || i === 9 ? { background: b.swatch[1], boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.5)' } : b.emptyCell}
-                              />
-                            ))}
-                          </div>
+                            className="w-full aspect-square max-h-24 mx-auto rounded-xl overflow-hidden mb-2 border border-amber-300/40 shadow-inner"
+                            style={
+                              boardArtUrl
+                                ? { backgroundImage: `url(${boardArtUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                                : { ...b.frame, borderWidth: 1.5 }
+                            }
+                          />
                           <p className="font-black text-xs text-white truncate">{b.title}</p>
                           <div className="flex items-center justify-between gap-1">
                             <p className="text-[8px] font-bold tracking-wider uppercase text-amber-300/80 truncate">{b.subtitle}</p>

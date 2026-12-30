@@ -69,35 +69,48 @@ export const HouseAdCard: React.FC<HouseAdCardProps> = ({ item, placement }) => 
   );
 };
 
-/** Compact floating Dot Widgets app icon button shown on screens — opens Google Play directly */
-export const DotWidgetsPromoBadge: React.FC<{ placement: string; bottomOffsetPx?: number }> = ({
-  placement,
-  bottomOffsetPx = 0,
-}) => (
+/** Small in-flow personal app banner shown only on the Home screen — opens Dot Widgets on Google Play */
+export const DotWidgetsHomeBanner: React.FC = () => (
   <button
     type="button"
-    onClick={() => void openHouseAd(DOT_WIDGETS_PACKAGE, placement)}
+    onClick={() => void openHouseAd(DOT_WIDGETS_PACKAGE, 'home_banner')}
     aria-label="Get Dot Widgets on Google Play"
-    className="fixed right-2.5 z-[90] flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 active:scale-95 transition-transform"
+    className="w-full flex items-center gap-2.5 rounded-2xl px-2.5 py-1.5 text-left active:scale-[0.98] transition-transform"
     style={{
-      bottom: `${Math.max(10, bottomOffsetPx + 10)}px`,
-      background: 'linear-gradient(180deg, rgba(30,18,56,0.92) 0%, rgba(14,8,28,0.96) 100%)',
-      border: '1.5px solid rgba(245,196,67,0.75)',
-      boxShadow: '0 4px 14px rgba(0,0,0,0.55)',
+      background: 'linear-gradient(180deg, rgba(44,20,76,0.92) 0%, rgba(22,8,44,0.96) 100%)',
+      border: '1.5px solid rgba(245,196,67,0.65)',
+      boxShadow: '0 3px 0 #120524, 0 6px 14px rgba(0,0,0,0.45)',
     }}
   >
-    <div className="w-6 h-6 rounded-full bg-slate-900 border border-sky-400/70 flex items-center justify-center flex-shrink-0">
-      <div className="grid grid-cols-3 gap-[2px]">
+    <div className="w-8 h-8 rounded-xl bg-slate-900 border border-sky-400/70 flex items-center justify-center flex-shrink-0">
+      <div className="grid grid-cols-3 gap-[2.5px]">
         {Array.from({ length: 9 }).map((_, idx) => (
           <span
             key={idx}
-            className={`w-[3px] h-[3px] rounded-full ${idx % 2 === 0 ? 'bg-sky-300' : 'bg-white/70'}`}
+            className={`w-[3.5px] h-[3.5px] rounded-full ${idx % 2 === 0 ? 'bg-sky-300' : 'bg-white/75'}`}
           />
         ))}
       </div>
     </div>
-    <span className="text-[9px] font-black uppercase tracking-wider text-amber-200 leading-none">
-      Dot Widgets
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-1.5">
+        <span className="px-1 py-[1px] rounded bg-amber-400/20 border border-amber-300/40 text-[8px] font-black uppercase text-amber-200 leading-none">
+          APP
+        </span>
+        <span className="text-xs font-black text-white truncate leading-tight">Dot Widgets</span>
+      </div>
+      <p className="text-[10px] font-semibold text-slate-300 truncate leading-tight mt-0.5">
+        Clean minimalist widgets for your home screen
+      </p>
+    </div>
+    <span
+      className="px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider text-white flex-shrink-0"
+      style={{
+        background: 'linear-gradient(180deg, #38BDF8 0%, #2563EB 100%)',
+        boxShadow: '0 2px 0 #1E3A8A',
+      }}
+    >
+      GET
     </span>
   </button>
 );

@@ -457,10 +457,26 @@ export async function setBannerPlacement(screen: string): Promise<number> {
   }
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      () => {
+        window.clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
 export async function showGameOverInterstitial(): Promise<boolean> {
   if (!isNativeAndroid()) return false;
   try {
-    const res = await NativeAppServices.showGameOverInterstitial();
+    const res = await withTimeout(NativeAppServices.showGameOverInterstitial(), 2500, { shown: false });
     return Boolean(res.shown);
   } catch {
     return false;
@@ -471,7 +487,7 @@ export async function showGameOverInterstitial(): Promise<boolean> {
 export async function showArrowInterstitial(): Promise<boolean> {
   if (!isNativeAndroid()) return false;
   try {
-    const res = await NativeAppServices.showArrowInterstitial();
+    const res = await withTimeout(NativeAppServices.showArrowInterstitial(), 2500, { shown: false });
     return Boolean(res.shown);
   } catch {
     return false;
@@ -495,7 +511,11 @@ export async function showRewardedAd(
     return { rewarded: false, adFreeUntilMs: 0 };
   }
   try {
-    const res = await NativeAppServices.showRewardedAd({ rewardType });
+    const res = await withTimeout(
+      NativeAppServices.showRewardedAd({ rewardType }),
+      2500,
+      { rewarded: false, adFreeUntilMs: 0 },
+    );
     if (res.rewarded) {
       usePlayerStore.getState().recordRewardedAdWatched();
     }

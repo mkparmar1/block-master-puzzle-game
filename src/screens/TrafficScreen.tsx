@@ -6,10 +6,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Car, ChevronLeft, Play, RotateCcw, Star, Users } from 'lucide-react';
-import { TempleIconBtn } from '../components/AztlanBackdrop';
+import { TempleIconBtn, useThemeBackdropSrc } from '../components/AztlanBackdrop';
+import { ThemeAtmosphere } from '../components/ThemeAtmosphere';
 import { BumpEvent, ExitingVehicle, TrafficBoard, VEHICLE_PALETTE, VehicleGlyph, exitDurationSec } from '../components/TrafficBoard';
 import { safeConfetti } from '../lib/safeConfetti';
-import { showRewardedAd } from '../lib/appServices';
+import { preloadInterstitial, showArrowInterstitial, showRewardedAd } from '../lib/appServices';
 import { useBackHandler } from '../lib/backHandlers';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { useTrafficStore } from '../store/useTrafficStore';
@@ -236,6 +237,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
   useBackHandler(true, onBack);
 
   useEffect(() => {
+    void preloadInterstitial();
     return () => {
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
       if (blockedTimer.current) window.clearTimeout(blockedTimer.current);
@@ -413,8 +415,12 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
     showNotice('+1 Parking Bay unlocked!');
   };
 
-  const restartLevel = () => {
+  const restartLevel = async () => {
     if (adBusy) return;
+    saveNow();
+    setAdBusy(true);
+    await showArrowInterstitial();
+    setAdBusy(false);
     startLevel(level, true);
   };
 
@@ -426,11 +432,13 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
   const visibleQueue = view.queue.slice(0, 14);
   const extraQueue = Math.max(0, view.queue.length - visibleQueue.length);
 
+  const playBgSrc = useThemeBackdropSrc('play');
+
   return (
     <div className="relative h-full w-full overflow-hidden text-white" style={{ isolation: 'isolate', background: '#1A0E2E' }}>
-      {/* Shared lush jungle temple background matching Home, Classic Play & Temple Arrows */}
+      {/* Theme-consistent background matching Home, Classic Play & Temple Arrows */}
       <img
-        src="/assets/bg/temple-play-bg.jpg"
+        src={playBgSrc}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center z-0 select-none"
@@ -439,6 +447,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
         className="pointer-events-none absolute inset-0 z-0"
         style={{ background: 'radial-gradient(circle at 50% 48%, rgba(20,10,8,0.12) 0%, rgba(16,8,28,0.48) 100%)' }}
       />
+      <ThemeAtmosphere />
 
       <div className="relative z-10 flex flex-col items-center h-full px-3 pt-safe pb-3 overflow-hidden">
         {/* Top bar: back, level plaque, queue counter */}
@@ -587,7 +596,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Hint</span>
           </button>
           <button
-            onClick={restartLevel}
+            onClick={() => void restartLevel()}
             disabled={adBusy}
             className="flex flex-col items-center gap-1"
             aria-label="Restart level"
@@ -707,7 +716,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
                     </button>
                   )}
                   <button
-                    onClick={restartLevel}
+                    onClick={() => void restartLevel()}
                     disabled={adBusy}
                     className="w-full py-3 rounded-full bg-white/10 border border-white/20 text-white font-black text-sm hover:bg-white/15"
                   >

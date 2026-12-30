@@ -43,8 +43,8 @@ const TEXTURES = {
 
 const frame = (gradient: string, texture: string | null, border: string, glow: string): CSSProperties => ({
   background: texture ? `${texture}, ${gradient}` : gradient,
-  border: `2px solid ${border}`,
-  boxShadow: `0 0 0 2px ${glow}, 0 22px 60px rgba(0,0,0,0.72), inset 0 2px 6px rgba(255,255,255,0.1), inset 0 -6px 18px rgba(0,0,0,0.6)`,
+  border: `4px solid ${border}`,
+  boxShadow: `0 6px 0 rgba(0,0,0,0.65), 0 0 0 2px ${glow}, 0 22px 60px rgba(0,0,0,0.72), inset 0 3px 6px rgba(255,255,255,0.22), inset 0 -8px 18px rgba(0,0,0,0.72)`,
 });
 
 export const BOARD_STYLES: BoardStyle[] = [

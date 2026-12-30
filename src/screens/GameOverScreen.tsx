@@ -21,6 +21,7 @@ import {
   markDailyChallengeCompleted,
   onAdsStateUpdated,
   pickHouseAd,
+  preloadInterstitial,
   showGameOverInterstitial,
   showNativeAdSlot,
   showRewardedAd,
@@ -104,19 +105,14 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
       void logProductEvent('high_score', { score, mode });
     }
 
+    void preloadInterstitial();
     void getAdsState().then(setAdsState);
     let unsub: (() => void) | undefined;
     void onAdsStateUpdated(setAdsState).then((fn) => {
       unsub = fn;
     });
 
-    // Interstitial shows strictly after Game Over screen has appeared
-    const interstitialTimer = setTimeout(() => {
-      void showGameOverInterstitial();
-    }, 750);
-
     return () => {
-      clearTimeout(interstitialTimer);
       unsub?.();
       void hideNativeAdSlot();
     };
@@ -343,7 +339,9 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({ onRestart, onHom
             <div className="grid grid-cols-3 gap-2 pt-1">
               <motion.button
                 whileTap={{ scale: 0.96 }}
-                onClick={onRestart}
+                onClick={() => {
+                  void showGameOverInterstitial().finally(() => onRestart());
+                }}
                 className="aztlan-card flex items-center justify-center gap-1.5 py-2.5 text-white rounded-full font-bold text-[11px] uppercase tracking-wider border border-white/15"
               >
                 <RotateCcw size={13} />

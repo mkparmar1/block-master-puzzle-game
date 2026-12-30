@@ -814,3 +814,27 @@
   100% { transform: translateX(200px) translateY(120px) rotate(-30deg) scaleX(1); opacity: 0; }
 }
 
+/* ── Global 3D Theme Atmosphere (lava embers, falling snow, jungle fireflies/leaves) ── */
+@keyframes atmos-rise-spin {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.75); opacity: 0; }
+  10%  { opacity: 1; }
+  85%  { opacity: 0.8; }
+  100% { transform: translate3d(var(--atmos-dx, 22px), -112vh, 0) rotate(var(--atmos-rot, 60deg)) scale(1.1); opacity: 0; }
+}
+@keyframes atmos-fall-spin {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.85); opacity: 0; }
+  10%  { opacity: 0.95; }
+  88%  { opacity: 0.88; }
+  100% { transform: translate3d(var(--atmos-dx, 24px), 112vh, 0) rotate(var(--atmos-rot, 180deg)) scale(1.05); opacity: 0; }
+}
+@keyframes atmos-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.25; }
+  25%      { transform: translate3d(var(--atmos-dx, 22px), -20px, 0) scale(1.25); opacity: 0.95; }
+  55%      { transform: translate3d(calc(var(--atmos-dx, 22px) * -0.5), -34px, 0) scale(0.95); opacity: 0.5; }
+  80%      { transform: translate3d(calc(var(--atmos-dx, 22px) * 0.6), -14px, 0) scale(1.15); opacity: 0.9; }
+}
+@keyframes atmos-sway {
+  0%   { transform: translate3d(-4%, 0, 0) rotate(-1deg); }
+  100% { transform: translate3d(4%, 2%, 0) rotate(1deg); }
+}
+

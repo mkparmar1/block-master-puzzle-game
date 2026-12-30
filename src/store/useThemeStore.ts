@@ -95,6 +95,6 @@ export const useThemeStore = create<ThemeState>()(
         }
       },
     }),
-    { name: 'block-master-theme-v3' }
+    { name: 'block-master-theme-v5' }
   )
 );
