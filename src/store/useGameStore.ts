@@ -111,6 +111,8 @@ interface GameState {
   isStageCleared: boolean;
   soundEnabled: boolean;
   soundVolume: number; // 0.0 – 1.0
+  musicEnabled: boolean;
+  musicVolume: number; // 0.0 – 1.0
   hapticEnabled: boolean;
   lastClearedLines: number;
   lastClearEvent: ClearEventSnapshot | null;
@@ -155,6 +157,8 @@ interface GameState {
   undoMove: () => boolean;
   toggleSound: () => void;
   setSoundVolume: (vol: number) => void;
+  toggleMusic: () => void;
+  setMusicVolume: (vol: number) => void;
   toggleHaptic: () => void;
   resetGame: () => void;
   setInvalidAction: (type: 'occupied' | 'out-of-bounds') => void;
@@ -247,6 +251,8 @@ export const useGameStore = create<GameState>()(
       isStageCleared: false,
       soundEnabled: true,
       soundVolume: 0.6,
+      musicEnabled: true,
+      musicVolume: 0.45,
       hapticEnabled: true,
       lastClearedLines: 0,
       lastClearEvent: null,
@@ -873,6 +879,8 @@ export const useGameStore = create<GameState>()(
 
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
       setSoundVolume: (vol) => set({ soundVolume: Math.max(0, Math.min(1, vol)) }),
+      toggleMusic: () => set((state) => ({ musicEnabled: !state.musicEnabled })),
+      setMusicVolume: (vol) => set({ musicVolume: Math.max(0, Math.min(1, vol)) }),
       toggleHaptic: () => set((state) => ({ hapticEnabled: !state.hapticEnabled })),
       
       resetGame: () => {
@@ -1238,6 +1246,8 @@ export const useGameStore = create<GameState>()(
         highScore: state.highScore, 
         soundEnabled: state.soundEnabled,
         soundVolume: state.soundVolume,
+        musicEnabled: state.musicEnabled,
+        musicVolume: state.musicVolume,
         hapticEnabled: state.hapticEnabled,
         grid: state.grid,
         gridSize: state.gridSize,

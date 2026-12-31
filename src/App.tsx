@@ -18,8 +18,12 @@ import { ModesScreen } from './screens/ModesScreen';
 import { PuzzlesScreen } from './screens/PuzzlesScreen';
 import { ArrowScreen } from './screens/ArrowScreen';
 import { TrafficScreen } from './screens/TrafficScreen';
+import { OrbScreen } from './screens/OrbScreen';
+import { RingScreen } from './screens/RingScreen';
+import { RopeScreen } from './screens/RopeScreen';
 import { CampaignLevel } from './lib/campaignLevels';
 import { useGameStore } from './store/useGameStore';
+import { initMusicLifecycle, syncMusicState } from './lib/backgroundMusic';
 import { useThemeStore } from './store/useThemeStore';
 import { usePlayerStore } from './store/usePlayerStore';
 import { AnimatePresence, motion } from 'motion/react';
@@ -41,7 +45,7 @@ import {
   startFlexibleUpdate,
 } from './lib/appServices';
 
-type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles' | 'arrow' | 'traffic';
+type Screen = 'tutorial' | 'home' | 'level-selection' | 'game' | 'settings' | 'leaderboard' | 'daily' | 'quests' | 'journey' | 'modes' | 'puzzles' | 'arrow' | 'traffic' | 'orbs' | 'rings' | 'ropes';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
@@ -60,7 +64,7 @@ export default function App() {
   const [bannerHeightDp, setBannerHeightDp] = useState(0);
   const [updateState, setUpdateState] = useState<UpdateStateSnapshot | null>(null);
   const [dismissedRecommendedUpdate, setDismissedRecommendedUpdate] = useState(false);
-  const { isGameOver, resetGame } = useGameStore();
+  const { isGameOver, resetGame, musicEnabled, musicVolume } = useGameStore();
   const { applyCurrentTheme } = useThemeStore();
   const { hasSeenTutorial, markTutorialSeen } = usePlayerStore();
 
@@ -76,6 +80,15 @@ export default function App() {
   useEffect(() => {
     applyCurrentTheme();
   }, [applyCurrentTheme]);
+
+  // Background music lifecycle & settings sync
+  useEffect(() => {
+    return initMusicLifecycle();
+  }, []);
+
+  useEffect(() => {
+    syncMusicState(musicEnabled, musicVolume);
+  }, [musicEnabled, musicVolume]);
 
   // Screens end just above the bottom banner (with a small gap), so the ad never covers the board or controls
   const screenBottomPx = bannerHeightDp > 0 ? bannerHeightDp + 8 : 0;
@@ -367,6 +380,9 @@ export default function App() {
               onPuzzles={() => setCurrentScreen('puzzles')}
               onArrows={arrowEnabled ? () => { setArrowReturn('modes'); setCurrentScreen('arrow'); } : undefined}
               onTraffic={() => { setTrafficReturn('modes'); setCurrentScreen('traffic'); }}
+              onOrbs={() => setCurrentScreen('orbs')}
+              onRings={() => setCurrentScreen('rings')}
+              onRopes={() => setCurrentScreen('ropes')}
               onCustom={handleGoToSelection}
             />
           </motion.div>
@@ -379,6 +395,21 @@ export default function App() {
         {!isSplashVisible && currentScreen === 'traffic' && (
           <motion.div key="traffic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
             <TrafficScreen onBack={() => setCurrentScreen(trafficReturn)} />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'orbs' && (
+          <motion.div key="orbs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <OrbScreen onBack={() => setCurrentScreen('modes')} />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'rings' && (
+          <motion.div key="rings" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <RingScreen onBack={() => setCurrentScreen('modes')} />
+          </motion.div>
+        )}
+        {!isSplashVisible && currentScreen === 'ropes' && (
+          <motion.div key="ropes" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 screen-transition" style={{ background: '#0C0518', bottom: screenBottomPx }}>
+            <RopeScreen onBack={() => setCurrentScreen('modes')} />
           </motion.div>
         )}
         {!isSplashVisible && currentScreen === 'puzzles' && (

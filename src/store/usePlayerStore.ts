@@ -108,6 +108,7 @@ interface PlayerState {
   dailyAdsWatchedCount: number;
   dailyAdUnlockTokens: number;
   dailyAdRewardGrantedDate: string | null;
+  modePlayCounts: Record<string, number>;
   inventory: {
     hammer: number;
   };
@@ -139,6 +140,7 @@ interface PlayerState {
   unlockLevel: (levelIndex: number) => void;
   syncQuests: () => void;
   advanceQuest: (type: 'score' | 'lines' | 'blocks', amount: number) => string | null;
+  recordModePlay: (modeId: string) => void;
   resetPlayer: () => void;
 }
 
@@ -178,6 +180,7 @@ export const usePlayerStore = create<PlayerState>()(
       eventLinesCleared: 0,
       claimedEventIds: [],
       rateBonusClaimed: false,
+      modePlayCounts: {},
       dailyAdsWatchedDate: null,
       dailyAdsWatchedCount: 0,
       dailyAdUnlockTokens: 0,
@@ -443,6 +446,15 @@ export const usePlayerStore = create<PlayerState>()(
         
         return completedQuest;
       },
+      recordModePlay: (modeId) => {
+        set((state) => ({
+          modePlayCounts: {
+            ...state.modePlayCounts,
+            [modeId]: (state.modePlayCounts[modeId] ?? 0) + 1,
+          },
+        }));
+      },
+
       resetPlayer: () => set({ 
         xp: 0, 
         level: 1, 
@@ -535,6 +547,7 @@ export const usePlayerStore = create<PlayerState>()(
         dailyAdsWatchedCount: state.dailyAdsWatchedCount,
         dailyAdUnlockTokens: state.dailyAdUnlockTokens,
         dailyAdRewardGrantedDate: state.dailyAdRewardGrantedDate,
+        modePlayCounts: state.modePlayCounts,
         inventory: state.inventory,
       }),
       storage: createJSONStorage(() => debouncedLocalStorage),

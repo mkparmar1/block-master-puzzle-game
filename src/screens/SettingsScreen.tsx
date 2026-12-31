@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Volume2, VolumeX, Vibrate, RotateCcw, Info, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Grid, X, FileText } from 'lucide-react';
+import { ChevronLeft, Music, Volume2, VolumeX, Vibrate, RotateCcw, Info, Star, Volume1, Zap, Bug, ShieldCheck, Mail, ExternalLink, Grid, X, FileText } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   AdsStateSnapshot,
@@ -97,7 +97,7 @@ const ToggleRow: React.FC<{
 );
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
-  const { soundEnabled, hapticEnabled, toggleSound, toggleHaptic, resetProgress, soundVolume, setSoundVolume } = useGameStore();
+  const { soundEnabled, hapticEnabled, toggleSound, toggleHaptic, resetProgress, soundVolume, setSoundVolume, musicEnabled, toggleMusic, musicVolume, setMusicVolume } = useGameStore();
   const { xp, resetPlayer, highestLevel, rateBonusClaimed, claimRateBonus } = usePlayerStore();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
@@ -233,6 +233,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
                         onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
                         className="w-full h-1.5 rounded-full appearance-none cursor-pointer outline-none"
                         style={{ background: `linear-gradient(to right, #F59E0B ${soundVolume * 100}%, #120624 ${soundVolume * 100}%)`, accentColor: '#FDE047' }}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <ToggleRow icon={<Music size={18} />} label="Background Music"
+              sublabel="Relaxing Aztec temple soundtrack" checked={musicEnabled} onChange={toggleMusic} color="text-amber-300" />
+
+            <AnimatePresence>
+              {musicEnabled && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="aztlan-card-gold flex items-center gap-4 p-4 rounded-2xl transition-all duration-300 mt-1">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-amber-300 bg-amber-400/15 border border-amber-400/40 shadow-inner flex-shrink-0">
+                      <Music size={18} />
+                    </div>
+                    <div className="flex-1 pr-2">
+                      <div className="flex justify-between items-center mb-2">
+                        <p className="font-bold text-white text-sm tracking-wide">Music Volume</p>
+                        <p className="text-xs font-black text-amber-300">{Math.round(musicVolume * 100)}%</p>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={musicVolume}
+                        onChange={(e) => setMusicVolume(parseFloat(e.target.value))}
+                        className="w-full h-1.5 rounded-full appearance-none cursor-pointer outline-none"
+                        style={{ background: `linear-gradient(to right, #F59E0B ${musicVolume * 100}%, #120624 ${musicVolume * 100}%)`, accentColor: '#FDE047' }}
                       />
                     </div>
                   </div>
