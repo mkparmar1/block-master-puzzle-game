@@ -5,7 +5,20 @@
 
 import React, { useEffect } from 'react';
 import { motion, useAnimate } from 'motion/react';
+import parkingTempleUrl from '../assets/art/parking_temple.jpg';
+import { usePlayerStore } from '../store/usePlayerStore';
 import { DIR_STEP, Dir, Vehicle, VehicleColor } from '../traffic/types';
+
+const THEME_PARKING_FILTER: Record<string, string> = {
+  temple: 'none',
+  stone: 'saturate(0.35) brightness(1.02)',
+  wood: 'sepia(0.35) saturate(1.15)',
+  ice: 'hue-rotate(155deg) saturate(1.25) brightness(1.06)',
+  lava: 'hue-rotate(-35deg) saturate(1.4) contrast(1.08)',
+  neon: 'hue-rotate(190deg) saturate(1.5) contrast(1.1)',
+  jade: 'hue-rotate(45deg) saturate(1.3)',
+  royal: 'hue-rotate(235deg) saturate(1.35)',
+};
 
 export const VEHICLE_PALETTE: Record<VehicleColor, { main: string; light: string; dark: string; glass: string }> = {
   red:    { main: '#EF4444', light: '#FCA5A5', dark: '#991B1B', glass: '#38BDF8' },
@@ -351,77 +364,41 @@ export const TrafficBoard: React.FC<TrafficBoardProps> = ({
   onTapVehicle,
   onExitDone,
 }) => {
+  const boardStyle = usePlayerStore((s) => s.boardStyle);
+  const bgFilter = THEME_PARKING_FILTER[boardStyle] ?? 'none';
+
   return (
-    /* Outer yellow/black parking curb hazard border */
     <div
-      className="relative w-full aspect-square rounded-[18px] p-[7px] select-none"
+      className="relative w-full aspect-square rounded-[18px] overflow-hidden select-none"
       style={{
-        background:
-          'repeating-linear-gradient(135deg, #F5B82E 0px, #F5B82E 10px, #1F242D 10px, #1F242D 20px)',
-        border: '2px solid #D4A14E',
-        boxShadow: '0 10px 28px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.25)',
+        padding: '7.2%',
+        boxShadow: '0 12px 30px rgba(0,0,0,0.55)',
       }}
     >
-      {/* Concrete sidewalk rim */}
-      <div
-        className="relative w-full h-full rounded-[12px] p-[4px] overflow-hidden"
-        style={{
-          background: 'linear-gradient(180deg, #9CA3AF 0%, #6B7280 100%)',
-          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.45)',
-        }}
-      >
-        <div className="pointer-events-none absolute top-[1px] left-1/2 -translate-x-1/2 text-[7px] font-black tracking-[0.35em] text-amber-300/85 z-20">
-          ▲ EXIT ▲
-        </div>
-        <div className="pointer-events-none absolute bottom-[1px] left-1/2 -translate-x-1/2 text-[7px] font-black tracking-[0.35em] text-amber-300/85 z-20">
-          ▼ EXIT ▼
-        </div>
-        {/* Asphalt parking lot deck; overflow-hidden clips vehicles as they drive off */}
-        <div
-          className="relative w-full h-full rounded-[9px] overflow-hidden"
-          style={{
-            backgroundColor: '#2D333D',
-            backgroundImage: [
-              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.24) 100%)',
-              'repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 4px)',
-              'linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px)',
-              'linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px)',
-            ].join(', '),
-            backgroundSize: `100% 100%, 100% 100%, ${100 / cols}% ${100 / rows}%, ${100 / cols}% ${100 / rows}%`,
-            boxShadow: 'inset 0 4px 16px rgba(0,0,0,0.55)',
-          }}
-        >
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span
-              className="font-black tracking-tighter select-none"
-              style={{ fontSize: '42%', color: 'rgba(255,255,255,0.045)', lineHeight: 1 }}
-            >
-              P
-            </span>
-          </div>
-          <div
-            className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2"
-            style={{ width: 0, borderLeft: '1.5px dashed rgba(250,204,21,0.28)' }}
+      {/* Pre-rendered 3D Jungle Temple parking lot board (with theme-matched tint fallback) */}
+      <img
+        src={parkingTempleUrl}
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover"
+        style={{ filter: bgFilter }}
+      />
+      {/* Inner asphalt parking area matching the curb opening */}
+      <div className="relative w-full h-full rounded-[6px] overflow-hidden">
+        {vehicles.map((v) => (
+          <ParkedVehicle
+            key={v.id}
+            vehicle={v}
+            rows={rows}
+            cols={cols}
+            isHint={hintId === v.id}
+            bump={bump && (bump.vehicleId === v.id || bump.blockerId === v.id) ? bump : null}
+            onTap={onTapVehicle}
           />
-          <div
-            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
-            style={{ height: 0, borderTop: '1.5px dashed rgba(250,204,21,0.28)' }}
-          />
-          {vehicles.map((v) => (
-            <ParkedVehicle
-              key={v.id}
-              vehicle={v}
-              rows={rows}
-              cols={cols}
-              isHint={hintId === v.id}
-              bump={bump && (bump.vehicleId === v.id || bump.blockerId === v.id) ? bump : null}
-              onTap={onTapVehicle}
-            />
-          ))}
-          {exiting.map((item) => (
-            <LeavingVehicle key={item.key} item={item} rows={rows} cols={cols} onDone={onExitDone} />
-          ))}
-        </div>
+        ))}
+        {exiting.map((item) => (
+          <LeavingVehicle key={item.key} item={item} rows={rows} cols={cols} onDone={onExitDone} />
+        ))}
       </div>
     </div>
   );

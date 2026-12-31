@@ -17,7 +17,8 @@ import { useTrafficStore } from '../store/useTrafficStore';
 import { GENERATOR_VERSION } from '../traffic/config';
 import { grantExtraBay, newGame, tapVehicle, TrafficGameState } from '../traffic/game';
 import { generateLevel } from '../traffic/generator';
-import { buildOccupancy, freeVehicles } from '../traffic/rules';
+import { findHint } from '../traffic/hint';
+import { buildOccupancy } from '../traffic/rules';
 import { DIR_STEP, Vehicle, VehicleColor } from '../traffic/types';
 import hintIcon from '../assets/art/arrow_hint.jpg';
 import victoryArt from '../assets/art/arrow_victory.jpg';
@@ -221,7 +222,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
   const [animating, setAnimating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [adBusy, setAdBusy] = useState(false);
-  const [popup, setPopup] = useState<Popup>(null);
+  const [popup, setPopup] = useState<Popup>(() => (game.status === 'over' ? 'over' : null));
   const [clearStats, setClearStats] = useState<ClearStats | null>(null);
 
   const gameRef = useRef<TrafficGameState>(game);
@@ -234,7 +235,14 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
   const noticeTimer = useRef<number | null>(null);
   const blockedTimer = useRef<number | null>(null);
 
-  useBackHandler(true, onBack);
+  /** Vehicle whose blocked bump is still playing; more taps on it are not new mistakes */
+  const bumpingRef = useRef<number | null>(null);
+
+  // Back waits while a video is loading, so its result is not applied after leaving
+  const goBack = () => {
+    if (!adBusy) onBack();
+  };
+  useBackHandler(true, goBack);
 
   useEffect(() => {
     void preloadInterstitial();
@@ -293,6 +301,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
     setGame(next);
     setHintId(null);
     setBump(null);
+    bumpingRef.current = null;
     setExiting([]);
     pendingRef.current = [];
     pendingPopupRef.current = null;
@@ -313,6 +322,8 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
       if (outcome.kind === 'ignored') return;
 
       if (outcome.kind === 'blocked') {
+        if (bumpingRef.current === vehicleId) return;
+        bumpingRef.current = vehicleId;
         setGame(next);
         saveNow(next);
         setBump({
@@ -323,7 +334,10 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
           nonce: Date.now(),
         });
         if (blockedTimer.current) window.clearTimeout(blockedTimer.current);
-        blockedTimer.current = window.setTimeout(() => setBump(null), 900);
+        blockedTimer.current = window.setTimeout(() => {
+          bumpingRef.current = null;
+          setBump(null);
+        }, 900);
         showNotice('Blocked! Clear the vehicle ahead first.');
         return;
       }
@@ -334,7 +348,8 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
       }
 
       // Dispatched: the game moves on now; the screen drives the vehicle out and into a bay
-      if (hintId === vehicleId) setHintId(null);
+      setHintId(null);
+      bumpingRef.current = null;
       setGame(next);
       saveNow(next);
       const v = outcome.vehicle;
@@ -372,12 +387,23 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
         pendingPopupRef.current = 'over';
       }
     },
-    [adBusy, hintId, level, popup, saveNow, showNotice],
+    [adBusy, level, popup, saveNow, showNotice],
   );
 
   const showHint = async () => {
     const g = gameRef.current;
-    if (popup || adBusy || g.lot.length === 0) return;
+    if (popup || adBusy || g.status !== 'playing') return;
+    if (hintId !== null) {
+      showNotice('Tap the glowing vehicle first.');
+      return;
+    }
+    // Choose the move before the video, so no one watches an ad for a board with no safe move
+    const id = findHint(g);
+    const match = g.lot.find((v) => v.id === id);
+    if (!match) {
+      showNotice('No safe move left. Try Restart.');
+      return;
+    }
     saveNow(g);
     setAdBusy(true);
     const { rewarded } = await showRewardedAd('arrow_hint');
@@ -386,13 +412,6 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
       showNotice('No video right now. Try again in a moment.');
       return;
     }
-    const free = freeVehicles(g.lot, g.rows, g.cols);
-    if (free.length === 0) {
-      showNotice('No free vehicle found.');
-      return;
-    }
-    const frontColor = g.queue[0];
-    const match = free.find((v) => v.color === frontColor) ?? free[0];
     setHintId(match.id);
     showNotice(`Tap the glowing ${match.color} ${match.kind}!`);
   };
@@ -416,7 +435,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
   };
 
   const restartLevel = async () => {
-    if (adBusy) return;
+    if (adBusy || gameRef.current.status === 'complete') return;
     saveNow();
     setAdBusy(true);
     await showArrowInterstitial();
@@ -452,7 +471,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
       <div className="relative z-10 flex flex-col items-center h-full px-3 pt-safe pb-3 overflow-hidden">
         {/* Top bar: back, level plaque, queue counter */}
         <div className="w-full max-w-md flex items-center justify-between gap-2 pt-2">
-          <TempleIconBtn onClick={onBack} ariaLabel="Back">
+          <TempleIconBtn onClick={goBack} ariaLabel="Back">
             <ChevronLeft size={22} className="text-amber-300" />
           </TempleIconBtn>
           <div
@@ -562,8 +581,8 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
         </div>
 
         {/* Parking Lot Board */}
-        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-2">
-          <div className="w-full max-w-[min(94vw,52dvh)]">
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-2" style={{ containerType: 'size' }}>
+          <div className="w-full max-w-[min(94vw,52dvh)]" style={{ width: 'min(100cqw, 100cqh)' }}>
             <TrafficBoard
               rows={game.rows}
               cols={game.cols}
@@ -597,7 +616,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
           </button>
           <button
             onClick={() => void restartLevel()}
-            disabled={adBusy}
+            disabled={adBusy || game.status === 'complete'}
             className="flex flex-col items-center gap-1"
             aria-label="Restart level"
           >
@@ -722,6 +741,7 @@ export const TrafficScreen: React.FC<TrafficScreenProps> = ({ onBack }) => {
                   >
                     TRY AGAIN
                   </button>
+                  <p className="h-4 mt-2 text-[11px] font-bold text-amber-100/90" role="status">{notice ?? ''}</p>
                 </>
               )}
             </motion.div>
