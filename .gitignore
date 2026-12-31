@@ -11,3 +11,6 @@ coverage/
 keystore.properties
 google-services.json
 android/app/keyfile/
+
+# Claude Code skills, agents and local settings
+.claude/
